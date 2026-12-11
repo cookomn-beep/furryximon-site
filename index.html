@@ -1907,24 +1907,52 @@
         updateProgress();
         revealScan();
       }
-      /* History discipline: this page NEVER touches the History
-         API and never changes its own URL after load — no
-         pushState, no replaceState, no hash writes, and sheets /
-         the lightbox hold no sentinel entry. The earlier
-         replaceState-per-switch version was clean in a desktop
-         browser (history.length never grew), but inside the
-         Muse app's webview shell every URL change is recorded
-         as a back-stack entry regardless of replace vs push, so
-         each tap on 图集 / 音乐 / 留言 still added one more
-         back press before the site could be left (owner's
-         screen recording, 2026-12-12). With the URL frozen,
-         nothing can accumulate anywhere: one back press leaves
-         the site, always. The trade-off is deliberate: overlays
-         close via their own controls (✕, scrim, drag-down,
-         Escape), not via back, and the address bar keeps
-         whatever hash the page was opened with — a shared
-         "#/music" link still lands on the music page on load,
-         it just is not rewritten as you browse. */
+      /* Back-button discipline: exactly ONE same-URL sentinel
+         entry, ever. The URL is never rewritten after load (no
+         hash writes, no replaceState, and the sentinel pushState
+         omits the URL argument so it keeps the current URL
+         byte-for-byte) because the Muse app's webview shell
+         records every URL change as its own back-stack entry —
+         that is what made 图集 / 音乐 / 留言 taps accumulate
+         into one back press each (owner's screen recording,
+         2026-12-12). Instead, the first time the visitor leaves
+         home — or opens the sheet / lightbox — a single sentinel
+         is armed; further navigation and overlay opens reuse it
+         and add nothing. Pressing back consumes that one entry:
+         the popstate handler closes any open overlay and returns
+         home, so the next back press leaves the site. If back is
+         pressed while already home with nothing open (the
+         sentinel was armed by an earlier detour), the handler
+         steps back once more so that same press exits. Net
+         effect, however much the visitor tapped around first:
+         back once for home, back again to leave — never more. */
+      var backSentinelArmed = !!(window.history.state &&
+        window.history.state.fximonBackSentinel);
+      function ensureBackSentinel() {
+        if (backSentinelArmed) return;
+        try {
+          window.history.pushState({ fximonBackSentinel: true }, "");
+          backSentinelArmed = true;
+        } catch (e) { /* history unavailable: back simply exits */ }
+      }
+      window.addEventListener("popstate", function (e) {
+        if (e.state && e.state.fximonBackSentinel) {
+          /* Forward traversal back onto the sentinel: it is
+             armed again, nothing else changes. */
+          backSentinelArmed = true;
+          return;
+        }
+        if (!backSentinelArmed) return;
+        backSentinelArmed = false;
+        var lb = document.getElementById("lightbox");
+        var overlayOpen = (typeof sheetIsOpen === "function" && sheetIsOpen()) ||
+          (lb && !lb.hidden);
+        if (currentPage !== "home" || overlayOpen) {
+          navigate("home");
+        } else {
+          window.history.back();
+        }
+      });
       function navigate(id) {
         /* A page switch must never happen underneath an open
            overlay (reachable by keyboard even though the scrim
@@ -1932,6 +1960,7 @@
         if (typeof sheetIsOpen === "function" && sheetIsOpen()) closeSheet(0);
         var lb = document.getElementById("lightbox");
         if (lb && !lb.hidden && typeof closeViewer === "function") closeViewer();
+        if (id !== "home") ensureBackSentinel();
         activate(id, false);
       }
       document.addEventListener("click", function (e) {
@@ -1947,7 +1976,10 @@
          the page itself never writes the hash. */
       window.addEventListener("hashchange", function () {
         var id = routeFromHash();
-        if (id !== currentPage) activate(id, false);
+        if (id !== currentPage) {
+          if (id !== "home") ensureBackSentinel();
+          activate(id, false);
+        }
       });
 
       /* ================= Liquid tab bar =================
@@ -2387,6 +2419,7 @@
         if (!springOn) { springOn = true; lastT = performance.now(); rafId = requestAnimationFrame(stepSheet); }
       }
       function openSheet(html) {
+        ensureBackSentinel();
         var wasOpen = sheetIsOpen();
         if (!wasOpen) sheetTrigger = document.activeElement;
         sheetBody.innerHTML = html;
@@ -2800,6 +2833,7 @@
         showViewItem();
       }
       function openViewer(items, idx, trigger) {
+        ensureBackSentinel();
         viewGen++;
         viewItems = items; viewIdx = idx; viewTrigger = trigger || document.activeElement;
         showViewItem();
@@ -2977,8 +3011,11 @@
       initReveal();
       /* Land on the page the opening hash names (a shared
          "#/music" link still works), but leave the URL exactly
-         as it arrived — see the history note at navigate(). */
+         as it arrived — see the back-button note at navigate().
+         Landing away from home arms the sentinel immediately so
+         the first back press returns home instead of leaving. */
       activate(routeFromHash(), true);
+      if (currentPage !== "home") ensureBackSentinel();
       sheetY = sheetH(); renderSheet();
     </script>
   </body>
