@@ -549,8 +549,9 @@
         display: flex; align-items: center; gap: 6px;
         padding: 8px 10px 14px; border-radius: 999px;
         opacity: 0; visibility: hidden; pointer-events: none;
-        transform: translateY(16px) scale(0.97);
-        transition: opacity 240ms ease, transform 240ms var(--ease-enter), visibility 240ms;
+        transform: translateY(18px) scale(0.96);
+        transform-origin: 50% 100%;
+        transition: opacity 280ms ease, transform 320ms var(--ease-emphasis), visibility 320ms;
       }
       .miniplayer.show { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
       /* Controls sit above the glass sheen layer. */
@@ -575,13 +576,16 @@
          target), same tier as the nav items. */
       .mp-main:active .mp-art { transform: scale(0.94); }
       .mp-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-      /* The round artwork turns like a record while playing;
-         pausing freezes it mid-turn instead of snapping back
-         to upright (the animation exists always, play-state
-         is what toggles). */
-      .mp-art img { animation: mp-spin 10s linear infinite; animation-play-state: paused; }
-      .miniplayer.playing .mp-art img { animation-play-state: running; }
-      @keyframes mp-spin { to { transform: rotate(360deg); } }
+      /* The round artwork turns like a record while playing.
+         The rotation is ONE persistent Web Animation created
+         in JS on this exact <img> (never recreated): play()
+         resumes from the frozen angle, pause() holds it,
+         album changes only swap the src on the same element,
+         and closing/reopening the capsule cannot restart it.
+         The old CSS animation restarted from 0deg whenever
+         the img was rebuilt for a new album or the capsule
+         went display:none — the visible cover twitch. */
+      .mp-art img { backface-visibility: hidden; }
       .mp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
       .mp-title { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .mp-sub { color: var(--ink-2); font-size: 0.76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2053,11 +2057,21 @@
       /* Theme switch: circular reveal from the toggle via the
          View Transitions API (JS); the fallback class below
          crossfades the main surfaces where VT is unavailable. */
+      ::view-transition-group(root) { animation: none; }
       ::view-transition-old(root), ::view-transition-new(root) {
         animation: none; mix-blend-mode: normal;
       }
       ::view-transition-old(root) { z-index: 1; }
       ::view-transition-new(root) { z-index: 2; }
+      /* While the circular reveal runs, the live page must
+         not ALSO run its own 180ms colour transitions: the
+         new snapshot would capture those elements at their
+         old colours and they would drift a second time after
+         the reveal — the stiff double-step. JS adds this
+         class for the reveal's duration only. */
+      html.vt-theme *, html.vt-theme *::before, html.vt-theme *::after {
+        transition: none !important;
+      }
       /* Fallback crossfade (no View Transitions): every
          themed surface AND the text sitting on it transitions
          together, so nothing flashes to the new scheme while
@@ -2079,8 +2093,8 @@
       html.theme-anim .msg, html.theme-anim .msg .when,
       html.theme-anim .bookshelf, html.theme-anim .work p,
       html.theme-anim #album-count, html.theme-anim .tracklist li {
-        transition: background-color 320ms ease, color 320ms ease,
-          border-color 320ms ease;
+        transition: background-color 420ms var(--ease-standard), color 420ms var(--ease-standard),
+          border-color 420ms var(--ease-standard);
       }
       /* Sheet content fades in over 240ms; the lightbox image
          FLIPs from its thumbnail (JS). */
@@ -2242,8 +2256,9 @@
       /* Background tab: pause the non-essential loops (JS sets
          .doc-hidden on visibilitychange). */
       html.doc-hidden .marquee .lane,
-      html.doc-hidden .miniplayer.playing .mp-eq i,
-      html.doc-hidden .mp-art img { animation-play-state: paused !important; }
+      html.doc-hidden .miniplayer.playing .mp-eq i { animation-play-state: paused !important; }
+      /* The cover spin is a JS Web Animation; the
+         visibilitychange handler pauses/resumes it. */
       @media (prefers-reduced-motion: reduce) {
         /* The diagonal linkage rests exactly on the mock: the
            single progress is pinned to 0 (JS also skips writing
@@ -2270,7 +2285,7 @@
         .lb-nav:active { transform: translateY(-50%); }
         .tab-pill, .nav-pill, .tabbar, .tab svg, .tab > span::after, .navlink::after { transition: opacity 180ms ease; }
         .tab[aria-current="page"] svg { transform: none; }
-        .miniplayer.playing .mp-eq i, .mp-art img { animation: none; }
+        .miniplayer.playing .mp-eq i { animation: none; }
         .miniplayer { transition: opacity 180ms ease; }
       }
     </style>
@@ -2516,7 +2531,7 @@
             <span class="ghost-no" aria-hidden="true">04</span>
             <p class="pno">留言板 · GUESTBOOK</p>
             <h2>路过留句话</h2>
-            <p class="lede">逛到这里了。留一句话再走吧，夸夸这只狼也行。</p>
+            <p class="lede">逛到这里了，留一句话再走吧。</p>
           </div>
 
           <div class="demo-banner rv" role="note">
@@ -2555,7 +2570,7 @@
          survives page switches. -->
     <div class="miniplayer glass-clear" id="miniplayer" role="region" aria-label="迷你播放器" hidden>
       <button class="mp-main" id="mp-main" type="button" aria-label="回到音乐页并展开专辑">
-        <span class="mp-art" id="mp-art" aria-hidden="true"></span>
+        <span class="mp-art" id="mp-art" aria-hidden="true"><img id="mp-art-img" alt="" decoding="async" /></span>
         <span class="mp-text"><span class="mp-title" id="mp-title">—</span><span class="mp-sub" id="mp-sub">—</span></span>
       </button>
       <span class="mp-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -2615,7 +2630,7 @@
             <p class="admin-lock-t">输入管理密码</p>
             <input class="field" id="admin-pw" type="password" placeholder="管理密码" autocomplete="current-password" aria-label="管理密码" />
             <button class="btn primary pressable" id="admin-unlock" type="button">进入管理</button>
-            <p class="admin-note">密码只保存在本次打开的页面里，保存时由服务器校验，不会写进网站源码。</p>
+            <p class="admin-note">点「进入管理」时先由服务器校验密码，校验通过才打开面板。密码只保存在本次打开的页面里，不会写进网站源码。</p>
             <p class="admin-status" id="admin-lock-status" aria-live="polite"></p>
           </section>
           <div id="admin-editor" hidden>
@@ -3170,42 +3185,74 @@
         if (t) return t === "dark";
         return window.matchMedia("(prefers-color-scheme: dark)").matches;
       }
+      var themeSwitching = false;
       function toggleTheme(e) {
+        if (themeSwitching) return;
         var next = currentThemeIsDark() ? "light" : "dark";
         var label = next === "dark" ? "已切换到深色模式" : "已切换到浅色模式";
+        var btn = e && e.currentTarget ? e.currentTarget : null;
         function apply() {
           document.documentElement.setAttribute("data-theme", next);
           try { window.localStorage.setItem("fximon-theme", next); } catch (err) { /* ignore */ }
         }
+        /* The icon itself turns over as the new scheme spreads
+           out of the button, so the gesture and the reveal
+           read as one motion. */
+        function spinIcon(dur) {
+          if (!btn || reducedMotion || !btn.animate) return;
+          btn.animate(
+            [{ transform: "rotate(0deg) scale(1)" },
+             { transform: "rotate(100deg) scale(0.82)", offset: 0.45 },
+             { transform: "rotate(180deg) scale(1)" }],
+            { duration: dur, easing: "cubic-bezier(0.45, 0, 0.15, 1)" });
+        }
         if (reducedMotion) { apply(); toast(label); return; }
         if (document.startViewTransition) {
-          /* Circular reveal spreading from the toggle button. */
-          var btn = e && e.currentTarget ? e.currentTarget : null;
+          /* Circular reveal spreading from the toggle button's
+             exact centre. It starts at the button's own radius
+             (the disc the finger just touched) instead of a
+             point, eases in AND out so the edge neither jumps
+             off the button nor slams into the far corner, and
+             runs long enough to read as a spread, not a wipe.
+             .vt-theme suppresses the page's own colour
+             transitions underneath (see CSS) so nothing drifts
+             a second time after the reveal lands. */
           var r = btn ? btn.getBoundingClientRect() : null;
           var cx = r ? r.left + r.width / 2 : window.innerWidth / 2;
           var cy = r ? r.top + r.height / 2 : 40;
+          var r0 = r ? Math.max(10, r.width / 2) : 0;
           var radius = Math.hypot(Math.max(cx, window.innerWidth - cx),
-                                  Math.max(cy, window.innerHeight - cy));
+                                  Math.max(cy, window.innerHeight - cy)) + 8;
+          var dur = Math.round(Math.min(860, Math.max(640, radius * 0.62)));
+          themeSwitching = true;
+          document.documentElement.classList.add("vt-theme");
           var vt = document.startViewTransition(apply);
+          spinIcon(dur);
           if (vt.ready && vt.ready.then) {
             vt.ready.then(function () {
               document.documentElement.animate(
-                { clipPath: ["circle(0px at " + cx + "px " + cy + "px)",
+                { clipPath: ["circle(" + r0 + "px at " + cx + "px " + cy + "px)",
                              "circle(" + radius + "px at " + cx + "px " + cy + "px)"] },
-                { duration: 560, easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+                { duration: dur, easing: "cubic-bezier(0.45, 0, 0.15, 1)",
                   pseudoElement: "::view-transition-new(root)" });
             }).catch(function () { /* snapshot failed: theme already applied */ });
           }
+          function settle() {
+            themeSwitching = false;
+            document.documentElement.classList.remove("vt-theme");
+            toast(label);
+          }
           if (vt.finished && vt.finished.then) {
-            vt.finished.then(function () { toast(label); }, function () { toast(label); });
-          } else toast(label);
+            vt.finished.then(settle, settle);
+          } else settle();
         } else {
-          /* Fallback: brief colour crossfade on main surfaces. */
+          /* Fallback: colour crossfade on main surfaces. */
           document.documentElement.classList.add("theme-anim");
           apply();
+          spinIcon(420);
           setTimeout(function () {
             document.documentElement.classList.remove("theme-anim");
-          }, 420);
+          }, 480);
           toast(label);
         }
       }
@@ -3764,7 +3811,7 @@
         flipState.anim = null;
         return rect;
       }
-      function flyCover(fromRect, toRect, fromRadius, toRadius, img, dur, onLand) {
+      function flyCover(fromRect, toRect, fromRadius, toRadius, img, dur, onLand, spin) {
         var flyer = document.createElement("div");
         flyer.className = "flip-flyer";
         flyer.setAttribute("aria-hidden", "true");
@@ -3790,6 +3837,22 @@
             borderRadius: r0 + "px" },
           { transform: "none", borderRadius: toRadius + "px" }
         ], { duration: dur, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "both" });
+        /* When the flight starts or ends at the mini player's
+           spinning round art, the flyer's image carries the
+           record's angle with it (easing to upright in the
+           sheet, or back to the angle the record will have
+           reached on landing) instead of snapping between a
+           rotated cover and an upright clone. The mid-flight
+           scale-up keeps the rotating square covering the
+           morphing frame's corners. */
+        if (spin && im.animate) {
+          var mid = (spin.from + spin.to) / 2;
+          im.animate([
+            { transform: "rotate(" + spin.from + "deg) scale(1)" },
+            { transform: "rotate(" + mid + "deg) scale(1.16)", offset: 0.55 },
+            { transform: "rotate(" + spin.to + "deg) scale(1)" }
+          ], { duration: dur, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "both" });
+        }
         flipState.flyer = flyer;
         flipState.anim = anim;
         var landed = false;
@@ -3878,9 +3941,11 @@
             flip.srcCover.classList.add("flip-hidden");
             destCover.classList.add("flip-hidden");
             sheetBody.classList.add("flip-open");
+            var openSpin = flip.srcCover.id === "mp-art" && typeof mpSpinAngle === "function"
+              ? { from: mpSpinAngle(0), to: 0 } : null;
             flyCover(fromRect, destRect, fromRadius,
                      flipRadius(destCover, destRect),
-                     flip.img || $("img", destCover), 380, function () {
+                     flip.img || $("img", destCover), 400, function () {
               /* Landed: real cover takes over at the same rect,
                  source reappears under the scrim. flipState
                  keeps the source for the return flight.
@@ -3897,7 +3962,7 @@
               }
               destCover.classList.remove("flip-hidden");
               if (flipState) flipState.srcCover.classList.remove("flip-hidden");
-            });
+            }, openSpin);
           }
         }
         /* Scroll reset, exact height, cover decode and focus
@@ -3954,13 +4019,15 @@
             flipState.closing = true;
             destCover.classList.add("flip-hidden");
             srcCover.classList.add("flip-hidden");
-            var dur = Math.max(220, Math.min(340, 340 - Math.max(0, v) * 0.05));
+            var dur = Math.max(240, Math.min(360, 360 - Math.max(0, v) * 0.05));
+            var closeSpin = srcCover.id === "mp-art" && typeof mpSpinAngle === "function"
+              ? { from: 0, to: mpSpinAngle(dur) } : null;
             flyCover(fromRect, srcRect, flipRadius(destCover, fromRect),
                      flipRadius(srcCover, srcRect),
                      $("img", destCover), dur, function () {
               srcCover.classList.remove("flip-hidden");
               if (flipState && flipState.srcCover === srcCover) flipState = null;
-            });
+            }, closeSpin);
           } else {
             cancelFlip();
           }
@@ -4658,11 +4725,53 @@
       var audio = $("#player");
       var miniEl = $("#miniplayer"), mpPlay = $("#mp-play"), mpProgFill = $("#mp-prog-fill");
       var mpNext = $("#mp-next"), mpProg = $("#mp-prog");
+      var mpArtImg = $("#mp-art-img");
       var currentAlbum = null, currentTrack = null, currentTrackIdx = -1;
+
+      /* Cover spin: ONE Web Animation on the persistent
+         #mp-art-img, created once and only ever play()ed /
+         pause()ed. Pause freezes the exact angle, resume
+         continues from it, an album change swaps the src on
+         the same element, and closing/reopening the capsule
+         (display:none) cannot restart it — the twitch the
+         old CSS animation had whenever the img was rebuilt.
+         12s per turn: calm, record-like, no strobing text. */
+      var MP_SPIN_MS = 12000;
+      var mpSpin = null;
+      function ensureMpSpin() {
+        if (mpSpin || reducedMotion || !mpArtImg || !mpArtImg.animate) return mpSpin;
+        mpSpin = mpArtImg.animate(
+          [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }],
+          { duration: MP_SPIN_MS, iterations: Infinity, easing: "linear" });
+        mpSpin.pause();
+        return mpSpin;
+      }
+      /* The record's angle (normalised to -180..180) now, or
+         after `aheadMs` more of playing — the cover flights
+         use it so the flyer lands at the live angle. */
+      function mpSpinAngle(aheadMs) {
+        if (!mpSpin) return 0;
+        var t = (mpSpin.currentTime || 0) +
+          (mpSpin.playState === "running" ? (aheadMs || 0) : 0);
+        var deg = (t % MP_SPIN_MS) / MP_SPIN_MS * 360;
+        return deg > 180 ? deg - 360 : deg;
+      }
+      function syncMpSpin(playing) {
+        var spin = ensureMpSpin();
+        if (!spin) return;
+        if (playing && !document.hidden) {
+          if (spin.playState !== "running") spin.play();
+          mpArtImg.style.willChange = "transform";
+        } else {
+          if (spin.playState === "running") spin.pause();
+          mpArtImg.style.willChange = "";
+        }
+      }
 
       function syncPlayerUI() {
         var playing = !audio.paused && !audio.ended;
         miniEl.classList.toggle("playing", playing);
+        syncMpSpin(playing);
         mpPlay.setAttribute("aria-pressed", String(playing));
         mpPlay.setAttribute("aria-label", playing ? "暂停" : "播放");
         var hasNext = !!(currentAlbum && currentTrackIdx >= 0 &&
@@ -4702,13 +4811,43 @@
         currentTrack = track[0];
         currentTrackIdx = idx;
         if (audio.getAttribute("src") !== url) audio.src = url;
-        if (!sameAlbum) {
-          $("#mp-art").innerHTML = '<img src="' + album.c + '" alt="" decoding="async" />';
-          armImgFade($("img", $("#mp-art")));
+        if (!sameAlbum && mpArtImg) {
+          /* Same <img>, new src: the spin animation and its
+             angle survive the album change untouched. Swap
+             only once the new cover has decoded, with a short
+             opacity dip so the change reads as a crossfade
+             rather than a hard cut mid-rotation. */
+          var swapSrc = album.c;
+          var pre = new Image();
+          pre.decoding = "async";
+          pre.onload = pre.onerror = function () {
+            if (!currentAlbum || currentAlbum.c !== swapSrc) return;
+            mpArtImg.src = swapSrc;
+            mpArtImg.classList.add("img-in");
+            if (!reducedMotion && mpArtImg.animate) {
+              mpArtImg.animate([{ opacity: 0.35 }, { opacity: 1 }],
+                { duration: 260, easing: "ease-out" });
+            }
+          };
+          pre.src = swapSrc;
+          if (pre.complete) pre.onload();
         }
         setMediaSession(album, track);
+        var titleChanged = $("#mp-title").textContent !== track[0];
         $("#mp-title").textContent = track[0];
         $("#mp-sub").textContent = album.a + " · 《" + album.t + "》 · 30 秒试听";
+        if (titleChanged && !reducedMotion && miniEl.classList.contains("show")) {
+          ["#mp-title", "#mp-sub"].forEach(function (sel, i) {
+            var el = $(sel);
+            if (el && el.animate) {
+              el.animate(
+                [{ opacity: 0, transform: "translateY(5px)" },
+                 { opacity: 1, transform: "translateY(0)" }],
+                { duration: 280, delay: i * 40, easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                  fill: "backwards" });
+            }
+          });
+        }
         mpProgFill.style.transform = "scaleX(0)";
         if (miniEl.hidden) {
           miniEl.hidden = false;
@@ -4717,7 +4856,7 @@
         if (!miniEl.classList.contains("show") && !reducedMotion) {
           /* will-change for the 240ms entrance only. */
           miniEl.style.willChange = "transform, opacity";
-          setTimeout(function () { miniEl.style.willChange = ""; }, 280);
+          setTimeout(function () { miniEl.style.willChange = ""; }, 340);
         }
         miniEl.classList.add("show");
         if (!document.body.classList.contains("mini-on")) progressDirty = true;
@@ -4757,6 +4896,7 @@
       }
       document.addEventListener("visibilitychange", function () {
         document.documentElement.classList.toggle("doc-hidden", document.hidden);
+        syncMpSpin(!audio.paused && !audio.ended);
         if (!document.hidden && !audio.paused && !audio.ended && !mpRaf) {
           mpRaf = requestAnimationFrame(mpProgressLoop);
         }
@@ -4820,7 +4960,7 @@
         document.body.classList.remove("mini-on");
         progressDirty = true;
         clearTimeout(mpCloseTimer);
-        mpCloseTimer = setTimeout(function () { miniEl.hidden = true; }, 260);
+        mpCloseTimer = setTimeout(function () { miniEl.hidden = true; }, 330);
         syncPlayerUI();
       });
       /* Scrub the preview: tap or drag along the capsule's
@@ -5197,11 +5337,16 @@
 
       /* ---- Admin panel ----
          The password is held in this closure only: never in
-         source, never in localStorage. It travels with each
-         save request and is checked by the write endpoint;
-         the lock screen only gates the editor UI. Unsaved
-         edits autosave as per-section local drafts so a
-         failed save (or a closed tab) never loses work. */
+         source, never in localStorage. Entering the panel
+         first verifies it against the write endpoint
+         (action "verify"); only {ok:true} opens the editor.
+         A wrong password stays on the lock screen, and an
+         unreachable/unconfigured endpoint says so honestly
+         instead of letting anyone in or blaming the
+         password. It then travels with each save request
+         and is checked again there. Unsaved edits autosave
+         as per-section local drafts so a failed save (or a
+         closed tab) never loses work. */
       var adminOverlayEl = $("#admin-overlay");
       var adminPw = null;
       var adminGen = 0;
@@ -5394,7 +5539,9 @@
           syncScrollLock();
         }, reducedMotion ? 0 : 240);
       }
+      var adminVerifying = false;
       function unlockAdmin() {
+        if (adminVerifying) return;
         var pw = $("#admin-pw");
         var val = pw ? pw.value : "";
         if (!val) {
@@ -5402,12 +5549,61 @@
           if (pw) pw.focus({ preventScroll: true });
           return;
         }
-        adminPw = val;
-        if (pw) pw.value = "";
-        adminStatus("#admin-lock-status", "");
-        $("#admin-lock").hidden = true;
-        $("#admin-editor").hidden = false;
-        fillEditor();
+        if (!ADMIN_ENDPOINT && !CMS_ON_DOMAIN) {
+          adminStatus("#admin-lock-status",
+            "这里没有可用的校验接口，无法验证密码，未进入管理。管理端请在 furryximon.cv 上打开。", "err");
+          return;
+        }
+        var btn = $("#admin-unlock");
+        var label = btn ? btn.textContent : "";
+        var gen = adminGen;
+        adminVerifying = true;
+        if (btn) { btn.disabled = true; btn.textContent = "校验中…"; }
+        adminStatus("#admin-lock-status", "正在校验密码…");
+        function done() {
+          adminVerifying = false;
+          if (btn) { btn.disabled = false; btn.textContent = label; }
+        }
+        fetchWithTimeout(ADMIN_ENDPOINT || "/api/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: val, action: "verify" })
+        }, 15000).then(function (res) {
+          return res.text().then(function (text) {
+            var data = null;
+            try { data = JSON.parse(text); } catch (e) { /* non-JSON body */ }
+            return { res: res, data: data };
+          });
+        }).then(function (out) {
+          done();
+          if (gen !== adminGen) return; /* panel closed mid-check */
+          if (out.data && out.data.ok === true) {
+            adminPw = val;
+            if (pw) pw.value = "";
+            adminStatus("#admin-lock-status", "");
+            $("#admin-lock").hidden = true;
+            $("#admin-editor").hidden = false;
+            fillEditor();
+            return;
+          }
+          var errText = out.data && (out.data.error || out.data.message);
+          if (out.data && out.data.ok === false && errText &&
+              /password|密码|auth|unauthor/i.test(String(errText))) {
+            adminStatus("#admin-lock-status", "密码不对，再检查一下。", "err");
+            if (pw) { pw.focus({ preventScroll: true }); pw.select(); }
+          } else if (!out.res.ok && (out.res.status === 404 || out.res.status === 405)) {
+            adminStatus("#admin-lock-status",
+              "校验接口尚未配置，无法验证密码，未进入管理。", "err");
+          } else {
+            adminStatus("#admin-lock-status",
+              "校验接口返回了无法确认的结果，未进入管理。稍后再试。", "err");
+          }
+        }).catch(function () {
+          done();
+          if (gen !== adminGen) return;
+          adminStatus("#admin-lock-status",
+            "网络不通，暂时无法校验密码，未进入管理。检查网络后再试。", "err");
+        });
       }
 
       function saveAdmin(kind) {
