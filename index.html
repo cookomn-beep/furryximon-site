@@ -75,7 +75,8 @@
         /* Motion system (calibrated 2026-12-12): four curves,
            five duration tiers, transform/opacity only.
            Touch feedback 100-130ms, fast 150-180, standard
-           200-240, content entrances 260-320, large
+           200-240, content entrances 260-300 (page, reveal and
+           sheet content share the 260ms enter tier), large
            transitions 340-420. The bottom sheet keeps its
            physics spring (drag handoff needs velocity); the
            nav indicator travels on --ease-emphasis. */
@@ -86,7 +87,7 @@
         --dur-touch: 120ms;
         --dur-fast: 160ms;
         --dur-std: 220ms;
-        --dur-content: 280ms;
+        --dur-content: 260ms;
         --dur-large: 360ms;
         --ice-ink: #1c6fb8;
         /* Clear-glass tokens (nav pill, tab bar, mini player,
@@ -250,9 +251,39 @@
       img { display: block; max-width: 100%; height: auto; }
       button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
       [hidden] { display: none !important; }
-      a, button { touch-action: manipulation; }
+      /* No rectangular tap flash anywhere: press feedback is the
+         :active scale tiers below. Without this, round buttons
+         (theme toggle, play, close) flash a square highlight
+         around the circle on Android browsers. */
+      a, button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
       a { color: var(--accent-ink); text-decoration: none; }
       :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+      /* Round and pill controls get a focus ring that follows
+         their own shape: a box-shadow ring is circular where
+         the global outline above would draw a square around
+         the circle in engines that ignore border-radius on
+         outlines. Tap focus shows nothing (the :focus rule);
+         keyboard focus keeps a clear ring. */
+      .theme-btn:focus, .mp-play:focus, .mp-next:focus, .mp-close:focus,
+      .trk-play:focus, .lb-close:focus, .lb-nav:focus,
+      .sheet .close-x:focus, .admin-close:focus,
+      .tab:focus, .navlink:focus { outline: none; }
+      .theme-btn:focus-visible, .mp-play:focus-visible, .mp-next:focus-visible,
+      .mp-close:focus-visible, .trk-play:focus-visible,
+      .lb-close:focus-visible, .lb-nav:focus-visible,
+      .sheet .close-x:focus-visible, .admin-close:focus-visible {
+        outline: none; box-shadow: 0 0 0 3px var(--accent);
+      }
+      /* The floating theme button keeps its glass shadow under
+         the ring instead of trading it away. */
+      .theme-fab:focus-visible {
+        box-shadow: 0 0 0 3px var(--accent), inset 0 1px 0 var(--gc-hi), var(--gc-shadow);
+      }
+      /* Tabs sit inside the overflow-hidden capsule, so their
+         ring is inset rather than clipped away. */
+      .tab:focus-visible, .navlink:focus-visible {
+        outline: none; box-shadow: inset 0 0 0 2px var(--accent);
+      }
       ::selection { background: var(--accent-soft); }
 
       /* Press feedback, one tier system site-wide (all on
@@ -319,7 +350,12 @@
         transition: transform 220ms var(--ease-standard), opacity 180ms ease;
         pointer-events: none;
       }
-      .navlink[aria-current="page"]::after { transform: scaleX(1); opacity: 0.85; }
+      .navlink[aria-current="page"]::after {
+        transform: scaleX(1); opacity: 0.85;
+        /* Highlight lands ~40ms after the page entrance starts,
+           same stagger as the pill travel and tab icon. */
+        transition-delay: 40ms;
+      }
       .navlink[aria-current="page"] { color: var(--ink); font-weight: 600; }
       /* Desktop: the same sliding glass bubble as the mobile bar. */
       .nav-pill {
@@ -526,9 +562,11 @@
         transition: transform 220ms var(--ease-standard), opacity 180ms ease;
         pointer-events: none;
       }
-      .tab[aria-current="page"] > span::after, .tab.scrub-on > span::after {
+      .tab[aria-current="page"] > span::after {
         transform: translateX(-50%) scaleX(1); opacity: 0.9;
+        transition-delay: 40ms;
       }
+      .tab.scrub-on > span::after { transform: translateX(-50%) scaleX(1); opacity: 0.9; }
       .tab svg {
         width: 22px; height: 22px;
         transition: transform var(--dur-std) var(--ease-emphasis);
@@ -541,7 +579,17 @@
          pages, fixed above the tab bar. It does not exist until a
          track is actually playing; then it stays across page
          switches. Tapping its body returns to the music page and
-         re-opens the album it came from. */
+         re-opens the album it came from. Entrance/exit are one
+         transform on the capsule itself (the cover's press dip
+         and record spin live on inner layers, so nothing ever
+         fights over the same transform): in 300ms on the enter
+         curve from translateY(20px) scale(0.82) about the bottom
+         centre — a clear pop up from the tab bar, where the old
+         scale(0.96) read as no animation at all — out 240ms on
+         the exit curve along the same path. The base rule
+         carries the exit timing, .show the entrance, so
+         reversing mid-flight retargets from the current
+         interpolated value with the new direction's timing. */
       .miniplayer {
         position: fixed; z-index: 65;
         left: 12px; right: 12px;
@@ -549,11 +597,14 @@
         display: flex; align-items: center; gap: 6px;
         padding: 8px 10px 14px; border-radius: 999px;
         opacity: 0; visibility: hidden; pointer-events: none;
-        transform: translateY(18px) scale(0.96);
+        transform: translateY(20px) scale(0.82);
         transform-origin: 50% 100%;
-        transition: opacity 280ms ease, transform 320ms var(--ease-emphasis), visibility 320ms;
+        transition: opacity 200ms ease, transform 240ms var(--ease-exit), visibility 0s linear 240ms;
       }
-      .miniplayer.show { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+      .miniplayer.show {
+        opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+        transition: opacity 240ms ease, transform 300ms var(--ease-enter), visibility 0s;
+      }
       /* Controls sit above the glass sheen layer. */
       .miniplayer .mp-main, .miniplayer .mp-eq, .miniplayer .mp-play,
       .miniplayer .mp-next, .miniplayer .mp-close { position: relative; z-index: 1; }
@@ -577,14 +628,21 @@
       .mp-main:active .mp-art { transform: scale(0.94); }
       .mp-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
       /* The round artwork turns like a record while playing.
-         The rotation is ONE persistent Web Animation created
-         in JS on this exact <img> (never recreated): play()
-         resumes from the frozen angle, pause() holds it,
-         album changes only swap the src on the same element,
-         and closing/reopening the capsule cannot restart it.
-         The old CSS animation restarted from 0deg whenever
-         the img was rebuilt for a new album or the capsule
-         went display:none — the visible cover twitch. */
+         Three layers, three owners, no transform fights: the
+         capsule (.miniplayer) owns entrance/exit, this frame
+         (.mp-art) owns positioning and the press dip, and the
+         <img> owns rotation alone. The rotation is ONE
+         persistent Web Animation created in JS on this exact
+         <img> (never recreated): play() resumes from the
+         frozen angle, pause() holds it, album changes only
+         swap the src on the same element, and closing/
+         reopening the capsule cannot restart it. The old CSS
+         animation restarted from 0deg whenever the img was
+         rebuilt for a new album or the capsule went
+         display:none — the visible cover twitch. The cover
+         flight to/from the sheet is a separate clone whose
+         image is seeded with this record's live angle and
+         lands back on it (see flyCover). */
       .mp-art img { backface-visibility: hidden; }
       .mp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
       .mp-title { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -677,13 +735,14 @@
       @media (min-width: 900px) { .wrap { padding: 0 36px; } }
       .page { display: none; opacity: 0; pointer-events: none; }
       .page.active { display: block; flex: 1 0 auto; width: 100%; opacity: 1; pointer-events: auto; animation: page-in var(--dur-content) var(--ease-enter) both; }
-      /* Direction-aware entry: fade with a 10px rise and a
-         slight lean toward the travel direction (JS sets
-         data-dir from the nav order); transform/opacity only.
-         The outgoing page leaves at the same time: JS pins the
-         element itself fixed exactly where it was painted
-         (.page.leaving) fading and drifting 4px the other way
-         over 140ms on the exit curve, so exit and entry overlap
+      /* Direction-aware entry: fade with an 8px rise over
+         260ms and a slight lean toward the travel direction
+         (JS sets data-dir from the nav order); transform/
+         opacity only. The outgoing page leaves at the same
+         time: JS pins the element itself fixed exactly where
+         it was painted (.page.leaving) fading and drifting 4px
+         the other way over 160ms on the exit curve, so exit
+         and entry overlap
          instead of queueing. No DOM clone — cloning the old
          page (album wall, poster stage and all) was a long task
          on the tap frame and forced a full re-raster; the real
@@ -692,20 +751,20 @@
          stay live throughout. */
       .page.active[data-dir="fwd"] { animation-name: page-in-fwd; }
       .page.active[data-dir="back"] { animation-name: page-in-back; }
-      @keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-      @keyframes page-in-fwd { from { opacity: 0; transform: translate(8px, 10px); } to { opacity: 1; transform: none; } }
-      @keyframes page-in-back { from { opacity: 0; transform: translate(-8px, 10px); } to { opacity: 1; transform: none; } }
+      @keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @keyframes page-in-fwd { from { opacity: 0; transform: translate(6px, 8px); } to { opacity: 1; transform: none; } }
+      @keyframes page-in-back { from { opacity: 0; transform: translate(-6px, 8px); } to { opacity: 1; transform: none; } }
       .page.leaving {
         position: fixed; z-index: 40; overflow: hidden;
         display: block; opacity: 1; flex: none; margin: 0;
         pointer-events: none; will-change: transform, opacity;
-        animation: page-out 140ms var(--ease-exit) both;
+        animation: page-out 160ms var(--ease-exit) both;
       }
       .page.leaving[data-dir="fwd"] { animation-name: page-out-fwd; }
       .page.leaving[data-dir="back"] { animation-name: page-out-back; }
       @keyframes page-out { to { opacity: 0; transform: translateY(-4px); } }
-      @keyframes page-out-fwd { to { opacity: 0; transform: translate(-8px, -4px); } }
-      @keyframes page-out-back { to { opacity: 0; transform: translate(8px, -4px); } }
+      @keyframes page-out-fwd { to { opacity: 0; transform: translate(-6px, -4px); } }
+      @keyframes page-out-back { to { opacity: 0; transform: translate(6px, -4px); } }
       /* Idle pre-warm: a branch page briefly renders fixed,
          transparent and inert during idle time so its first
          real switch reuses computed style/layout/paint instead
@@ -754,16 +813,16 @@
       .docs-note { margin: -4px 2px 20px; }
       .note-line.warn { color: var(--accent-ink); }
 
-      /* Scroll reveal — 280ms, 14px rise, staggered by --d
+      /* Scroll reveal — 260ms, 14px rise, staggered by --d
          (JS assigns 40ms steps per observer batch, capped so
          at most six blocks start in sequence; gallery cards
-         use 320ms/18px/45ms via .gal). Once settled, JS adds
+         use 300ms/18px/45ms via .gal). Once settled, JS adds
          .rv-done so the entrance transition can never slow
          down a later press on the same element. */
       html.js .rv { opacity: 0; transform: translateY(14px); }
       html.js .rv.gal { transform: translateY(18px); }
       html.js .rv.gal.in {
-        transition: opacity 320ms var(--ease-enter) var(--d, 0s), transform 320ms var(--ease-enter) var(--d, 0s);
+        transition: opacity 300ms var(--ease-enter) var(--d, 0s), transform 300ms var(--ease-enter) var(--d, 0s);
       }
       html.js .rv.in {
         opacity: 1; transform: none;
@@ -782,7 +841,7 @@
          bookshelf — the site's one dominant entrance motion.
          Items start offset and transparent; an
          IntersectionObserver adds .in as each scrolls into
-         view, 280ms per item with a 35ms step across each
+         view, 260ms per item with a 35ms step across each
          batch, at most six staggered (--d set in JS).
          Reduced motion shows the final
          state immediately. */
@@ -2056,49 +2115,157 @@
 
       /* Theme switch: circular reveal from the toggle via the
          View Transitions API (JS); the fallback class below
-         crossfades the main surfaces where VT is unavailable. */
-      ::view-transition-group(root) { animation: none; }
+         crossfades the main surfaces where VT is unavailable.
+         The floating glass chrome (tab bar / top nav, mini
+         player, theme button, toast) is lifted OUT of the root
+         snapshot: JS gives each visible piece its own
+         view-transition-name for the switch, and those groups
+         crossfade in 200ms instead of riding the circular
+         clip (the theme button crossfades over 350ms while
+         spinning — see its keyframes below). Inside the root snapshot they were rasterised
+         frozen — backdrop blur and the spinning cover baked
+         into a still photo — then snapped to the new colours
+         when the reveal landed: the stiff double-step. As
+         their own groups they simply fade old tint to new
+         while the page spreads beneath them. */
+      ::view-transition-group(root) { animation: none; z-index: 1; }
       ::view-transition-old(root), ::view-transition-new(root) {
         animation: none; mix-blend-mode: normal;
       }
       ::view-transition-old(root) { z-index: 1; }
       ::view-transition-new(root) { z-index: 2; }
-      /* While the circular reveal runs, the live page must
-         not ALSO run its own 180ms colour transitions: the
-         new snapshot would capture those elements at their
-         old colours and they would drift a second time after
-         the reveal — the stiff double-step. JS adds this
-         class for the reveal's duration only. */
-      html.vt-theme *, html.vt-theme *::before, html.vt-theme *::after {
-        transition: none !important;
+      /* Each group is clipped to its element's own silhouette.
+         A snapshot is rasterised into the element's rectangular
+         border box, so the glass shadow and backdrop blur are
+         cut off at straight edges; unclipped, that cut showed
+         as a square ring around the round theme button while
+         its snapshots crossfaded. Clipping the group (and
+         rounding the snapshots) keeps only the circle/capsule. */
+      ::view-transition-group(fx-tabbar),
+      ::view-transition-group(fx-topnav) { animation: none; z-index: 2; border-radius: 999px; overflow: clip; }
+      ::view-transition-group(fx-mini) { animation: none; z-index: 3; border-radius: 999px; overflow: clip; }
+      ::view-transition-group(fx-themebtn) { animation: none; z-index: 4; border-radius: 50%; overflow: clip; }
+      ::view-transition-group(fx-toast) { animation: none; z-index: 5; border-radius: 999px; overflow: clip; }
+      ::view-transition-old(fx-tabbar), ::view-transition-new(fx-tabbar),
+      ::view-transition-old(fx-topnav), ::view-transition-new(fx-topnav),
+      ::view-transition-old(fx-mini), ::view-transition-new(fx-mini),
+      ::view-transition-old(fx-toast), ::view-transition-new(fx-toast) {
+        border-radius: 999px;
       }
-      /* Fallback crossfade (no View Transitions): every
-         themed surface AND the text sitting on it transitions
-         together, so nothing flashes to the new scheme while
-         its neighbour is still fading. One-off 320ms paint
-         transitions on a deliberate tap; transform/opacity
-         motion elsewhere is untouched. */
-      html.theme-anim body, html.theme-anim .card, html.theme-anim .grouped,
+      ::view-transition-old(fx-themebtn), ::view-transition-new(fx-themebtn) {
+        border-radius: 50%;
+      }
+      ::view-transition-old(fx-tabbar), ::view-transition-old(fx-topnav),
+      ::view-transition-old(fx-mini), ::view-transition-old(fx-toast) {
+        animation: fx-vt-out 200ms var(--ease-enter) both; mix-blend-mode: normal;
+      }
+      ::view-transition-new(fx-tabbar), ::view-transition-new(fx-topnav),
+      ::view-transition-new(fx-mini), ::view-transition-new(fx-toast) {
+        animation: fx-vt-in 200ms var(--ease-enter) both; mix-blend-mode: normal;
+      }
+      @keyframes fx-vt-out { to { opacity: 0; } }
+      @keyframes fx-vt-in { from { opacity: 0; } }
+      /* The theme button spins while it crossfades: old and
+         new snapshots rotate in lockstep through one full
+         turn over 350ms, so the sun morphs into the moon
+         (or back) mid-turn, in step with the circular reveal
+         spreading from the same button. A full turn lands
+         the new icon upright, exactly where the live button
+         sits when the snapshot lifts — a half turn would
+         leave the moon upside down and snap. The group clip
+         above keeps the rotating snapshot circular, so the
+         square ring stays gone. The curve is ease-in-out,
+         not the enter curve: front-loaded easing whips
+         two-thirds of the turn past in the first 70ms and
+         creeps the rest, so the rotation never reads. */
+      ::view-transition-old(fx-themebtn) {
+        animation: fx-theme-spin-out 350ms cubic-bezier(0.65, 0, 0.35, 1) both; mix-blend-mode: normal;
+      }
+      ::view-transition-new(fx-themebtn) {
+        animation: fx-theme-spin-in 350ms cubic-bezier(0.65, 0, 0.35, 1) both; mix-blend-mode: normal;
+      }
+      @keyframes fx-theme-spin-out {
+        from { opacity: 1; transform: rotate(0deg); }
+        to { opacity: 0; transform: rotate(360deg); }
+      }
+      @keyframes fx-theme-spin-in {
+        from { opacity: 0; transform: rotate(0deg); }
+        to { opacity: 1; transform: rotate(360deg); }
+      }
+      /* While the circular reveal runs, the live page must not
+         ALSO run its own colour transitions: the new snapshot
+         would capture those elements at their old colours and
+         they would drift a second time after the reveal. Only
+         colour-ish properties are suppressed — transform and
+         opacity motion (nav pill travel, mini player entrance,
+         reveals) keeps running underneath, so a page switch or
+         capsule pop during the reveal still lands smoothly
+         instead of snapping when the snapshot lifts. JS adds
+         this class for the reveal's duration only. */
+      html.vt-theme *, html.vt-theme *::before, html.vt-theme *::after {
+        transition-property: transform, opacity, visibility !important;
+      }
+      /* Fallback crossfade (no View Transitions): real DOM
+         colour transitions, one enter curve, three tiers —
+         page background 380ms, cards/surfaces 350ms, text
+         300ms — so surfaces and the words on them settle
+         together and nothing flashes ahead of its neighbour.
+         Only colour properties are listed, never `all`: the
+         transform/opacity transitions of interactive pieces
+         (mini player, toast, buttons, theme toggle) are
+         restated alongside so the fallback can never hijack
+         their motion. */
+      html.theme-anim body {
+        transition: background-color 380ms var(--ease-enter), color 300ms var(--ease-enter);
+      }
+      html.theme-anim .card, html.theme-anim .grouped,
       html.theme-anim .glass, html.theme-anim .glass-clear, html.theme-anim .sheet,
-      html.theme-anim .toast, html.theme-anim .fchip, html.theme-anim .btn,
       html.theme-anim .field, html.theme-anim .demo-banner, html.theme-anim .chip,
       html.theme-anim .badge, html.theme-anim .tabbar, html.theme-anim .topnav,
       html.theme-anim footer.site, html.theme-anim .branch, html.theme-anim .b-sec,
+      html.theme-anim .bookshelf, html.theme-anim .msg {
+        transition: background-color 350ms var(--ease-enter), color 300ms var(--ease-enter),
+          border-color 350ms var(--ease-enter);
+      }
       html.theme-anim .page-head h2, html.theme-anim .page-head .lede,
       html.theme-anim .page-head .pno, html.theme-anim h3.block-title,
       html.theme-anim .note-line, html.theme-anim .album .t, html.theme-anim .album .a,
       html.theme-anim .book .t, html.theme-anim .book .a, html.theme-anim .row,
       html.theme-anim .sheet h3, html.theme-anim .sheet .sub,
       html.theme-anim .mp-title, html.theme-anim .mp-sub,
-      html.theme-anim .msg, html.theme-anim .msg .when,
-      html.theme-anim .bookshelf, html.theme-anim .work p,
+      html.theme-anim .msg .when, html.theme-anim .work p,
       html.theme-anim #album-count, html.theme-anim .tracklist li {
-        transition: background-color 420ms var(--ease-standard), color 420ms var(--ease-standard),
-          border-color 420ms var(--ease-standard);
+        transition: color 300ms var(--ease-enter), border-color 350ms var(--ease-enter);
       }
-      /* Sheet content fades in over 240ms; the lightbox image
+      /* Interactive pieces: colour tiers added, own motion kept. */
+      html.theme-anim .miniplayer {
+        transition: opacity 200ms ease, transform 240ms var(--ease-exit), visibility 0s linear 240ms,
+          background-color 350ms var(--ease-enter), color 300ms var(--ease-enter),
+          border-color 350ms var(--ease-enter);
+      }
+      html.theme-anim .miniplayer.show {
+        transition: opacity 240ms ease, transform 300ms var(--ease-enter), visibility 0s,
+          background-color 350ms var(--ease-enter), color 300ms var(--ease-enter),
+          border-color 350ms var(--ease-enter);
+      }
+      html.theme-anim .toast {
+        transition: opacity var(--dur-std) ease, transform var(--dur-std) var(--ease-enter),
+          background-color 350ms var(--ease-enter), color 300ms var(--ease-enter);
+      }
+      html.theme-anim .btn, html.theme-anim .fchip,
+      html.theme-anim button.row, html.theme-anim a.row {
+        transition: transform var(--dur-touch) var(--ease-standard),
+          background-color 350ms var(--ease-enter), color 300ms var(--ease-enter),
+          border-color 350ms var(--ease-enter);
+      }
+      html.theme-anim .theme-btn {
+        transition: transform var(--dur-touch) var(--ease-standard),
+          background-color 350ms var(--ease-enter), color 300ms var(--ease-enter),
+          border-color 350ms var(--ease-enter);
+      }
+      /* Sheet content fades in over 260ms; the lightbox image
          FLIPs from its thumbnail (JS). */
-      .sheet.open .sheet-body { animation: sheet-content-in 240ms var(--ease-enter) both; }
+      .sheet.open .sheet-body { animation: sheet-content-in 260ms var(--ease-enter) both; }
       @keyframes sheet-content-in {
         from { opacity: 0; transform: translateY(8px); }
         to { opacity: 1; transform: none; }
@@ -2118,7 +2285,7 @@
       }
       /* The enlarged image itself FLIPs from its thumbnail
          (JS, 340ms); the caption simply fades in behind it. */
-      .lightbox.show figcaption { animation: lb-cap-in 240ms var(--ease-enter) 60ms both; }
+      .lightbox.show figcaption { animation: lb-cap-in 260ms var(--ease-enter) 40ms both; }
       @keyframes lb-cap-in { from { opacity: 0; } to { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) {
         .sheet.open .sheet-body, .lightbox.show figcaption { animation: none; }
@@ -2146,7 +2313,7 @@
         box-shadow: var(--shadow-card); -webkit-tap-highlight-color: transparent;
         contain: layout paint;
         transition: transform var(--dur-touch) var(--ease-standard);
-        animation: cms-in 320ms var(--ease-enter) var(--d, 0ms) both;
+        animation: cms-in 280ms var(--ease-enter) var(--d, 0ms) both;
       }
       @keyframes cms-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
       .cms-photo:active { transform: scale(0.982); }
@@ -2286,7 +2453,8 @@
         .tab-pill, .nav-pill, .tabbar, .tab svg, .tab > span::after, .navlink::after { transition: opacity 180ms ease; }
         .tab[aria-current="page"] svg { transform: none; }
         .miniplayer.playing .mp-eq i { animation: none; }
-        .miniplayer { transition: opacity 180ms ease; }
+        .miniplayer, .miniplayer.show { transition: opacity 180ms ease; }
+        .miniplayer { transform: none; }
       }
     </style>
     <noscript>
@@ -2721,12 +2889,20 @@
         navPill.setAttribute("aria-hidden", "true");
         $(".topnav").insertBefore(navPill, top);
       }
+      var pillTimer = null;
       function setCurrent(id) {
         $$("[data-page]").forEach(function (el) {
           if (el.dataset.page === id) el.setAttribute("aria-current", "page");
           else el.removeAttribute("aria-current");
         });
-        requestAnimationFrame(function () { movePill(); layoutNavPill(); });
+        /* The highlight travels ~40ms after the page entrance
+           starts (same stagger as the tab icon/underline), so
+           the eye follows content first, indicator second. A
+           rapid re-tap clears the pending travel and the pill
+           transition retargets from wherever it currently is —
+           one timer, one transition, never stacked. */
+        clearTimeout(pillTimer);
+        pillTimer = setTimeout(function () { movePill(); layoutNavPill(); }, 40);
       }
       function routeFromHash() {
         var h = window.location.hash.replace(/^#\/?/, "").split(/[?#]/)[0];
@@ -2740,7 +2916,7 @@
       /* Outgoing page for the overlapping transition: the old
          page element itself is pinned fixed exactly where it was
          painted (.page.leaving), then fades/drifts out over
-         140ms while the new page rises in over 280ms underneath.
+         160ms while the new page rises in over 260ms underneath.
          No DOM clone: cloning the old page (album wall, poster
          stage and all) was a long task on the tap frame and
          forced the whole copy to re-raster; the real element
@@ -2749,7 +2925,7 @@
          scroll writes skip it until the leave finishes, so
          resetting the progress for the incoming page cannot snap
          the diagonal or ground inside the fading page. Restored
-         after 180ms, on the next switch, or on a width-changing
+         after 200ms, on the next switch, or on a width-changing
          resize. */
       var leaveEl = null, leaveTimer = null, homePinned = false;
       var revealNetTimer = null;
@@ -2811,7 +2987,7 @@
         try { el.inert = true; } catch (e) { /* pointer-events none still applies */ }
         if (el.contains(document.activeElement)) document.activeElement.blur();
         leaveEl = el;
-        leaveTimer = setTimeout(finishLeave, 180);
+        leaveTimer = setTimeout(finishLeave, 200);
       }
       /* Scroll position remembered per page (in-memory only):
          leaving music halfway down the album wall and coming
@@ -2826,6 +3002,14 @@
         }
         if (currentPage && currentPage !== id) pageScroll[currentPage] = window.scrollY;
         finishLeave();
+        /* A cover still flying back into the page being left
+           would land on top of the incoming page; end the
+           flight here and let the cover ride the closing sheet
+           down instead. */
+        if (currentPage && currentPage !== id &&
+            typeof flipState !== "undefined" && flipState && flipState.closing) {
+          cancelFlip();
+        }
         var dir = PAGE_IDS.indexOf(id) - PAGE_IDS.indexOf(currentPage || id);
         if (currentPage && currentPage !== id && !reducedMotion) {
           var outEl = document.getElementById("page-" + currentPage);
@@ -2876,7 +3060,7 @@
             measureProgress();
             updateProgress();
           });
-          revealNetTimer = setTimeout(revealCheck, 340);
+          revealNetTimer = setTimeout(revealCheck, 320);
         } else {
           /* Later switches: the progress range re-measures
              after the transition (the hairline sits at 0 at the
@@ -2888,7 +3072,7 @@
             measureProgress();
             updateProgress();
             revealCheck();
-          }, 340);
+          }, 320);
         }
       }
       /* Back-button discipline: page switches write NO history
@@ -3185,9 +3369,17 @@
         if (t) return t === "dark";
         return window.matchMedia("(prefers-color-scheme: dark)").matches;
       }
-      var themeSwitching = false;
+      /* One switch at a time, but a re-tap mid-reveal takes
+         over instead of being swallowed: the running transition
+         is skipped to its end state and the new reveal starts
+         from there, so rapid taps alternate cleanly with no
+         stacked snapshots and no flash. themeGen guards the
+         async settle of a superseded switch so it cannot strip
+         the class/names the live switch still needs, and only
+         the final switch toasts. */
+      var themeVT = null, themeGen = 0, themeAnimTimer = null, themeIconAnim = null;
       function toggleTheme(e) {
-        if (themeSwitching) return;
+        var gen = ++themeGen;
         var next = currentThemeIsDark() ? "light" : "dark";
         var label = next === "dark" ? "已切换到深色模式" : "已切换到浅色模式";
         var btn = e && e.currentTarget ? e.currentTarget : null;
@@ -3195,50 +3387,67 @@
           document.documentElement.setAttribute("data-theme", next);
           try { window.localStorage.setItem("fximon-theme", next); } catch (err) { /* ignore */ }
         }
-        /* The icon itself turns over as the new scheme spreads
-           out of the button, so the gesture and the reveal
-           read as one motion. */
-        function spinIcon(dur) {
-          if (!btn || reducedMotion || !btn.animate) return;
-          btn.animate(
-            [{ transform: "rotate(0deg) scale(1)" },
-             { transform: "rotate(100deg) scale(0.82)", offset: 0.45 },
-             { transform: "rotate(180deg) scale(1)" }],
-            { duration: dur, easing: "cubic-bezier(0.45, 0, 0.15, 1)" });
-        }
         if (reducedMotion) { apply(); toast(label); return; }
         if (document.startViewTransition) {
           /* Circular reveal spreading from the toggle button's
-             exact centre. It starts at the button's own radius
-             (the disc the finger just touched) instead of a
-             point, eases in AND out so the edge neither jumps
-             off the button nor slams into the far corner, and
-             runs long enough to read as a spread, not a wipe.
-             .vt-theme suppresses the page's own colour
-             transitions underneath (see CSS) so nothing drifts
-             a second time after the reveal lands. */
+             exact centre, 420-520ms by radius on the enter
+             curve: fast out of the button, settling into the
+             far corner — the old 640-860ms symmetric ease
+             dragged and dropped frames on mid-range Android.
+             It starts at a disc a little wider than the button
+             itself so the first frame is not a pinprick. The
+             floating glass chrome gets its own transition names
+             (see CSS) and crossfades in 200ms instead of
+             freezing inside the root snapshot; .vt-theme
+             suppresses colour transitions underneath so nothing
+             drifts a second time after the reveal lands. Names
+             are assigned only for the switch — a resting page
+             promotes no extra layers. The button's own group
+             spins a full turn in 350ms while crossfading (see
+             CSS), so the sun/moon rotation rides the snapshot
+             itself and stays visible through the reveal. */
+          if (themeVT) {
+            try { themeVT.skipTransition(); } catch (err) { /* already done */ }
+          }
           var r = btn ? btn.getBoundingClientRect() : null;
           var cx = r ? r.left + r.width / 2 : window.innerWidth / 2;
           var cy = r ? r.top + r.height / 2 : 40;
-          var r0 = r ? Math.max(10, r.width / 2) : 0;
+          var r0 = r ? Math.max(30, r.width * 0.85) : 24;
           var radius = Math.hypot(Math.max(cx, window.innerWidth - cx),
                                   Math.max(cy, window.innerHeight - cy)) + 8;
-          var dur = Math.round(Math.min(860, Math.max(640, radius * 0.62)));
-          themeSwitching = true;
+          var dur = Math.round(Math.min(520, Math.max(420, radius * 0.42)));
+          var named = [];
+          function nameEl(el, name) {
+            if (!el || el.hidden) return;
+            var cs = window.getComputedStyle(el);
+            if (cs.display === "none" || cs.visibility === "hidden") return;
+            el.style.viewTransitionName = name;
+            named.push(el);
+          }
+          nameEl($(".tabbar"), "fx-tabbar");
+          nameEl($(".topnav"), "fx-topnav");
+          var mini = $("#miniplayer");
+          if (mini && mini.classList.contains("show")) nameEl(mini, "fx-mini");
+          var toastEl = $("#toast");
+          if (toastEl && toastEl.classList.contains("show")) nameEl(toastEl, "fx-toast");
+          nameEl(btn, "fx-themebtn");
           document.documentElement.classList.add("vt-theme");
           var vt = document.startViewTransition(apply);
-          spinIcon(dur);
+          themeVT = vt;
           if (vt.ready && vt.ready.then) {
             vt.ready.then(function () {
+              if (gen !== themeGen) return;
               document.documentElement.animate(
                 { clipPath: ["circle(" + r0 + "px at " + cx + "px " + cy + "px)",
                              "circle(" + radius + "px at " + cx + "px " + cy + "px)"] },
-                { duration: dur, easing: "cubic-bezier(0.45, 0, 0.15, 1)",
+                { duration: dur, easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                   pseudoElement: "::view-transition-new(root)" });
             }).catch(function () { /* snapshot failed: theme already applied */ });
           }
           function settle() {
-            themeSwitching = false;
+            if (gen !== themeGen) return; /* superseded: live switch owns cleanup */
+            themeVT = null;
+            named.forEach(function (el) { el.style.viewTransitionName = ""; });
             document.documentElement.classList.remove("vt-theme");
             toast(label);
           }
@@ -3246,13 +3455,27 @@
             vt.finished.then(settle, settle);
           } else settle();
         } else {
-          /* Fallback: colour crossfade on main surfaces. */
+          /* Fallback: real DOM colour crossfade (see the CSS
+             tiers: background 380ms, surfaces 350ms, text
+             300ms). The icon turns over gently with it; a
+             re-tap cancels the previous turn and restarts the
+             fade from the colours currently on screen — CSS
+             transitions retarget from their interpolated
+             values, so rapid taps never stack or flash. */
           document.documentElement.classList.add("theme-anim");
           apply();
-          spinIcon(420);
-          setTimeout(function () {
-            document.documentElement.classList.remove("theme-anim");
-          }, 480);
+          if (btn && btn.animate) {
+            if (themeIconAnim) themeIconAnim.cancel();
+            themeIconAnim = btn.animate(
+              [{ transform: "rotate(0deg) scale(1)" },
+               { transform: "rotate(180deg) scale(0.9)", offset: 0.5 },
+               { transform: "rotate(360deg) scale(1)" }],
+              { duration: 350, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
+          }
+          clearTimeout(themeAnimTimer);
+          themeAnimTimer = setTimeout(function () {
+            if (gen === themeGen) document.documentElement.classList.remove("theme-anim");
+          }, 460);
           toast(label);
         }
       }
@@ -3267,8 +3490,8 @@
          settle and resize so near-fold blocks are never stuck
          invisible if the observer is slow to fire. */
       var revealIO = null;
-      /* One reveal path for blocks (280ms; gallery cards
-         320ms) and stagger items (280ms): assign the batch
+      /* One reveal path for blocks (260ms; gallery cards
+         300ms) and stagger items (260ms): assign the batch
          delay, add .in, arm
          will-change only for the flight, then mark the
          element done so its entrance transition (and delay)
@@ -3287,7 +3510,7 @@
         }, dur + (delay || 0) + 80);
       }
       function revealParams(el) {
-        return el.classList.contains("gal") ? { dur: 320, step: 45 } : { dur: 280, step: 40 };
+        return el.classList.contains("gal") ? { dur: 300, step: 45 } : { dur: 260, step: 40 };
       }
       /* Concurrency cap: at most six entrances animate in one
          batch (page transition + pill already run alongside);
@@ -3369,7 +3592,7 @@
             hit.forEach(function (en, i) {
               var pg = en.target.closest(".page");
               if (pg && !pg.classList.contains("active")) return;
-              if (i < 6) revealEl(en.target, i * 35, 280);
+              if (i < 6) revealEl(en.target, i * 35, 260);
               else revealInstant(en.target);
               staggerIO.unobserve(en.target);
             });
@@ -3679,7 +3902,7 @@
         var w = (2 * Math.PI) / response;
         K = w * w; C = 2 * damping * w;
       }
-      setSpring(0.78, 0.32);
+      setSpring(0.78, 0.30);
       var sheetHeightCache = 0;
       function sheetH() {
         /* Approximate until the post-open measure lands: reading
@@ -3878,22 +4101,39 @@
         ensureBackSentinel();
         var wasOpen = sheetIsOpen();
         if (!wasOpen) sheetTrigger = document.activeElement;
-        /* A previous flight (e.g. reopening mid-close) ends
-           instantly and hands visibility back before we
-           measure anything. */
+        /* Reopening while the cover is still flying back
+           (rapid expand/collapse): capture the flyer's mid-air
+           rect first, so the new flight turns around from
+           exactly where the cover is instead of jumping back
+           to the capsule/cell and starting over. Any other
+           previous flight ends instantly and hands visibility
+           back before we measure anything. */
+        var midRect = null, midRadius = 0;
+        if (flip && flipState && flipState.flyer && flipState.closing &&
+            flipState.srcCover === flip.srcCover) {
+          midRect = flipState.flyer.getBoundingClientRect();
+          midRadius = parseFloat(
+            window.getComputedStyle(flipState.flyer).borderTopLeftRadius) || 0;
+          if (midRect.width < 8) midRect = null;
+        }
         cancelFlip();
         /* Measure the source cover before the DOM changes, so
-           the rect is the one the finger just touched. */
-        var doFlip = !!(flip && flip.srcCover && !reducedMotion && !wasOpen &&
+           the rect is the one the finger just touched. A sheet
+           caught mid-close (sheetClosing) may still fly: the
+           spring reverses with its velocity below and the
+           destination is the same resting rect. */
+        var doFlip = !!(flip && flip.srcCover && !reducedMotion &&
+                        (!wasOpen || sheetClosing) &&
                         document.contains(flip.srcCover));
         var fromRect = null, fromRadius = 0;
         if (doFlip) {
-          fromRect = flip.srcCover.getBoundingClientRect();
+          fromRect = midRect || flip.srcCover.getBoundingClientRect();
           if (fromRect.width < 8 || fromRect.bottom < 0 ||
               fromRect.top > window.innerHeight) {
             doFlip = false;
           } else {
-            fromRadius = flipRadius(flip.srcCover, fromRect);
+            fromRadius = midRect ? midRadius
+                                 : flipRadius(flip.srcCover, fromRect);
           }
         }
         sheetBody.innerHTML = html;
@@ -3914,7 +4154,7 @@
         renderSheet();
         /* Reopening mid-close carries the sheet's current
            velocity into the reversal instead of stopping dead. */
-        springTo(0, wasOpen ? sheetV : 0, 0.78, 0.32);
+        springTo(0, wasOpen ? sheetV : 0, 0.78, 0.30);
         var destCover = $(".sheet-cover", sheetBody);
         armImgFade($("img", sheetBody));
         if (doFlip && destCover) {
@@ -3945,7 +4185,7 @@
               ? { from: mpSpinAngle(0), to: 0 } : null;
             flyCover(fromRect, destRect, fromRadius,
                      flipRadius(destCover, destRect),
-                     flip.img || $("img", destCover), 400, function () {
+                     flip.img || $("img", destCover), 340, function () {
               /* Landed: real cover takes over at the same rect,
                  source reappears under the scrim. flipState
                  keeps the source for the return flight.
@@ -3998,7 +4238,12 @@
         /* Return flight: the cover detaches from the sheet
            (from wherever it currently sits, mid-drag included)
            and flies back into its cell / the mini art while
-           the sheet springs away beneath it. A fast flick
+           the sheet springs away beneath it. The destination
+           rect is re-measured here, at close time — never
+           cached from open — so a filter change or scroll
+           since opening cannot send it to stale coordinates;
+           if the source is gone or filtered out, the flight is
+           skipped and the cover rides the sheet down. A fast flick
            shortens the flight so cover and sheet leave with
            matching energy instead of the cover lagging. If
            the source has scrolled away or been rebuilt, the
@@ -4019,7 +4264,7 @@
             flipState.closing = true;
             destCover.classList.add("flip-hidden");
             srcCover.classList.add("flip-hidden");
-            var dur = Math.max(240, Math.min(360, 360 - Math.max(0, v) * 0.05));
+            var dur = Math.max(240, Math.min(320, 320 - Math.max(0, v) * 0.05));
             var closeSpin = srcCover.id === "mp-art" && typeof mpSpinAngle === "function"
               ? { from: 0, to: mpSpinAngle(dur) } : null;
             flyCover(fromRect, srcRect, flipRadius(destCover, fromRect),
@@ -4256,7 +4501,7 @@
             anim = job.btn.animate([
               { transform: "translate(" + job.dx + "px," + job.dy + "px)" },
               { transform: "none" }
-            ], { duration: 340, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+            ], { duration: 300, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
           } else if (job.kind === "enter") {
             anim = job.btn.animate([
               { opacity: 0, transform: "translateY(10px) scale(0.97)" },
@@ -4571,7 +4816,7 @@
           lbImg.animate([
             { opacity: 0.25, transform: "translateX(" + (d > 0 ? 22 : -22) + "px) scale(0.99)" },
             { opacity: 1, transform: "none" }
-          ], { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+          ], { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
         }
       }
       function openViewer(items, idx, trigger) {
@@ -4604,7 +4849,7 @@
             lbImg.animate([
               { opacity: 0, transform: "scale(0.98)" },
               { opacity: 1, transform: "none" }
-            ], { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+            ], { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
           }
         }
         $("#lb-close").focus({ preventScroll: true });
@@ -4727,6 +4972,15 @@
       var mpNext = $("#mp-next"), mpProg = $("#mp-prog");
       var mpArtImg = $("#mp-art-img");
       var currentAlbum = null, currentTrack = null, currentTrackIdx = -1;
+      var mpCloseTimer = null, mpWcTimer = null;
+      /* will-change only while the capsule is actually popping
+         in/out (300/240ms), never while it rests on screen. */
+      function armMini(ms) {
+        if (reducedMotion) return;
+        miniEl.style.willChange = "transform, opacity";
+        clearTimeout(mpWcTimer);
+        mpWcTimer = setTimeout(function () { miniEl.style.willChange = ""; }, ms);
+      }
 
       /* Cover spin: ONE Web Animation on the persistent
          #mp-art-img, created once and only ever play()ed /
@@ -4843,21 +5097,22 @@
               el.animate(
                 [{ opacity: 0, transform: "translateY(5px)" },
                  { opacity: 1, transform: "translateY(0)" }],
-                { duration: 280, delay: i * 40, easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+                { duration: 260, delay: i * 40, easing: "cubic-bezier(0.22, 1, 0.36, 1)",
                   fill: "backwards" });
             }
           });
         }
         mpProgFill.style.transform = "scaleX(0)";
+        /* Restarting during the close animation: cancel the
+           pending hide so it cannot land mid-playback, and let
+           the entrance transition retarget from wherever the
+           capsule currently is. */
+        clearTimeout(mpCloseTimer);
         if (miniEl.hidden) {
           miniEl.hidden = false;
           void miniEl.offsetWidth;
         }
-        if (!miniEl.classList.contains("show") && !reducedMotion) {
-          /* will-change for the 240ms entrance only. */
-          miniEl.style.willChange = "transform, opacity";
-          setTimeout(function () { miniEl.style.willChange = ""; }, 340);
-        }
+        if (!miniEl.classList.contains("show")) armMini(340);
         miniEl.classList.add("show");
         if (!document.body.classList.contains("mini-on")) progressDirty = true;
         document.body.classList.add("mini-on");
@@ -4927,10 +5182,8 @@
       });
       mpPlay.addEventListener("click", function () {
         if (!currentAlbum) return;
-        if (!reducedMotion && mpPlay.animate) {
-          mpPlay.animate([{ scale: "0.86" }, { scale: "1.06", offset: 0.55 }, { scale: "1" }],
-            { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-        }
+        /* Press feedback is the CSS scale dip alone — one
+           system on this button, no WAAPI pop stacked on top. */
         if (audio.paused) {
           if (audio.error) audio.load();
           if (audio.ended) audio.currentTime = 0;
@@ -4952,15 +5205,20 @@
          (it returns on the next play). The album sheet's
          "playing" row highlight is render-time only, so
          clearing currentAlbum keeps it honest on reopen. */
-      var mpCloseTimer = null;
       $("#mp-close").addEventListener("click", function () {
         audio.pause();
         currentAlbum = null; currentTrack = null; currentTrackIdx = -1;
+        armMini(280);
         miniEl.classList.remove("show", "playing");
         document.body.classList.remove("mini-on");
         progressDirty = true;
+        /* Hide only after the 240ms exit has finished —
+           display:none earlier would cut the shrink short.
+           playTrack clears this timer if playback restarts
+           during the exit. */
         clearTimeout(mpCloseTimer);
-        mpCloseTimer = setTimeout(function () { miniEl.hidden = true; }, 330);
+        mpCloseTimer = setTimeout(function () { miniEl.hidden = true; },
+          reducedMotion ? 200 : 260);
         syncPlayerUI();
       });
       /* Scrub the preview: tap or drag along the capsule's
