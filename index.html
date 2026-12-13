@@ -75,11 +75,16 @@
         /* Motion system (calibrated 2026-12-12): four curves,
            five duration tiers, transform/opacity only.
            Touch feedback 100-130ms, fast 150-180, standard
-           200-240, content entrances 260-300 (page, reveal and
-           sheet content share the 260ms enter tier), large
-           transitions 340-420. The bottom sheet keeps its
-           physics spring (drag handoff needs velocity); the
-           nav indicator travels on --ease-emphasis. */
+           200-240, content entrances 260-300 (reveal and sheet
+           content share the 260ms enter tier), large
+           transitions 340-420. The page switch sits above
+           them at --dur-page: at 300ms it read as abrupt
+           (owner, 2026-12-13), so the incoming page now
+           glides for 460ms on the enter curve and the nav
+           indicator, starting 40ms later, travels the
+           remaining 420ms to land on the same frame. The
+           bottom sheet keeps its physics spring (drag
+           handoff needs velocity). */
         --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
         --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
         --ease-exit: cubic-bezier(0.4, 0, 1, 1);
@@ -89,6 +94,7 @@
         --dur-std: 220ms;
         --dur-content: 260ms;
         --dur-large: 360ms;
+        --dur-page: 460ms;
         --ice-ink: #1c6fb8;
         /* Clear-glass tokens (nav pill, tab bar, mini player,
            theme button): a pale tint that stays legible over
@@ -229,9 +235,20 @@
       }
       .wrap { position: relative; z-index: 1; }
       * { box-sizing: border-box; }
-      html { -webkit-text-size-adjust: 100%; }
+      /* overflow-x: clip on the root is load-bearing for page
+         switches: the incoming page slides in from an 18px
+         offset, and without the clip mobile Chrome expands
+         the layout viewport to include that transformed
+         overflow — the whole screen shrinks for ~300ms, the
+         fixed tab bar drops below the fold, and dark bars
+         open at the edges (owner recording, 2026-12-13;
+         measured innerWidth 390 -> 429 mid-switch in headless
+         Chromium). clip, not hidden: no scroll container is
+         created, so sticky descendants keep working. */
+      html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
       body {
         margin: 0;
+        overflow-x: clip;
         font-family: var(--font);
         background: var(--bg);
         color: var(--ink);
@@ -327,6 +344,8 @@
         left: 50%; transform: translateX(-50%);
         display: none; align-items: center; gap: 2px;
         padding: 6px; border-radius: 999px; max-width: calc(100vw - 24px);
+        touch-action: none; -webkit-touch-callout: none;
+        user-select: none; -webkit-user-select: none;
       }
       .topnav .brand {
         font-family: var(--serif); font-weight: 700; font-size: 1rem;
@@ -366,7 +385,7 @@
           var(--accent-soft);
         box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.35);
         transform-origin: 0 50%;
-        transition: transform 260ms var(--ease-emphasis), opacity 180ms ease;
+        transition: transform calc(var(--dur-page) - 40ms) var(--ease-enter), opacity 180ms ease;
       }
       @media (prefers-color-scheme: dark) {
         .nav-pill {
@@ -445,7 +464,8 @@
 
       /* Mobile: Apple Music style glass capsule bar. The
          selection indicator is one independent pale bubble that
-         slides between tabs by translateX (260ms); the bar itself
+         slides between tabs by translateX (420ms, in step
+         with the page switch); the bar itself
          never changes size. Long-press scrubs the bubble. The
          fill is the confirmed clear glass: a cheap constant
          blur + saturate + a bright top edge, legible over the
@@ -518,7 +538,7 @@
           inset 0 1px 1px rgba(255, 255, 255, 0.55),
           0 8px 20px rgba(47, 102, 159, 0.22);
         transform: translateX(0);
-        transition: transform 260ms var(--ease-emphasis);
+        transition: transform calc(var(--dur-page) - 40ms) var(--ease-enter);
         pointer-events: none;
       }
       @media (prefers-color-scheme: dark) {
@@ -544,7 +564,39 @@
         border-color: rgba(255, 255, 255, 0.5);
         box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), 0 8px 20px rgba(47, 102, 159, 0.22);
       }
-      .tab-pill.scrub { transition: none; }
+      .tab-pill.scrub, .nav-pill.scrub { transition: none; }
+      /* Drag-scrubbing either bar: the bubble follows the finger
+         by transform only (JS rAF, slight grow + velocity
+         stretch), and each item's highlight is a proximity
+         weight --k (0..1) the JS writes per frame, so colour,
+         icon scale and underline crossfade continuously as the
+         bubble passes instead of snapping tab to tab. The
+         .scrub-on class (nearest item, font weight) stays as
+         the no-color-mix fallback. Material unchanged: this is
+         the drag interaction only, no refraction layer. */
+      .tabbar.scrubbing, .topnav.scrubbing { cursor: grabbing; }
+      .tabbar.scrubbing .tab, .topnav.scrubbing .navlink { transition: none; }
+      .tabbar.scrubbing .tab:active, .topnav.scrubbing .navlink:active { transform: none; }
+      .tabbar.scrubbing .tab {
+        color: color-mix(in srgb, var(--ice-ink) calc(var(--k, 0) * 100%), var(--ink-2));
+      }
+      .tabbar.scrubbing .tab svg {
+        transition: none;
+        transform: scale(calc(1 + var(--k, 0) * 0.18)) translateY(calc(var(--k, 0) * -1px));
+      }
+      .tabbar.scrubbing .tab > span::after {
+        transition: none;
+        transform: translateX(-50%) scaleX(var(--k, 0));
+        opacity: calc(var(--k, 0) * 0.9);
+      }
+      .topnav.scrubbing .navlink {
+        color: color-mix(in srgb, var(--ink) calc(var(--k, 0) * 100%), var(--ink-2));
+      }
+      .topnav.scrubbing .navlink::after {
+        transition: none;
+        transform: scaleX(var(--k, 0));
+        opacity: calc(var(--k, 0) * 0.85);
+      }
       .tab {
         position: relative; z-index: 1;
         flex: 1; min-height: 52px; border-radius: 999px; padding: 5px 0 4px;
@@ -559,7 +611,7 @@
         content: ""; position: absolute; left: 50%; bottom: 0;
         width: 16px; height: 2px; border-radius: 2px; background: currentColor;
         transform: translateX(-50%) scaleX(0); transform-origin: 50% 50%; opacity: 0;
-        transition: transform 220ms var(--ease-standard), opacity 180ms ease;
+        transition: transform 320ms var(--ease-enter), opacity 220ms ease;
         pointer-events: none;
       }
       .tab[aria-current="page"] > span::after {
@@ -569,7 +621,7 @@
       .tab.scrub-on > span::after { transform: translateX(-50%) scaleX(1); opacity: 0.9; }
       .tab svg {
         width: 22px; height: 22px;
-        transition: transform var(--dur-std) var(--ease-emphasis);
+        transition: transform 340ms var(--ease-enter);
       }
       .tab[aria-current="page"], .tab.scrub-on { color: var(--ice-ink); font-weight: 700; }
       .tab[aria-current="page"] svg, .tab.scrub-on svg { transform: scale(1.18) translateY(-1px); transition-delay: 40ms; }
@@ -739,37 +791,65 @@
       }
       @media (min-width: 900px) { .wrap { padding: 0 36px; } }
       .page { display: none; opacity: 0; pointer-events: none; }
-      .page.active { display: block; flex: 1 0 auto; width: 100%; opacity: 1; pointer-events: auto; animation: page-in var(--dur-content) var(--ease-enter) both; }
-      /* Direction-aware entry: fade with an 8px rise over
-         260ms and a slight lean toward the travel direction
-         (JS sets data-dir from the nav order); transform/
-         opacity only. The outgoing page leaves at the same
-         time: JS pins the element itself fixed exactly where
-         it was painted (.page.leaving) fading and drifting 4px
-         the other way over 160ms on the exit curve, so exit
-         and entry overlap
-         instead of queueing. No DOM clone — cloning the old
-         page (album wall, poster stage and all) was a long task
-         on the tap frame and forced a full re-raster; the real
-         element reuses its layers. The tab bar, mini player and
-         progress hairline never take part in the transition and
-         stay live throughout. */
+      .page.active { display: block; flex: 1 0 auto; width: 100%; opacity: 1; pointer-events: auto; animation: page-in var(--dur-page) var(--ease-enter) both; }
+      /* Page switch, rebuilt 2026-12-13 (owner recording): the
+         old overlap pinned the outgoing page fixed at content
+         width above the incoming one and faded it out over
+         160ms — the two pages' text ghosted through each
+         other, and the pinned layer's 20px side gaps (plus the
+         6px horizontal drift) exposed the ground beneath as
+         dark bars at both screen edges. There is no outgoing
+         layer any more: the old page is removed on the switch
+         frame, and the incoming page slides in from the travel
+         direction (28px, JS sets data-dir from the nav order)
+         over its own full-bleed opaque ground — the .entering
+         backdrop below, coloured by JS to the exact ground the
+         page rests on (body colour, navy-mixed on a scrolled
+         home) and extended 90px past every edge the slide
+         could expose. Nothing of the old page exists to ghost,
+         no edge can open onto a contrasting strip, and rapid
+         re-switches leave nothing behind: a new switch removes
+         the old page on that frame and starts its own glide,
+         never queueing behind the previous one. The glide
+         runs --dur-page (460ms; 300ms read as abrupt, owner
+         2026-12-13) with opacity settling at 65%, so the fade
+         breathes instead of snapping solid halfway. Inside a
+         branch page the header leads and the content follows
+         40ms behind on a small extra rise, so the page arrives
+         in layers rather than as one slab; the tab bar, mini
+         player and progress hairline never take part and stay
+         live throughout. */
       .page.active[data-dir="fwd"] { animation-name: page-in-fwd; }
       .page.active[data-dir="back"] { animation-name: page-in-back; }
-      @keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-      @keyframes page-in-fwd { from { opacity: 0; transform: translate(6px, 8px); } to { opacity: 1; transform: none; } }
-      @keyframes page-in-back { from { opacity: 0; transform: translate(-6px, 8px); } to { opacity: 1; transform: none; } }
-      .page.leaving {
-        position: fixed; z-index: 40; overflow: hidden;
-        display: block; opacity: 1; flex: none; margin: 0;
-        pointer-events: none; will-change: transform, opacity;
-        animation: page-out 160ms var(--ease-exit) both;
+      @keyframes page-in { from { opacity: 0; transform: translateY(14px); } 65% { opacity: 1; } to { opacity: 1; transform: none; } }
+      @keyframes page-in-fwd { from { opacity: 0; transform: translate(28px, 8px); } 65% { opacity: 1; } to { opacity: 1; transform: none; } }
+      @keyframes page-in-back { from { opacity: 0; transform: translate(-28px, 8px); } 65% { opacity: 1; } to { opacity: 1; transform: none; } }
+      /* Layered arrival inside branch pages (transform only;
+         opacity stays with the page fade and the scroll
+         reveal, so nothing here can strand content invisible).
+         Backwards fill only: the end state is the natural one,
+         and .entering is cleared after the glide settles. */
+      @keyframes page-layer-in { from { transform: translateY(7px); } to { transform: none; } }
+      .page.active.entering .branch > .page-head {
+        animation: page-layer-in calc(var(--dur-page) - 40ms) var(--ease-enter) backwards;
       }
-      .page.leaving[data-dir="fwd"] { animation-name: page-out-fwd; }
-      .page.leaving[data-dir="back"] { animation-name: page-out-back; }
-      @keyframes page-out { to { opacity: 0; transform: translateY(-4px); } }
-      @keyframes page-out-fwd { to { opacity: 0; transform: translate(-6px, -4px); } }
-      @keyframes page-out-back { to { opacity: 0; transform: translate(6px, -4px); } }
+      .page.active.entering .branch > :not(.page-head) {
+        animation: page-layer-in calc(var(--dur-page) - 40ms) var(--ease-enter) 40ms backwards;
+      }
+      .page.active.entering { position: relative; z-index: 2; will-change: transform, opacity; }
+      .page.active.entering::before {
+        content: ""; position: absolute; z-index: -1;
+        /* Exactly to the screen edges (the wrap's 20px phone
+           padding): wider would expand the mobile layout
+           viewport and shove the fixed tab bar off-screen for
+           the length of the switch (measured in headless
+           Chromium, 2026-12-13). The slide's 28px offset can
+           only expose the ground underneath, which this
+           backdrop is coloured to match. */
+        top: -90px; left: -20px; right: -20px; bottom: 0;
+        background: var(--enter-bg, var(--bg));
+        pointer-events: none;
+      }
       /* Idle pre-warm: a branch page briefly renders fixed,
          transparent and inert during idle time so its first
          real switch reuses computed style/layout/paint instead
@@ -779,7 +859,9 @@
         display: block; position: fixed; inset: 0; z-index: -1;
         opacity: 0; pointer-events: none; overflow: hidden;
       }
-      @media (prefers-reduced-motion: reduce) { .page.active { animation: none; } .page.leaving { display: none; } }
+      @media (prefers-reduced-motion: reduce) {
+        .page.active, .page.active.entering .branch > * { animation: none; }
+      }
 
       .branch { padding: 30px 0 10px; }
       @media (min-width: 900px) { .branch { padding: 122px 0 14px; } }
@@ -2266,6 +2348,41 @@
       .admin-prev.has-img span { visibility: hidden; }
       .admin-add { width: 100%; min-height: 52px; margin-bottom: 16px; border: 1.5px dashed var(--hairline); box-shadow: none; }
       .admin-empty { margin: 0 0 16px; color: var(--ink-2); font-size: 0.92rem; line-height: 1.65; }
+      /* Local-file upload (phone album / camera) sits above the
+         link fields: it is the primary way in, the pasted URL
+         stays as the fallback. One staged progress bar per row
+         (compress -> upload -> done), status text underneath,
+         a retry button only when that row's upload failed. */
+      .admin-upload-all { width: 100%; min-height: 52px; margin-bottom: 12px; }
+      .admin-upload-all svg, .admin-up-btn svg { width: 18px; height: 18px; flex: none; }
+      .admin-upload-note { margin: 0 0 16px; }
+      .admin-up { margin-bottom: 14px; }
+      .admin-up-btn { width: 100%; min-height: 50px; }
+      .admin-up-btn[disabled] { opacity: 0.55; cursor: wait; }
+      .admin-up-bar {
+        height: 4px; border-radius: 2px; background: var(--fill-2);
+        margin-top: 10px; overflow: hidden; opacity: 0;
+        transition: opacity var(--dur-fast) ease;
+      }
+      .admin-up-bar.on { opacity: 1; }
+      .admin-up-bar i {
+        display: block; height: 100%; border-radius: 2px; background: var(--accent);
+        transform: scaleX(0); transform-origin: 0 50%;
+      }
+      .admin-up-status {
+        margin: 8px 0 0; min-height: 1.4em; font-size: 0.85rem; line-height: 1.55; color: var(--ink-2);
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      }
+      .admin-up-status.err { color: #c93a3a; }
+      .admin-up-status.ok { color: var(--accent-ink); }
+      @media (prefers-color-scheme: dark) { .admin-up-status.err { color: #ff8a8a; } }
+      :root[data-theme="dark"] .admin-up-status.err { color: #ff8a8a; }
+      :root[data-theme="light"] .admin-up-status.err { color: #c93a3a; }
+      .admin-up-retry {
+        min-height: 44px; padding: 0 18px; border-radius: 999px;
+        background: var(--fill); color: var(--ink); font-weight: 600; font-size: 0.88rem;
+        -webkit-tap-highlight-color: transparent;
+      }
       @media (prefers-reduced-motion: reduce) {
         .admin-overlay, .admin-panel, .cms-photo, .admin-prev img { transition: opacity 180ms ease; animation: none; }
         .admin-panel { transform: none; }
@@ -2274,7 +2391,7 @@
 
       @media print {
         html.js .rv, html.js .stg, html.js .b-sec.rv .b-row { opacity: 1; transform: none; }
-        .tabbar, .topnav, .theme-fab, .miniplayer, .progress, .toast, .page.leaving, .admin-overlay { display: none !important; }
+        .tabbar, .topnav, .theme-fab, .miniplayer, .progress, .toast, .admin-overlay { display: none !important; }
       }
       /* Background tab: pause the non-essential loops (JS sets
          .doc-hidden on visibilitychange). */
@@ -2306,7 +2423,7 @@
         .b-row:active, .mp-main:active .mp-art { transform: none; }
         .lb-nav:active { transform: translateY(-50%); }
         .tab-pill, .nav-pill, .tabbar, .tab svg, .tab > span::after, .navlink::after { transition: opacity 180ms ease; }
-        .tab[aria-current="page"] svg { transform: none; }
+        .tab[aria-current="page"] svg, .tabbar.scrubbing .tab svg { transform: none; }
         .miniplayer.playing .mp-eq i { animation: none; }
         .miniplayer, .miniplayer.show { transition: opacity 180ms ease; }
         .miniplayer { transform: none; }
@@ -2668,13 +2785,19 @@
             </section>
             <section class="admin-sec" data-admin-sec="gallery" aria-label="图库编辑">
               <h3>图库</h3>
-              <p class="admin-empty" id="admin-gallery-empty" hidden>图库还是空的，点下面添加第一张。</p>
+              <button class="btn primary pressable admin-upload-all" id="admin-upload-many" type="button">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V5m0 0 4 4m-4-4L8 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13A1.5 1.5 0 0 0 20 18.5v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                从手机上传图片（可多选）
+              </button>
+              <input type="file" id="admin-file-many" accept="image/*" multiple hidden />
+              <p class="admin-note admin-upload-note" id="admin-upload-note" hidden>直接上传本地图片要在 furryximon.cv 上使用，这里先填图片链接。</p>
+              <p class="admin-empty" id="admin-gallery-empty" hidden>图库还是空的，点上面从手机上传第一张，或在下面手动添加填链接。</p>
               <div id="admin-gallery-rows"></div>
-              <button class="btn ghost pressable admin-add" id="admin-add-row" type="button">＋ 添加一张图片</button>
+              <button class="btn ghost pressable admin-add" id="admin-add-row" type="button">＋ 手动添加一张（填图片链接）</button>
               <button class="btn primary pressable admin-save" id="admin-save-gallery" type="button">保存图库</button>
               <p class="admin-status" id="admin-gallery-status" aria-live="polite"></p>
             </section>
-            <p class="admin-note">图片先填图片链接（https 开头）。保存会写入内容表，访客刷新后看到新内容；保存失败时编辑会留在本机草稿里，不会丢。</p>
+            <p class="admin-note">图片可以直接从手机相册上传（会自动压缩），也可以填图片链接（https 开头）。上传成功只是把图片存进站里，还要点「保存图库」访客才看得到；保存失败时编辑会留在本机草稿里，不会丢。</p>
           </div>
         </div>
       </div>
@@ -2715,6 +2838,7 @@
         NAV.forEach(function (n) {
           var a = document.createElement("a");
           a.className = "navlink";
+          a.draggable = false;
           a.href = "#/" + n.id;
           a.dataset.page = n.id;
           a.textContent = n.label;
@@ -2724,6 +2848,7 @@
         NAV.forEach(function (n) {
           var a = document.createElement("a");
           a.className = "tab";
+          a.draggable = false;
           a.href = "#/" + n.id;
           a.dataset.page = n.id;
           a.setAttribute("aria-label", n.label);
@@ -2731,8 +2856,9 @@
           bar.appendChild(a);
         });
         /* One sliding glass bubble per bar — it travels between
-           items by translateX (260ms, emphasis curve) instead
-           of fading per item.
+           items by translateX (420ms on the enter curve,
+           landing with the page glide) instead of fading
+           per item.
            Its width is set from JS so it always matches one slot,
            however many tabs there are. */
         tabPill = document.createElement("span");
@@ -2768,81 +2894,30 @@
         if (h === "journal") h = "docs";
         return PAGE_IDS.indexOf(h) >= 0 ? h : "home";
       }
-      /* Outgoing page for the overlapping transition: the old
-         page element itself is pinned fixed exactly where it was
-         painted (.page.leaving), then fades/drifts out over
-         160ms while the new page rises in over 260ms underneath.
-         No DOM clone: cloning the old page (album wall, poster
-         stage and all) was a long task on the tap frame and
-         forced the whole copy to re-raster; the real element
-         reuses its layers and its live field values. If home is
-         leaving, its diagonal/ink values are pinned inline and
-         scroll writes skip it until the leave finishes, so
-         resetting the progress for the incoming page cannot snap
-         the diagonal or ground inside the fading page. Restored
-         after 200ms, on the next switch, or on a width-changing
-         resize. */
-      var leaveEl = null, leaveTimer = null, homePinned = false;
+      /* Entering backdrop for the page switch (see the CSS):
+         JS colours it to the ground the incoming page rests on
+         and removes it once the slide settles, on the next
+         switch, on a width-changing resize, or the moment the
+         visitor actually scrolls (the home ground morphs with
+         scroll, and a stale solid backdrop would mask it).
+         The programmatic scroll restore does not clear it:
+         only movement away from the restored offset counts. */
+      var enteringEl = null, enteringTimer = null, enteringY = 0;
       var revealNetTimer = null;
-      function finishLeave() {
-        clearTimeout(leaveTimer); leaveTimer = null;
-        if (!leaveEl) return;
-        var el = leaveEl; leaveEl = null;
-        el.classList.remove("leaving");
-        el.style.left = ""; el.style.top = "";
-        el.style.width = ""; el.style.clipPath = "";
-        el.style.background = "";
-        el.style.removeProperty("--st-i");
-        var st = $("#n-stage", el);
-        if (st) st.style.removeProperty("--scroll");
-        el.removeAttribute("aria-hidden");
-        try { el.inert = false; } catch (e) { /* older browser */ }
-        delete el.dataset.dir;
-        if (el.id === "page-home") {
-          homePinned = false;
-          writeScrollVars(scrollLogical, true);
-        }
+      function clearEntering() {
+        clearTimeout(enteringTimer); enteringTimer = null;
+        if (!enteringEl) return;
+        enteringEl.classList.remove("entering");
+        enteringEl.style.removeProperty("--enter-bg");
+        enteringEl = null;
       }
-      function startLeave(el, dir) {
-        var rect = el.getBoundingClientRect();
-        if (rect.width < 10 || rect.height < 10) return;
-        el.style.left = rect.left + "px";
-        el.style.top = rect.top + "px";
-        el.style.width = rect.width + "px";
-        /* Clip to the painted viewport slice with clip-path,
-           not height: a height change relayouts the whole old
-           page on the tap frame, a clip is paint-only. */
-        var clipBottom = rect.height -
-          Math.min(rect.height, viewH - rect.top);
-        if (clipBottom > 0) {
-          el.style.clipPath = "inset(0 0 " + clipBottom + "px 0)";
-        }
-        if (lastBgStG > 0.01) {
-          /* The scroll-morph ground (deep navy over the body
-             colour) travels with the leaving page; without it
-             the ground would snap light the moment the progress
-             resets for the incoming page. */
-          var bg = window.getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g);
-          if (bg && bg.length >= 3) {
-            var mix = [20, 29, 66].map(function (navy, i) {
-              return Math.round(Number(bg[i]) + (navy - Number(bg[i])) * Math.min(1, lastBgStG));
-            });
-            el.style.background = "rgb(" + mix.join(",") + ")";
-          }
-        }
-        if (el.id === "page-home") {
-          homePinned = true;
-          el.style.setProperty("--st-i", String(lastHomeStI));
-          var st = $("#n-stage", el);
-          if (st) st.style.setProperty("--scroll", String(lastStageSc));
-        }
-        el.dataset.dir = dir > 0 ? "fwd" : dir < 0 ? "back" : "none";
-        el.classList.add("leaving");
-        el.setAttribute("aria-hidden", "true");
-        try { el.inert = true; } catch (e) { /* pointer-events none still applies */ }
-        if (el.contains(document.activeElement)) document.activeElement.blur();
-        leaveEl = el;
-        leaveTimer = setTimeout(finishLeave, 200);
+      function groundColor(stG) {
+        var bg = window.getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g);
+        if (!bg || bg.length < 3) return "";
+        var mix = [20, 29, 66].map(function (navy, i) {
+          return Math.round(Number(bg[i]) + (navy - Number(bg[i])) * stG);
+        });
+        return "rgb(" + mix.join(",") + ")";
       }
       /* Scroll position remembered per page (in-memory only):
          leaving music halfway down the album wall and coming
@@ -2856,7 +2931,7 @@
           return;
         }
         if (currentPage && currentPage !== id) pageScroll[currentPage] = window.scrollY;
-        finishLeave();
+        clearEntering();
         /* A cover still flying back into the page being left
            would land on top of the incoming page; end the
            flight here and let the cover ride the closing sheet
@@ -2866,10 +2941,6 @@
           cancelFlip();
         }
         var dir = PAGE_IDS.indexOf(id) - PAGE_IDS.indexOf(currentPage || id);
-        if (currentPage && currentPage !== id && !reducedMotion) {
-          var outEl = document.getElementById("page-" + currentPage);
-          if (outEl && outEl.classList.contains("active")) startLeave(outEl, dir);
-        }
         currentPage = id;
         PAGE_IDS.forEach(function (p) {
           var el = document.getElementById("page-" + p);
@@ -2891,8 +2962,7 @@
         /* Seed the single progress synchronously (no layout
            reads) so the first painted
            frame of the new page never flashes the old page's
-           navy ground or a half-swept diagonal. A leaving home
-           page is pinned and skipped until its leave finishes.
+           navy ground or a half-swept diagonal.
            Measuring moves to the next frame; the reveal safety
            net (rect reads) waits until the transition is over —
            the IntersectionObserver, armed right here with no
@@ -2906,6 +2976,16 @@
           ? easeScroll(clamp01(restoreY / (coverH * 0.85))) : 0;
         scrollLogical = sc0;
         writeScrollVars(sc0, true);
+        if (!reducedMotion) {
+          enteringEl = document.getElementById("page-" + id);
+          if (enteringEl) {
+            enteringEl.style.setProperty("--enter-bg",
+              groundColor(smooth01((sc0 - 0.5) * 2)));
+            enteringEl.classList.add("entering");
+            enteringY = restoreY;
+            enteringTimer = setTimeout(clearEntering, 500);
+          }
+        }
         observeReveals(document.getElementById("page-" + id));
         clearTimeout(revealNetTimer);
         if (pushTop || !coverH) {
@@ -2915,7 +2995,7 @@
             measureProgress();
             updateProgress();
           });
-          revealNetTimer = setTimeout(revealCheck, 320);
+          revealNetTimer = setTimeout(revealCheck, 480);
         } else {
           /* Later switches: the progress range re-measures
              after the transition (the hairline sits at 0 at the
@@ -2927,7 +3007,7 @@
             measureProgress();
             updateProgress();
             revealCheck();
-          }, 320);
+          }, 480);
         }
       }
       /* Back-button discipline: page switches write NO history
@@ -3065,11 +3145,14 @@
       });
 
       /* ================= Glass tab bar =================
-         - The bubble slides by translateX only, 260ms on the
-           emphasis curve: interruptible and reversible.
+         - The bubble slides by translateX only, 420ms on the
+           enter curve starting 40ms after the switch, so it
+           lands on the same frame the 460ms page glide ends:
+           interruptible and reversible.
          - The bar itself is fixed in size and never collapses.
-         - Long-press (or press-and-drag) scrubs the bubble across
-           the tabs; releasing commits the tab under your finger. */
+         - Press-and-drag (or long-press, then drag) scrubs the
+           bubble across the tabs on either bar; releasing snaps
+           to the nearest tab and commits it. */
       var tabbarEl = $(".tabbar");
 
       var cachedSlot = 0, navPillBase = 0;
@@ -3082,7 +3165,7 @@
         }
         return cachedSlot;
       }
-      /* will-change is armed only for the 260ms travel and
+      /* will-change is armed only for the 420ms travel and
          removed once the bubble settles; a resting pill holds
          no layer. Re-arming mid-flight just pushes the
          removal out. The indicator moves by translateX only. */
@@ -3090,7 +3173,7 @@
         if (!pill || reducedMotion) return;
         pill.style.willChange = "transform";
         clearTimeout(pill._wcTimer);
-        pill._wcTimer = setTimeout(function () { pill.style.willChange = ""; }, ms || 320);
+        pill._wcTimer = setTimeout(function () { pill.style.willChange = ""; }, ms || 500);
       }
       function movePill() {
         if (!tabPill) return;
@@ -3135,79 +3218,228 @@
         layoutNavPill(); measureProgress(); updateProgress();
       });
 
-      /* Scrub: press and hold (or press and drag sideways) and the
-         bubble tracks the finger 1:1 with no transition; on release
-         it springs from the finger position to the chosen tab. */
-      var scrub = null, suppressClickUntil = 0, tabEls = null;
-      function scrubHighlight(idx) {
-        if (!tabEls) tabEls = $$(".tab", tabbarEl);
-        tabEls.forEach(function (t, i) {
-          t.classList.toggle("scrub-on", i === idx);
+      /* Scrub: press anywhere on the bar and drag sideways (or
+         long-press, then drag) and the bubble glides to the
+         finger and tracks it, grown slightly with a velocity
+         stretch; releasing snaps it to the nearest tab (a fast
+         flick projects a little past the finger) and commits
+         that page. Dragging back to the current tab and letting
+         go switches nothing. A plain tap never activates the
+         scrub (8px threshold), and the click a drag release
+         fires is suppressed exactly once — cleared by the next
+         pointerdown, so a release outside the bar cannot eat
+         the next real tap. Both bars share the engine: the
+         mobile tab bar (uniform slots) and the desktop top nav
+         (measured link geometry), mouse included.
+         Naming matters here: the mini player's seek release is
+         endMpScrub. When both were called endScrub, the later
+         declaration hoisted over this one, the tab drag never
+         committed or cleared, and scrubbing died after the
+         first attempt (owner report, 2026-12-13). */
+      var scrub = null, suppressClickUntil = 0;
+      var topnavEl = $(".topnav");
+      function scrubPosFromX(s, clientX) {
+        var rel = clientX - s.left, c = s.centers, n = c.length;
+        if (rel <= c[0]) return (rel - c[0]) / (c[1] - c[0]);
+        if (rel >= c[n - 1]) return (n - 1) + (rel - c[n - 1]) / (c[n - 1] - c[n - 2]);
+        for (var i = 0; i < n - 1; i++) {
+          if (rel <= c[i + 1]) return i + (rel - c[i]) / (c[i + 1] - c[i]);
+        }
+        return n - 1;
+      }
+      function scrubGeomAt(s, pos) {
+        var c = s.centers, w = s.widths, n = c.length;
+        if (pos <= 0) return { center: c[0] + pos * (c[1] - c[0]), width: w[0] };
+        if (pos >= n - 1) return { center: c[n - 1] + (pos - (n - 1)) * (c[n - 1] - c[n - 2]), width: w[n - 1] };
+        var i = Math.floor(pos), f = pos - i;
+        return { center: c[i] + (c[i + 1] - c[i]) * f, width: w[i] + (w[i + 1] - w[i]) * f };
+      }
+      function scrubApply(s) {
+        var g = scrubGeomAt(s, s.dispPos);
+        if (s.kind === "tab") {
+          s.pill.style.transform = "translateX(" + (g.center - 7 - s.slot / 2) + "px)" +
+            " scale(" + s.sx + "," + s.sy + ")";
+        } else {
+          s.pill.style.transform = "translateX(" + (g.center - g.width * s.sx / 2) + "px)" +
+            " scaleX(" + (g.width * s.sx / navPillBase) + ") scaleY(" + s.sy + ")";
+        }
+        var nearest = Math.max(0, Math.min(NAV.length - 1, Math.round(s.dispPos)));
+        s.els.forEach(function (t, i) {
+          var k = Math.max(0, 1 - Math.abs(s.dispPos - i));
+          if (Math.abs(k - (t._scrubK || 0)) > 0.004) {
+            t._scrubK = k;
+            t.style.setProperty("--k", k.toFixed(3));
+          }
+          t.classList.toggle("scrub-on", i === nearest);
         });
       }
-      tabbarEl.addEventListener("pointerdown", function (e) {
-        if (window.innerWidth >= 900 || scrub) return;
-        var rect = tabbarEl.getBoundingClientRect();
-        scrub = { id: e.pointerId, x0: e.clientX, active: false,
-                  idx: Math.max(0, PAGE_IDS.indexOf(currentPage)),
-                  left: rect.left, slot: slotWidth(), raf: 0, x: 0, gx: null };
-        scrub.timer = setTimeout(function () {
-          if (scrub) { scrub.active = true; armPill(tabPill, 4000); tabPill.classList.add("scrub"); scrubHighlight(scrub.idx); }
-        }, 220);
-      });
+      function scrubLoop() {
+        var s = scrub;
+        if (!s || !s.active) return;
+        s.raf = requestAnimationFrame(scrubLoop);
+        /* Rubber-band past either end; the raw position still
+           decides the snap, the displayed one just resists. */
+        var max = NAV.length - 1, target = s.rawPos;
+        if (target < 0) target = Math.max(-0.4, target * 0.32);
+        else if (target > max) target = max + Math.min(0.4, (target - max) * 0.32);
+        /* Elastic catch-up: the bubble glides to the finger
+           instead of jumping, then trails it by a frame or two
+           — the liquid feel, transform-only. */
+        s.dispPos += (target - s.dispPos) * (reducedMotion ? 1 : 0.38);
+        if (Math.abs(target - s.dispPos) < 0.001) s.dispPos = target;
+        var vxEff = s.vx * Math.exp(-(performance.now() - s.lastMoveT) / 90);
+        var grow = reducedMotion ? 1 : 1.06;
+        var tSx = grow + (reducedMotion ? 0 : Math.min(Math.abs(vxEff) * 0.045, 0.085));
+        var tSy = grow - (reducedMotion ? 0 : Math.min(Math.abs(vxEff) * 0.02, 0.03));
+        s.sx += (tSx - s.sx) * 0.3;
+        s.sy += (tSy - s.sy) * 0.3;
+        scrubApply(s);
+      }
+      function activateScrub(s) {
+        s.active = true;
+        /* Start from wherever the bubble is actually painted
+           (it may still be travelling from the last tap), so
+           grabbing it mid-flight never jumps. */
+        try {
+          var m = window.getComputedStyle(s.pill).transform.match(/matrix\(([^)]+)\)/);
+          if (m) {
+            var parts = m[1].split(",").map(Number);
+            var center = s.kind === "tab"
+              ? 7 + parts[4] + s.slot / 2
+              : parts[4] + navPillBase * parts[0] / 2;
+            s.dispPos = scrubPosFromX(s, s.left + center);
+          }
+        } catch (err) { /* keep the current tab as the start */ }
+        armPill(s.pill, 30000);
+        s.pill.classList.add("scrub");
+        s.barEl.classList.add("scrubbing");
+        try { s.barEl.setPointerCapture(s.id); } catch (err) { /* mouse / older engine */ }
+        scrubApply(s);
+        s.raf = requestAnimationFrame(scrubLoop);
+      }
+      function onBarPointerDown(kind) {
+        return function (e) {
+          /* A fresh press means any click that follows is a real
+             tap, never the tail of a previous drag release. */
+          suppressClickUntil = 0;
+          if (scrub || (e.pointerType === "mouse" && e.button !== 0)) return;
+          if (kind === "tab" && window.innerWidth >= 900) return;
+          if (kind === "top" && (window.innerWidth < 900 ||
+              !(e.target.closest && e.target.closest(".navlink")))) return;
+          var barEl = kind === "tab" ? tabbarEl : topnavEl;
+          var centers, widths, slot = 0;
+          if (kind === "tab") {
+            slot = slotWidth();
+            if (!slot) return;
+            centers = NAV.map(function (_, i) { return 7 + i * slot + slot / 2; });
+            widths = NAV.map(function () { return slot; });
+          } else {
+            if (!navCache) measureNav();
+            if (!navCache || !navPillBase) return;
+            centers = navCache.map(function (en) { return en.x + en.w / 2; });
+            widths = navCache.map(function (en) { return en.w; });
+          }
+          var cur = Math.max(0, PAGE_IDS.indexOf(currentPage));
+          scrub = {
+            kind: kind, id: e.pointerId, barEl: barEl,
+            pill: kind === "tab" ? tabPill : navPill,
+            els: kind === "tab" ? $$(".tab", tabbarEl) : $$(".navlink"),
+            left: barEl.getBoundingClientRect().left,
+            centers: centers, widths: widths, slot: slot,
+            spacing: centers[1] - centers[0],
+            x0: e.clientX, y0: e.clientY,
+            lastX: e.clientX, lastMoveT: performance.now(), vx: 0,
+            rawPos: 0, dispPos: cur, sx: 1, sy: 1,
+            active: false, raf: 0, timer: 0
+          };
+          scrub.rawPos = scrubPosFromX(scrub, e.clientX);
+          var s = scrub;
+          s.timer = setTimeout(function () {
+            if (scrub === s && !s.active) activateScrub(s);
+          }, 220);
+        };
+      }
+      tabbarEl.addEventListener("pointerdown", onBarPointerDown("tab"));
+      topnavEl.addEventListener("pointerdown", onBarPointerDown("top"));
       window.addEventListener("pointermove", function (e) {
-        if (!scrub || e.pointerId !== scrub.id) return;
-        if (!scrub.active && Math.abs(e.clientX - scrub.x0) > 14) {
-          clearTimeout(scrub.timer);
-          scrub.active = true;
-          armPill(tabPill, 4000);
-          tabPill.classList.add("scrub");
-          scrubHighlight(scrub.idx);
+        var s = scrub;
+        if (!s || e.pointerId !== s.id) return;
+        var now = performance.now(), dt = now - s.lastMoveT;
+        if (dt > 0) {
+          var inst = Math.max(-3, Math.min(3, (e.clientX - s.lastX) / dt));
+          s.vx = s.vx * 0.65 + inst * 0.35;
         }
-        if (!scrub.active) return;
-        scrub.x = e.clientX;
-        if (!scrub.raf) {
-          scrub.raf = requestAnimationFrame(function () {
-            if (!scrub) return;
-            scrub.raf = 0;
-            var cx = scrub.x - scrub.left - 7 - scrub.slot / 2;
-            var gx = Math.max(0, Math.min(scrub.slot * (NAV.length - 1), cx));
-            var idx = Math.round(gx / scrub.slot);
-            scrub.gx = gx;
-            tabPill.style.transform = "translateX(" + gx + "px)";
-            if (idx !== scrub.idx) { scrub.idx = idx; scrubHighlight(idx); }
-          });
+        s.lastX = e.clientX; s.lastMoveT = now;
+        if (!s.active) {
+          if (Math.abs(e.clientX - s.x0) <= 8) return;
+          clearTimeout(s.timer);
+          activateScrub(s);
         }
+        s.rawPos = scrubPosFromX(s, e.clientX);
       }, { passive: true });
-      function endScrub(e) {
-        if (!scrub || e.pointerId !== scrub.id) return;
-        clearTimeout(scrub.timer);
-        if (scrub.raf) cancelAnimationFrame(scrub.raf);
-        var wasActive = scrub.active, idx = scrub.idx;
-        if (wasActive && scrub.gx !== null) lastTabX = scrub.gx;
-        scrub = null;
-        tabPill.classList.remove("scrub");
-        scrubHighlight(-1);
-        if (wasActive) {
-          /* Spring home from the finger, then release the layer. */
-          armPill(tabPill);
-          /* Suppress only the click this release itself fires;
-             released outside the bar there is no click, and a
-             sticky flag would eat the next real tap. */
-          suppressClickUntil = Date.now() + 400;
-          var target = PAGE_IDS[idx];
-          if (target && target !== currentPage) navigate(target);
-          else movePill();
+      function settleScrubPill(s, idx) {
+        if (s.kind === "tab") {
+          lastTabX = idx * s.slot;
+          tabPill.style.transform = "translateX(" + lastTabX + "px)";
+        } else {
+          var entry = navCache[idx];
+          lastNavX = entry.x;
+          navPill.style.transform = "translateX(" + entry.x + "px) scaleX(" + (entry.w / navPillBase) + ")";
         }
       }
-      window.addEventListener("pointerup", endScrub);
-      window.addEventListener("pointercancel", endScrub);
-      tabbarEl.addEventListener("contextmenu", function (e) { if (scrub) e.preventDefault(); });
-      tabbarEl.addEventListener("click", function (e) {
-        if (Date.now() < suppressClickUntil) {
-          e.preventDefault(); e.stopPropagation(); suppressClickUntil = 0; return;
+      function endBarScrub(e, commit) {
+        var s = scrub;
+        if (!s || e.pointerId !== s.id) return;
+        clearTimeout(s.timer);
+        if (s.raf) cancelAnimationFrame(s.raf);
+        scrub = null;
+        if (!s.active) {
+          /* Slid without scrubbing (mostly vertical): not a tap. */
+          if (Math.hypot(e.clientX - s.x0, e.clientY - s.y0) > 10) {
+            suppressClickUntil = Date.now() + 400;
+          }
+          return;
         }
-      }, true);
+        s.barEl.classList.remove("scrubbing");
+        s.pill.classList.remove("scrub");
+        s.els.forEach(function (t) {
+          t.classList.remove("scrub-on");
+          t._scrubK = 0;
+          t.style.removeProperty("--k");
+        });
+        suppressClickUntil = Date.now() + 400;
+        var cur = Math.max(0, PAGE_IDS.indexOf(currentPage));
+        var idx = cur;
+        if (commit) {
+          /* Snap to the finger's nearest tab; a genuine flick
+             (velocity past the slow-drag band, decayed since
+             the last move) projects up to half a tab further,
+             so a fast swipe can cross more than one tab. */
+          var vxEff = s.vx * Math.exp(-(performance.now() - s.lastMoveT) / 80);
+          var flick = Math.sign(vxEff) * Math.max(0, Math.abs(vxEff) - 0.35);
+          var proj = s.rawPos + Math.max(-0.55, Math.min(0.55, flick / s.spacing * 110));
+          idx = Math.max(0, Math.min(NAV.length - 1, Math.round(proj)));
+        }
+        /* Glide from the finger to the snapped tab on the
+           existing 420ms enter transition (opacity-only
+           under reduced motion), then commit the page. The
+           setCurrent pill travel 40ms later lands on the same
+           transform, so nothing double-animates. */
+        armPill(s.pill);
+        settleScrubPill(s, idx);
+        if (commit && PAGE_IDS[idx] !== currentPage) navigate(PAGE_IDS[idx]);
+      }
+      window.addEventListener("pointerup", function (e) { endBarScrub(e, true); });
+      window.addEventListener("pointercancel", function (e) { endBarScrub(e, false); });
+      [tabbarEl, topnavEl].forEach(function (barEl) {
+        barEl.addEventListener("contextmenu", function (e) { if (scrub) e.preventDefault(); });
+        barEl.addEventListener("dragstart", function (e) { e.preventDefault(); });
+        barEl.addEventListener("click", function (e) {
+          if (e.detail !== 0 && Date.now() < suppressClickUntil) {
+            e.preventDefault(); e.stopPropagation(); suppressClickUntil = 0;
+          }
+        }, true);
+      });
 
       /* ================= Theme toggle =================
          Follows the system by default. The toggle stores ONLY
@@ -3588,15 +3820,13 @@
       function writeScrollVars(sc, force) {
         var stG = smooth01((sc - 0.5) * 2);
         var stI = smooth01((sc - 0.72) / 0.16);
-        if (!homePinned) {
-          if (stageEl && shouldWrite(sc, lastStageSc, force)) {
-            lastStageSc = sc;
-            stageEl.style.setProperty("--scroll", sc.toFixed(4));
-          }
-          if (homeEl && shouldWrite(stI, lastHomeStI, force)) {
-            lastHomeStI = stI;
-            homeEl.style.setProperty("--st-i", stI.toFixed(4));
-          }
+        if (stageEl && shouldWrite(sc, lastStageSc, force)) {
+          lastStageSc = sc;
+          stageEl.style.setProperty("--scroll", sc.toFixed(4));
+        }
+        if (homeEl && shouldWrite(stI, lastHomeStI, force)) {
+          lastHomeStI = stI;
+          homeEl.style.setProperty("--st-i", stI.toFixed(4));
         }
         if (footerEl && shouldWrite(stI, lastFootStI, force)) {
           lastFootStI = stI;
@@ -3611,7 +3841,13 @@
       function measureProgress() {
         docH = document.documentElement.scrollHeight;
         progressMax = docH - window.innerHeight;
-        if (coverEl) coverH = coverEl.offsetHeight;
+        /* Keep the last real cover height while home is
+           hidden (offsetHeight reads 0 on a branch page):
+           it is width-derived, and activate() seeds the
+           returning home ground/diagonal from it — a zeroed
+           coverH seeded progress 0 and flashed the wrong
+           ground on the way back. */
+        if (coverEl && coverEl.offsetHeight > 0) coverH = coverEl.offsetHeight;
         progressDirty = false;
         forceScrollWrite = true; /* rewrite at the new size */
       }
@@ -3660,6 +3896,7 @@
       var settleTimer = null, lastScrollAt = 0;
       window.addEventListener("scroll", function () {
         lastScrollAt = performance.now();
+        if (enteringEl && Math.abs(window.scrollY - enteringY) > 2) clearEntering();
         if (!ticking) { ticking = true; requestAnimationFrame(updateProgress); }
         clearTimeout(settleTimer);
         settleTimer = setTimeout(function () {
@@ -3701,7 +3938,7 @@
           if (w !== lastWinW) {
             lastWinW = w;
             cachedSlot = 0; navCache = null; navPillBase = 0; lastTabX = null; lastNavX = null;
-            finishLeave();
+            clearEntering();
             movePill(); layoutNavPill();
             measureProgress();
           } else {
@@ -5179,12 +5416,12 @@
         mpScrubFrac = fracFromEvent(e);
         seekToFrac(mpScrubFrac, false);
       });
-      function endScrub() {
+      function endMpScrub() {
         if (mpScrubbing && mpScrubFrac !== null) seekToFrac(mpScrubFrac, true);
         mpScrubbing = false; mpScrubFrac = null;
       }
-      mpProg.addEventListener("pointerup", endScrub);
-      mpProg.addEventListener("pointercancel", endScrub);
+      mpProg.addEventListener("pointerup", endMpScrub);
+      mpProg.addEventListener("pointercancel", endMpScrub);
       mpProg.addEventListener("keydown", function (e) {
         if (!currentAlbum || !(audio.duration > 0)) return;
         var step = 5 / audio.duration, frac = audio.currentTime / audio.duration;
@@ -5254,7 +5491,7 @@
       function prewarmPage(id, done) {
         var el = document.getElementById("page-" + id);
         if (!el || el.classList.contains("active") ||
-            el.classList.contains("leaving")) { done(); return; }
+            el.classList.contains("entering")) { done(); return; }
         el.classList.add("prewarm");
         el.setAttribute("aria-hidden", "true");
         try { el.inert = true; } catch (e) { /* pointer-events none applies */ }
@@ -5296,8 +5533,9 @@
          Every failure is silent: visitors never see blanking,
          errors or toasts from this layer. Sheet content is
          untrusted input: it reaches the DOM only through
-         textContent, input .value and validated http(s)
-         image URLs, never innerHTML. */
+         textContent, input .value and validated image URLs
+         (http(s), or same-domain /api/img/<id> from the
+         admin's local-file upload), never innerHTML. */
       var CMS_SHEET_ID = "1dC_i1xpnGdMWw1wX816q4dFBUBAWOg58cZkfQ_kP-4E";
       /* Apps Script write endpoint. Empty = save through the
          same-domain /api/save Worker proxy. Once the owner
@@ -5326,7 +5564,14 @@
         });
       }
       function validImgUrl(u) {
-        return typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim());
+        if (typeof u !== "string") return false;
+        var s = u.trim();
+        /* Pasted links, plus the same-domain paths the upload
+           endpoint hands back (/api/img/<id>). The id segment
+           charset is tight on purpose: sheet content is
+           untrusted, so no quotes, spaces or dot-segments. */
+        return /^https?:\/\/[^\s"'<>]+$/i.test(s) ||
+          /^\/api\/img\/[A-Za-z0-9_~-]+(?:\.[A-Za-z0-9_~-]+)*(?:\/[A-Za-z0-9_~-]+(?:\.[A-Za-z0-9_~-]+)*)*$/.test(s);
       }
       function sortNum(v, fallback) {
         var n = parseFloat(v);
@@ -5603,6 +5848,8 @@
         del.className = "admin-del pressable";
         del.textContent = "删除";
         del.addEventListener("click", function () {
+          if (row._uploadAbort) row._uploadAbort.abort();
+          if (row._objUrl) URL.revokeObjectURL(row._objUrl);
           row.remove();
           renumberAdminRows();
           scheduleDraft("gallery");
@@ -5618,17 +5865,93 @@
         prevImg.loading = "lazy";
         prevImg.decoding = "async";
         var prevText = document.createElement("span");
-        prevText.textContent = "填入图片链接后这里会预览";
+        prevText.textContent = "上传图片或填入链接后这里会预览";
         prev.appendChild(prevImg);
         prev.appendChild(prevText);
         row.appendChild(prev);
         prevImg.addEventListener("error", function () {
+          if (row._uploading) return; /* local preview still settling */
+          /* Just-uploaded image whose /api/img/ copy is not
+             loading yet: fall back to the local preview we
+             still hold instead of blanking a good upload. */
+          if (row._objUrl && prevImg.src !== row._objUrl) {
+            prevImg.src = row._objUrl;
+            prev.classList.add("has-img");
+            return;
+          }
           prev.classList.remove("has-img");
-          prevText.textContent = "这张图加载不出来，检查一下链接";
+          prevText.textContent = "这张图加载不出来，检查一下链接或重新上传";
         });
         prevImg.addEventListener("load", function () {
-          prevText.textContent = "填入图片链接后这里会预览";
+          prevText.textContent = "上传图片或填入链接后这里会预览";
         });
+
+        /* Local-file upload for this row: album / camera picker,
+           multi-select allowed (the first file lands in this
+           row, the rest become new rows below it). The pasted
+           link field underneath stays as the fallback. */
+        var up = document.createElement("div");
+        up.className = "admin-up";
+        var upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "btn ghost pressable admin-up-btn";
+        upBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V5m0 0 4 4m-4-4L8 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13A1.5 1.5 0 0 0 20 18.5v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+        var upLabel = document.createElement("span");
+        upLabel.textContent = "上传图片";
+        upBtn.appendChild(upLabel);
+        var fileInput = document.createElement("input");
+        fileInput.type = "file";
+        fileInput.accept = "image/*";
+        fileInput.multiple = true;
+        fileInput.hidden = true;
+        fileInput.setAttribute("aria-label", "选择要上传的图片");
+        var upBar = document.createElement("div");
+        upBar.className = "admin-up-bar";
+        upBar.setAttribute("aria-hidden", "true");
+        var upFill = document.createElement("i");
+        upBar.appendChild(upFill);
+        var upStatus = document.createElement("p");
+        upStatus.className = "admin-up-status";
+        upStatus.setAttribute("aria-live", "polite");
+        var upText = document.createElement("span");
+        var retryBtn = document.createElement("button");
+        retryBtn.type = "button";
+        retryBtn.className = "admin-up-retry pressable";
+        retryBtn.textContent = "重试上传";
+        retryBtn.hidden = true;
+        retryBtn.addEventListener("click", function () {
+          if (row._pendingFile && !row._uploading) uploadToRow(row, row._pendingFile, "");
+        });
+        upStatus.appendChild(upText);
+        upStatus.appendChild(retryBtn);
+        upBtn.addEventListener("click", function () {
+          if (row._uploading) return;
+          if (!CMS_ON_DOMAIN) {
+            setUpStatus(row, "直接上传要在 furryximon.cv 上使用，这里先填图片链接。", "err");
+            return;
+          }
+          fileInput.click();
+        });
+        fileInput.addEventListener("change", function () {
+          var files = Array.prototype.slice.call(fileInput.files || []);
+          fileInput.value = ""; /* same file can be picked again */
+          if (files.length) handleUploadFiles(files, row);
+        });
+        up.appendChild(upBtn);
+        up.appendChild(fileInput);
+        up.appendChild(upBar);
+        up.appendChild(upStatus);
+        row.appendChild(up);
+        row._upBtn = upBtn;
+        row._upLabel = upLabel;
+        row._upBar = upBar;
+        row._upFill = upFill;
+        row._upStatus = upStatus;
+        row._upText = upText;
+        row._retryBtn = retryBtn;
+        row._prev = prev;
+        row._prevImg = prevImg;
+        row._prevText = prevText;
 
         function field(labelText, cls, value, placeholder, type) {
           var wrap = document.createElement("label");
@@ -5646,20 +5969,25 @@
           row.appendChild(wrap);
           return input;
         }
-        field("标题", "adm-title", r.title, "这张图叫什么");
-        var urlInput = field("图片链接", "adm-url", r.url, "https://…");
+        var titleInput = field("标题", "adm-title", r.title, "这张图叫什么");
+        var urlInput = field("图片链接", "adm-url", r.url, "上传后自动填，或粘贴 https://…");
         urlInput.inputMode = "url";
         function syncPrev() {
           var u = urlInput.value.trim();
+          upLabel.textContent = u ? "换一张图片" : "上传图片";
           if (validImgUrl(u)) {
             if (prevImg.getAttribute("src") !== u) prevImg.src = u;
             prev.classList.add("has-img");
-          } else {
+          } else if (!row._uploading) {
             prevImg.removeAttribute("src");
             prev.classList.remove("has-img");
+            prevText.textContent = "上传图片或填入链接后这里会预览";
           }
         }
         urlInput.addEventListener("input", syncPrev);
+        row._titleInput = titleInput;
+        row._urlInput = urlInput;
+        row._syncPrev = syncPrev;
         field("说明", "adm-caption", r.caption, "一句话说明（可空）");
         var sortInput = field("排序", "adm-sort", r.sort, "数字越小越靠前", "number");
         sortInput.inputMode = "decimal";
@@ -5680,6 +6008,306 @@
         box.textContent = "";
         (rows || []).forEach(function (r) { box.appendChild(adminRowEl(r)); });
         renumberAdminRows();
+      }
+
+      /* ---- Local-file upload ----
+         Contract with the same-domain Worker: POST /api/upload
+         {password, filename, contentType, data} where data is
+         base64 without the data: prefix; success answers
+         {ok:true, url:"/api/img/<id>"}, failure {ok:false,
+         error:"..."}. Only furryximon.cv / localhost have the
+         endpoint; elsewhere the buttons say so honestly. The
+         password is the one already verified into page memory
+         (adminPw) — never stored, never in source. Uploading
+         only stores the image and fills the row's link field;
+         publishing still goes through 保存图库 (saveGallery),
+         unchanged. */
+      function setUpStatus(row, text, kind) {
+        if (!row._upText) return;
+        row._upText.textContent = text || "";
+        row._upStatus.className = "admin-up-status" + (kind ? " " + kind : "");
+      }
+      function setUpProgress(row, frac, seconds) {
+        if (!row._upFill) return;
+        row._upBar.classList.toggle("on", frac > 0);
+        row._upFill.style.transition = reducedMotion
+          ? "none"
+          : "transform " + (seconds || 0.3) + "s " +
+            (seconds && seconds > 2 ? "linear" : "cubic-bezier(0.22, 1, 0.36, 1)");
+        row._upFill.style.transform = "scaleX(" + Math.max(0, Math.min(1, frac)) + ")";
+      }
+      function titleFromFilename(name) {
+        var t = String(name || "").replace(/\.[^.]+$/, "").trim();
+        return t || "图片";
+      }
+      var webpEncodeOk = null;
+      function canEncodeWebp() {
+        if (webpEncodeOk == null) {
+          try {
+            var c = document.createElement("canvas");
+            c.width = c.height = 1;
+            webpEncodeOk = c.toDataURL("image/webp").indexOf("data:image/webp") === 0;
+          } catch (e) { webpEncodeOk = false; }
+        }
+        return webpEncodeOk;
+      }
+      function decodeImage(file) {
+        if (window.createImageBitmap) {
+          var p;
+          try { p = createImageBitmap(file, { imageOrientation: "from-image" }); }
+          catch (e) { p = null; }
+          if (p && p.then) {
+            return p.then(function (bmp) {
+              return { src: bmp, w: bmp.width, h: bmp.height,
+                       done: function () { if (bmp.close) bmp.close(); } };
+            });
+          }
+        }
+        return new Promise(function (resolve, reject) {
+          var url = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () {
+            resolve({ src: img, w: img.naturalWidth, h: img.naturalHeight,
+                      done: function () { URL.revokeObjectURL(url); } });
+          };
+          img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("decode")); };
+          img.src = url;
+        });
+      }
+      /* Longest edge capped at 1600px (small images are never
+         upscaled), WebP first with JPEG fallback, quality
+         ~0.82. Re-encoding also strips EXIF. An animated GIF
+         small enough to send as-is keeps its animation; if
+         compression somehow grows a small JPEG/WebP, the
+         original bytes win. */
+      function compressImage(file) {
+        if (file.type === "image/gif" && file.size <= 8 * 1024 * 1024) {
+          return Promise.resolve({ blob: file, contentType: "image/gif", filename: file.name });
+        }
+        return decodeImage(file).then(function (dec) {
+          var scale = Math.min(1, 1600 / Math.max(dec.w, dec.h));
+          var w = Math.max(1, Math.round(dec.w * scale));
+          var h = Math.max(1, Math.round(dec.h * scale));
+          var canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          var ctx = canvas.getContext("2d");
+          var useWebp = canEncodeWebp();
+          if (!useWebp) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); }
+          ctx.drawImage(dec.src, 0, 0, w, h);
+          dec.done();
+          var type = useWebp ? "image/webp" : "image/jpeg";
+          return new Promise(function (resolve, reject) {
+            if (!canvas.toBlob) { reject(new Error("encode")); return; }
+            canvas.toBlob(function (blob) {
+              if (!blob) { reject(new Error("encode")); return; }
+              if (scale === 1 && blob.size >= file.size &&
+                  (file.type === "image/jpeg" || file.type === "image/webp")) {
+                resolve({ blob: file, contentType: file.type, filename: file.name });
+                return;
+              }
+              resolve({
+                blob: blob,
+                contentType: blob.type || type,
+                filename: titleFromFilename(file.name) +
+                  ((blob.type || type) === "image/webp" ? ".webp" : ".jpg")
+              });
+            }, type, 0.82);
+          });
+        });
+      }
+      function blobToBase64(blob) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            var s = String(reader.result || "");
+            var comma = s.indexOf(",");
+            resolve(comma >= 0 ? s.slice(comma + 1) : s);
+          };
+          reader.onerror = function () { reject(new Error("read")); };
+          reader.readAsDataURL(blob);
+        });
+      }
+      /* Upload one file into one row. Resolves true/false,
+         never rejects; every failure lands in the row's status
+         line with the file kept for one-tap retry. Nothing is
+         marked uploaded until the endpoint answers ok. */
+      function uploadToRow(row, file, batchLabel) {
+        if (row._uploading) return Promise.resolve(false);
+        if (!CMS_ON_DOMAIN) {
+          setUpStatus(row, "直接上传要在 furryximon.cv 上使用，这里先填图片链接。", "err");
+          return Promise.resolve(false);
+        }
+        if (adminPw == null) {
+          setUpStatus(row, "先输入管理密码进入管理，再上传。", "err");
+          return Promise.resolve(false);
+        }
+        if (file.size > 30 * 1024 * 1024) {
+          row._pendingFile = file;
+          row._retryBtn.hidden = false;
+          setUpStatus(row, "这张原图太大了（超过 30MB），先在手机里缩小一点再传。", "err");
+          return Promise.resolve(false);
+        }
+        row._uploading = true;
+        row._pendingFile = file;
+        row._retryBtn.hidden = true;
+        row._upBtn.disabled = true;
+        if (!row._titleInput.value.trim()) {
+          row._titleInput.value = titleFromFilename(file.name);
+        }
+        /* Instant local preview while it compresses/uploads. */
+        if (row._objUrl) URL.revokeObjectURL(row._objUrl);
+        row._objUrl = URL.createObjectURL(file);
+        row._prevImg.src = row._objUrl;
+        row._prev.classList.add("has-img");
+        setUpProgress(row, 0.16, 0.35);
+        setUpStatus(row, "正在压缩「" + file.name + "」…" + (batchLabel || ""));
+        function fail(msg) {
+          row._uploading = false;
+          row._upBtn.disabled = false;
+          row._retryBtn.hidden = false;
+          setUpProgress(row, 0, 0.25);
+          setUpStatus(row, msg, "err");
+          return false;
+        }
+        return compressImage(file).then(function (out) {
+          setUpProgress(row, 0.38, 0.35);
+          setUpStatus(row, "正在上传「" + file.name + "」…" + (batchLabel || ""));
+          return blobToBase64(out.blob).then(function (data) {
+            /* Fetch has no upload-progress events, so the bar
+               eases toward 90% while the request is in flight
+               and only completes on the real answer. */
+            setUpProgress(row, 0.9, 10);
+            var ctrl = ("AbortController" in window) ? new AbortController() : null;
+            row._uploadAbort = ctrl;
+            var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 90000) : null;
+            var opts = {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                password: adminPw,
+                filename: out.filename,
+                contentType: out.contentType,
+                data: data
+              })
+            };
+            if (ctrl) opts.signal = ctrl.signal;
+            return fetch("/api/upload", opts).then(function (res) {
+              if (timer) clearTimeout(timer);
+              return res.text().then(function (text) {
+                var body = null;
+                try { body = JSON.parse(text); } catch (e) { /* non-JSON body */ }
+                return { res: res, data: body };
+              });
+            }, function (err) {
+              if (timer) clearTimeout(timer);
+              throw err;
+            });
+          });
+        }).then(function (out) {
+          row._uploadAbort = null;
+          if (!document.contains(row)) { row._uploading = false; return false; }
+          if (out.data && out.data.ok === true && validImgUrl(out.data.url || "")) {
+            row._uploading = false;
+            row._pendingFile = null;
+            row._upBtn.disabled = false;
+            row._urlInput.value = String(out.data.url).trim();
+            row._syncPrev();
+            setUpProgress(row, 1, 0.3);
+            setTimeout(function () { setUpProgress(row, 0, 0.3); }, 900);
+            setUpStatus(row, "已上传到站里。点下面「保存图库」后，访客刷新就能看到。", "ok");
+            scheduleDraft("gallery");
+            return true;
+          }
+          var errText = out.data && (out.data.error || out.data.message);
+          if (errText && /password|密码|auth|unauthor/i.test(String(errText))) {
+            return fail("上传失败：密码不对。退出面板重新进入后再试。");
+          }
+          if (!out.res.ok && (out.res.status === 404 || out.res.status === 405)) {
+            return fail("上传失败：上传接口尚未配置好，稍后再试，或先填图片链接。");
+          }
+          if (errText) return fail("上传失败：" + String(errText) + "。可以点重试。");
+          return fail("上传失败：服务器返回了无法确认的结果。可以点重试。");
+        }).catch(function (err) {
+          row._uploadAbort = null;
+          if (!document.contains(row)) { row._uploading = false; return false; }
+          if (err && err.name === "AbortError") {
+            return fail("上传中断了（超时或已取消）。检查网络后点重试。");
+          }
+          if (err && err.message === "decode") {
+            return fail("这张图浏览器解不开（可能是 HEIC 格式）。换一张，或先转成 JPG 再传。");
+          }
+          return fail("上传失败：网络不通或图片处理出错。检查网络后点重试。");
+        });
+      }
+      /* Multi-select: files upload one at a time (phone
+         networks + per-file status stay readable). With a
+         start row, the first file fills it and the rest become
+         new rows right below; without one, every file becomes
+         a new row at the end. */
+      function handleUploadFiles(files, startRow) {
+        var imgs = files.filter(function (f) {
+          return /^image\//.test(f.type) ||
+            /\.(jpe?g|png|webp|gif|heic|heif|avif|bmp)$/i.test(f.name || "");
+        });
+        if (!imgs.length) {
+          adminStatus("#admin-gallery-status", "选中的文件里没有图片，换图片再试。", "err");
+          return;
+        }
+        if (!CMS_ON_DOMAIN) {
+          adminStatus("#admin-gallery-status",
+            "直接上传要在 furryximon.cv 上使用，这里先填图片链接。", "err");
+          return;
+        }
+        var box = $("#admin-gallery-rows");
+        var anchor = startRow || null;
+        var done = 0, okCount = 0;
+        var chain = Promise.resolve();
+        imgs.forEach(function (file, i) {
+          chain = chain.then(function () {
+            var row;
+            if (i === 0 && startRow) {
+              row = startRow;
+            } else {
+              var maxSort = 0;
+              $$(".admin-row", box).forEach(function (r) {
+                maxSort = Math.max(maxSort, sortNum($(".adm-sort", r).value, 0));
+              });
+              row = adminRowEl({ id: "", title: titleFromFilename(file.name),
+                                 url: "", caption: "", sort: maxSort + 1 });
+              if (anchor && anchor.parentNode === box) {
+                box.insertBefore(row, anchor.nextSibling);
+              } else {
+                box.appendChild(row);
+              }
+              renumberAdminRows();
+            }
+            anchor = row;
+            if (i === 0) {
+              row.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+            }
+            var label = imgs.length > 1 ? "（第 " + (i + 1) + "/" + imgs.length + " 张）" : "";
+            adminStatus("#admin-gallery-status",
+              "正在上传第 " + (i + 1) + "/" + imgs.length + " 张…");
+            return uploadToRow(row, file, label).then(function (ok) {
+              done++;
+              if (ok) okCount++;
+            });
+          });
+        });
+        chain.then(function () {
+          renumberAdminRows();
+          scheduleDraft("gallery");
+          if (okCount === imgs.length) {
+            adminStatus("#admin-gallery-status",
+              imgs.length > 1
+                ? "已上传 " + okCount + " 张。检查标题后点「保存图库」，访客刷新就能看到。"
+                : "已上传。检查标题后点「保存图库」，访客刷新就能看到。", "ok");
+          } else {
+            adminStatus("#admin-gallery-status",
+              "上传完成 " + okCount + "/" + imgs.length +
+              " 张，失败的看每张图下面的提示，可以逐张重试。都好了再点「保存图库」。", "err");
+          }
+        });
       }
       function fillEditor() {
         var copy = readDraftPart("copy") || cmsCopy;
@@ -5803,6 +6431,25 @@
 
       function saveAdmin(kind) {
         var isCopy = kind === "copy";
+        if (!isCopy) {
+          /* Never publish a half-uploaded gallery: wait for
+             in-flight uploads, and make failed ones an explicit
+             retry-or-delete choice instead of saving a row
+             whose image never arrived. */
+          var rowsNow = $$(".admin-row", $("#admin-gallery-rows"));
+          if (rowsNow.some(function (r) { return r._uploading; })) {
+            adminStatus("#admin-gallery-status",
+              "还有图片正在上传，等它传完再保存。", "err");
+            return;
+          }
+          if (rowsNow.some(function (r) {
+            return r._pendingFile && !r._urlInput.value.trim();
+          })) {
+            adminStatus("#admin-gallery-status",
+              "有图片上传失败，先在那一行点「重试上传」，或删掉那一行，再保存。", "err");
+            return;
+          }
+        }
         var btn = $(isCopy ? "#admin-save-copy" : "#admin-save-gallery");
         var statusId = isCopy ? "#admin-copy-status" : "#admin-gallery-status";
         var payload = isCopy
@@ -5889,6 +6536,23 @@
       });
       $("#admin-save-copy").addEventListener("click", function () { saveAdmin("copy"); });
       $("#admin-save-gallery").addEventListener("click", function () { saveAdmin("gallery"); });
+      if (!CMS_ON_DOMAIN) {
+        var upNote = $("#admin-upload-note");
+        if (upNote) upNote.hidden = false;
+      }
+      $("#admin-upload-many").addEventListener("click", function () {
+        if (!CMS_ON_DOMAIN) {
+          adminStatus("#admin-gallery-status",
+            "直接上传要在 furryximon.cv 上使用，这里先填图片链接。", "err");
+          return;
+        }
+        $("#admin-file-many").click();
+      });
+      $("#admin-file-many").addEventListener("change", function (e) {
+        var files = Array.prototype.slice.call(e.target.files || []);
+        e.target.value = ""; /* same files can be picked again */
+        if (files.length) handleUploadFiles(files, null);
+      });
       $("#admin-add-row").addEventListener("click", function () {
         var maxSort = 0;
         $$(".admin-row", $("#admin-gallery-rows")).forEach(function (row) {
