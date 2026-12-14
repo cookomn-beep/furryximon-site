@@ -1887,6 +1887,160 @@
       .journal-empty p { color: var(--ink-2); line-height: 1.75; margin: 0 auto; max-width: 30em; }
       .journal-topics { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
 
+      /* ================= Own documents: book covers =================
+         The owner's writings sit on the docs page as typographic
+         book covers — same 7:10 frame and cover shadow as the
+         bookshelf below, but a printed-cover layout (category,
+         serif title, excerpt, date) with a spine edge on the
+         left, so they read as his own books next to the
+         published ones. Cover colours are fixed print colours
+         (like real covers they do not flip with the theme);
+         each category keeps its own tint in the ice-blue family. */
+      #doc-filter { margin-bottom: 6px; }
+      .doc-count { margin: 0 2px 14px; font-size: 0.86rem; line-height: 1.55; color: var(--ink-3); }
+      .doc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; margin-bottom: 8px; }
+      @media (min-width: 640px) { .doc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 18px; } }
+      @media (min-width: 1024px) { .doc-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+      .doc-book {
+        text-align: left; padding: 0; border-radius: 6px 14px 14px 6px;
+        -webkit-tap-highlight-color: transparent; perspective: 900px;
+        animation: msg-in 280ms var(--ease-enter) both; animation-delay: var(--d, 0s);
+      }
+      .doc-book:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent); }
+      .doc-cover, .doc-cover-face {
+        position: relative; display: flex; flex-direction: column;
+        padding: 17px 16px 14px 26px; overflow: hidden;
+        border-radius: 6px 14px 14px 6px;
+        background: linear-gradient(155deg, var(--doc-a), var(--doc-b));
+        color: var(--doc-ink);
+        box-shadow: var(--shadow-cover);
+      }
+      .doc-cover { aspect-ratio: 7 / 10; height: 100%;
+        transition: transform var(--dur-std) var(--ease-standard), box-shadow var(--dur-std) var(--ease-standard); }
+      /* Spine: a dark hinge line plus a light catch next to it. */
+      .doc-cover::before, .doc-cover-face::before {
+        content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 16px;
+        background: linear-gradient(90deg, rgba(10, 18, 30, 0.28), rgba(10, 18, 30, 0.10) 55%,
+          rgba(255, 255, 255, 0.28) 78%, rgba(10, 18, 30, 0.06));
+      }
+      /* Printed frame inside the cover. */
+      .doc-cover::after, .doc-cover-face::after {
+        content: ""; position: absolute; inset: 11px 11px 11px 21px;
+        border: 1px solid rgba(90, 120, 155, 0.35);
+        border-color: color-mix(in srgb, currentColor 26%, transparent);
+        border-radius: 3px 8px 8px 3px; pointer-events: none;
+      }
+      .doc-cover.cat-0, .doc-cover-face.cat-0 { --doc-a: #e2eef8; --doc-b: #b7d2ea; --doc-ink: #17324f; }
+      .doc-cover.cat-1, .doc-cover-face.cat-1 { --doc-a: #e6e8f8; --doc-b: #bfc9ee; --doc-ink: #252c54; }
+      .doc-cover.cat-2, .doc-cover-face.cat-2 { --doc-a: #2a3f68; --doc-b: #16233f; --doc-ink: #eaf2fb; }
+      .doc-cover.cat-3, .doc-cover-face.cat-3 { --doc-a: #e4f1f4; --doc-b: #bcd9e2; --doc-ink: #17404f; }
+      .doc-cover-cat {
+        font-size: 0.72rem; font-weight: 700; letter-spacing: 0.34em;
+        opacity: 0.78; position: relative; z-index: 1;
+      }
+      .doc-cover-title {
+        font-family: var(--serif); font-weight: 700; font-size: 1.24rem;
+        line-height: 1.42; letter-spacing: 0.01em; margin-top: 13px; flex: none;
+        display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+        overflow: hidden; overflow-wrap: anywhere; position: relative; z-index: 1;
+      }
+      .doc-cover-rule { width: 34px; height: 2px; border-radius: 2px;
+        background: currentColor; opacity: 0.55; margin-top: 11px; flex: none; position: relative; z-index: 1; }
+      .doc-cover-ex {
+        margin-top: 10px; font-size: 0.82rem; line-height: 1.62; opacity: 0.78; min-height: 0;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+        overflow: hidden; overflow-wrap: anywhere; position: relative; z-index: 1;
+      }
+      .doc-cover-foot {
+        margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between;
+        gap: 8px; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.04em;
+        opacity: 0.85; position: relative; z-index: 1; flex: none; white-space: nowrap;
+      }
+      .doc-book:active .doc-cover { transform: scale(0.98); transition-duration: var(--dur-touch); }
+      @media (hover: hover) and (pointer: fine) {
+        .doc-book:hover .doc-cover { transform: translateY(-4px) rotateY(-4deg); box-shadow: var(--shadow-cover-hover); }
+      }
+      .doc-state { padding: 24px 22px; color: var(--ink-2); line-height: 1.7; }
+      .doc-state p { margin: 0; }
+
+      /* ================= Document reader: an open book =================
+         Tapping a cover expands it (FLIP from the card rect)
+         while the printed cover face swings open on its spine,
+         landing on a paper page: serif body, indented
+         paragraphs, a quiet progress line. The page surface is
+         a theme surface warmed with the accent tint, so light
+         and dark both read as paper, not as a dialog. */
+      .doc-reader { position: fixed; inset: 0; z-index: 88; }
+      .doc-reader[hidden] { display: none; }
+      .doc-reader-back { position: absolute; inset: 0; background: var(--scrim); }
+      .doc-page {
+        position: absolute; top: 0; bottom: 0; left: 0; right: 0;
+        margin-inline: auto; width: 100%; max-width: 780px;
+        background: linear-gradient(100deg,
+          color-mix(in srgb, var(--surface) 88%, var(--accent-soft)),
+          var(--surface) 64px);
+        color: var(--ink);
+        box-shadow: inset 22px 0 28px -22px rgba(16, 28, 44, 0.45), var(--shadow-sheet);
+        transform-origin: 0 0; overflow: hidden;
+      }
+      @media (min-width: 720px) {
+        .doc-page { top: 26px; bottom: 26px; width: calc(100vw - 56px); border-radius: 8px 18px 18px 8px; }
+      }
+      .doc-progress { position: absolute; top: 0; left: 0; right: 0; height: 2.5px; z-index: 5; opacity: 0.85;
+        background: color-mix(in srgb, var(--accent) 18%, transparent); }
+      .doc-progress i { display: block; height: 100%; width: 0; background: var(--accent); }
+      .doc-reader-close {
+        position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 14px; z-index: 6;
+        width: 44px; height: 44px; border-radius: 50%;
+        background: var(--fill-2); display: grid; place-items: center; color: var(--ink);
+        transition: transform var(--dur-touch) var(--ease-standard);
+        -webkit-tap-highlight-color: transparent;
+      }
+      .doc-reader-close:active { transform: scale(0.92); }
+      .doc-reader-close:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent); }
+      .doc-scroll {
+        height: 100%; overflow-y: auto; overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+        scrollbar-color: var(--fill-2) transparent;
+        padding: calc(30px + env(safe-area-inset-top, 0px)) 26px
+          calc(56px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))) 34px;
+      }
+      @media (min-width: 720px) { .doc-scroll { padding: 48px 62px 72px 70px; } }
+      .doc-reader-cat { margin: 0; font-size: 0.78rem; font-weight: 700;
+        letter-spacing: 0.34em; color: var(--accent-ink); }
+      .doc-scroll h3 {
+        font-family: var(--serif); font-weight: 700; text-wrap: balance;
+        font-size: clamp(1.7rem, 6vw, 2.35rem); line-height: 1.35;
+        margin: 16px 44px 10px 0; overflow-wrap: anywhere;
+      }
+      .doc-reader-meta { margin: 0; color: var(--ink-2); font-size: 0.92rem; }
+      .doc-reader-rule { width: 44px; height: 2px; border-radius: 2px;
+        background: var(--accent); opacity: 0.65; margin: 24px 0 30px; }
+      .doc-body {
+        font-family: var(--serif); font-size: 1.07rem; line-height: 1.95;
+        letter-spacing: 0.012em; overflow-wrap: anywhere;
+      }
+      .doc-body p { margin: 0 0 1.05em; text-indent: 2em; text-wrap: pretty; }
+      .doc-body p:first-of-type { text-indent: 0; }
+      .doc-end { margin: 42px 0 0; text-align: center; color: var(--ink-3);
+        font-family: var(--serif); letter-spacing: 0.5em; font-size: 0.9rem; }
+      /* The printed cover, hinged on the spine, swinging open
+         over the page during the FLIP (JS drives rotateY). */
+      .doc-cover-face {
+        position: absolute; inset: 0; z-index: 7; pointer-events: none;
+        transform-origin: 0 50%; backface-visibility: hidden;
+        -webkit-backface-visibility: hidden; will-change: transform, opacity;
+        padding: 34px 30px 28px 44px;
+      }
+      .doc-cover-face .doc-cover-title { font-size: clamp(1.8rem, 7vw, 2.6rem); margin-top: 22px; }
+      .doc-cover-face .doc-cover-ex { font-size: 0.95rem; -webkit-line-clamp: 4; }
+      .doc-cover-face .doc-cover-foot { font-size: 0.85rem; }
+      @media (prefers-reduced-motion: reduce) {
+        .doc-book .doc-cover, .doc-reader-close { transition: opacity var(--dur-fade) ease; }
+        .doc-book { animation: none; }
+        .doc-book:active .doc-cover, .doc-book:hover .doc-cover { transform: none; }
+      }
+
       /* ================= Bookshelf (docs page) =================
          The owner's real reading list: 14 books, covers stored
          locally under assets/books/. Every cover file is a flat
@@ -1967,6 +2121,26 @@
       .admin-gb-meta .who { font-weight: 700; overflow-wrap: anywhere; }
       .admin-gb-meta .when { color: var(--ink-3); font-size: 0.8rem; }
       .admin-gb-row p { margin: 6px 0 0; line-height: 1.6; overflow-wrap: anywhere; }
+      /* Document manager rows + form */
+      .admin-doc-row { border: 1px solid var(--hairline); border-radius: var(--r-l);
+        background: var(--surface); padding: 14px 16px; margin-bottom: 12px;
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .admin-doc-row .who { font-weight: 700; overflow-wrap: anywhere; }
+      .admin-doc-row .when { color: var(--ink-3); font-size: 0.8rem; white-space: nowrap; }
+      .admin-doc-edit { margin-left: auto; min-height: 44px; padding: 0 16px; border-radius: 999px;
+        background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; font-size: 0.9rem;
+        -webkit-tap-highlight-color: transparent; }
+      .admin-doc-row .admin-del { margin-left: 0; }
+      .admin-doc-form-t { margin: 22px 0 14px; font-weight: 700; font-size: 1.02rem; }
+      .admin-doc-grid { display: grid; gap: 0 14px; }
+      @media (min-width: 560px) { .admin-doc-grid { grid-template-columns: 1fr 1fr; } }
+      .admin-doc-body textarea.field { min-height: 220px; max-height: 520px; line-height: 1.75; }
+      .admin-doc-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+      .admin-doc-actions .admin-save { flex: 1 1 180px; width: auto; }
+      .admin-doc-reset { min-height: 52px; padding: 0 20px; margin-top: 4px; }
+      select.field { appearance: none; -webkit-appearance: none; padding-right: 42px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 16px center; }
       .composer { padding: 18px; display: grid; gap: 10px; }
       .field {
         width: 100%; min-height: 50px; border-radius: var(--r-s);
@@ -2226,6 +2400,7 @@
       html.theme-anim .card, html.theme-anim .grouped,
       html.theme-anim .glass, html.theme-anim .glass-clear, html.theme-anim .sheet,
       html.theme-anim .field, html.theme-anim .board-note, html.theme-anim .chip,
+      html.theme-anim .doc-page,
       html.theme-anim .badge, html.theme-anim .tabbar, html.theme-anim .topnav {
         transition: background-color 350ms var(--ease-enter), color 300ms var(--ease-enter),
           border-color 350ms var(--ease-enter);
@@ -2720,7 +2895,7 @@
 
       @media print {
         html.js .rv, html.js .stg, html.js .b-sec.rv .b-row { opacity: 1; transform: none; }
-        .tabbar, .topnav, .theme-fab, .miniplayer, .progress, .toast, .admin-overlay { display: none !important; }
+        .tabbar, .topnav, .theme-fab, .miniplayer, .progress, .toast, .admin-overlay, .doc-reader { display: none !important; }
       }
       /* Background tab: pause the non-essential loops (JS sets
          .doc-hidden on visibilitychange). */
@@ -3186,7 +3361,7 @@
            observer that will never come. */
         .page { display: block !important; opacity: 1 !important; pointer-events: auto !important; }
         .tabbar, .miniplayer, .theme-fab, .progress, .skip-link,
-        .sheet, .scrim, .lightbox, .admin-overlay, .toast { display: none !important; }
+        .sheet, .scrim, .lightbox, .admin-overlay, .toast, .doc-reader { display: none !important; }
         .rv, .stg { opacity: 1 !important; transform: none !important; }
       </style>
     </noscript>
@@ -3395,7 +3570,21 @@
             <p class="lede">收文档、随笔和文章的地方，还是手账的样子：日期、标题、正文慢慢攒。下面还留了一面小书架，收我喜欢的书。</p>
           </div>
 
-          <div class="card journal-empty rv">
+          <div class="board-note rv" id="docs-note" role="note" hidden>
+            <b>文档要在正式站点查看：</b>这个预览里没法读取文档。打开 <a href="https://furryximon.cv/#/docs" target="_blank" rel="noopener">furryximon.cv 的文档页</a>，就能翻开已经收录的每一篇。
+          </div>
+
+          <div class="filter-row rv" id="doc-filter" role="group" aria-label="按分类筛选文档" hidden>
+            <button class="fchip pressable" type="button" data-doc-filter="全部" aria-pressed="true">全部</button>
+            <button class="fchip pressable" type="button" data-doc-filter="文档" aria-pressed="false">文档</button>
+            <button class="fchip pressable" type="button" data-doc-filter="随笔" aria-pressed="false">随笔</button>
+            <button class="fchip pressable" type="button" data-doc-filter="文章" aria-pressed="false">文章</button>
+            <button class="fchip pressable" type="button" data-doc-filter="读书笔记" aria-pressed="false">读书笔记</button>
+          </div>
+          <p class="doc-count rv" id="doc-count" hidden></p>
+          <div class="doc-grid" id="doc-grid" aria-live="polite" hidden></div>
+          <div class="card doc-state" id="docs-state" hidden></div>
+          <div class="card journal-empty rv" id="docs-empty">
             <div class="jn-mark" aria-hidden="true">✎</div>
             <p>还没有收录第一篇。<br />这一页的架子已经搭好了：日期、标题、正文和配图的位置都留着，等有想留下来的文档、随笔或文章，会一篇一篇补进来。在那之前，这里就先空着——不编内容，也不拿别人的文字凑数。</p>
             <div class="journal-topics" aria-label="未来会收录的类型">
@@ -3501,6 +3690,29 @@
       </figure>
     </div>
 
+    <!-- Document reader: a cover from the docs shelf expands
+         into this paper page (the printed cover face swings
+         open on its spine over it), and closing folds it back
+         into the book on the shelf. -->
+    <div class="doc-reader" id="doc-reader" hidden role="dialog" aria-modal="true" aria-label="阅读文档">
+      <div class="doc-reader-back" id="doc-reader-back"></div>
+      <article class="doc-page" id="doc-page">
+        <div class="doc-progress" aria-hidden="true"><i id="doc-progress-fill"></i></div>
+        <button class="doc-reader-close pressable" id="doc-reader-close" type="button" aria-label="合上这篇，回到文档列表">
+          <svg width="15" height="15" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <div class="doc-scroll" id="doc-scroll" tabindex="-1">
+          <p class="doc-reader-cat" id="doc-reader-cat"></p>
+          <h3 id="doc-reader-title"></h3>
+          <p class="doc-reader-meta" id="doc-reader-meta"></p>
+          <div class="doc-reader-rule" aria-hidden="true"></div>
+          <div class="doc-body" id="doc-reader-body"></div>
+          <p class="doc-end" aria-hidden="true">· 完 ·</p>
+        </div>
+        <div class="doc-cover-face" id="doc-cover-face" aria-hidden="true" hidden></div>
+      </article>
+    </div>
+
     <!-- Owner admin: five taps on the footer name within 2.5s.
          Copy + gallery editing backed by the content sheet;
          the password lives only in page memory and is checked
@@ -3510,7 +3722,7 @@
         <div class="admin-head">
           <div>
             <h2>网站管理</h2>
-            <p>文案与图库 · 保存后访客刷新即可看到</p>
+            <p>文案、图库与文档 · 保存后访客刷新即可看到</p>
           </div>
           <button class="admin-close pressable" id="admin-close" type="button" aria-label="关闭管理面板">
             <svg width="15" height="15" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -3550,6 +3762,34 @@
               <button class="btn ghost pressable admin-add" id="admin-add-row" type="button">＋ 手动添加一张（填图片链接）</button>
               <button class="btn primary pressable admin-save" id="admin-save-gallery" type="button">保存图库</button>
               <p class="admin-status" id="admin-gallery-status" aria-live="polite"></p>
+            </section>
+            <section class="admin-sec" aria-label="文档管理">
+              <h3>文档管理</h3>
+              <p class="admin-note" style="margin-bottom:14px">文档有两种收法：上传 .txt / .md / .docx 文件（在本机解析成文字填进下面的表单，检查修改后再保存，文件本身不会上传），或者直接在表单里打字。保存后访客在文档页点开书封就能读。</p>
+              <div id="admin-doc-rows"></div>
+              <button class="btn ghost pressable admin-add" id="admin-doc-refresh" type="button">刷新文档列表</button>
+              <p class="admin-doc-form-t" id="admin-doc-form-title">新建文档</p>
+              <button class="btn ghost pressable admin-add" id="admin-doc-upload" type="button">上传文档文件（.txt / .md / .docx）</button>
+              <input type="file" id="admin-doc-file" accept=".txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
+              <label class="admin-field"><span>标题</span><input class="field" id="adm-doc-title" type="text" maxlength="120" placeholder="这篇的标题" autocomplete="off" /></label>
+              <div class="admin-doc-grid">
+                <label class="admin-field"><span>分类</span>
+                  <select class="field" id="adm-doc-category" aria-label="文档分类">
+                    <option value="文档">文档</option>
+                    <option value="随笔">随笔</option>
+                    <option value="文章">文章</option>
+                    <option value="读书笔记">读书笔记</option>
+                  </select>
+                </label>
+                <label class="admin-field"><span>日期</span><input class="field" id="adm-doc-date" type="date" aria-label="文档日期" /></label>
+              </div>
+              <label class="admin-field admin-doc-body"><span>正文</span><textarea class="field" id="adm-doc-body" placeholder="正文写在这里，空一行分段。也可以先上传文件，再在这里检查修改。"></textarea></label>
+              <div class="field-count"><span id="adm-doc-count">0</span> 字</div>
+              <div class="admin-doc-actions">
+                <button class="btn primary pressable admin-save" id="admin-doc-save" type="button">保存文档</button>
+                <button class="btn ghost pressable admin-doc-reset" id="admin-doc-reset" type="button">清空，新建一篇</button>
+              </div>
+              <p class="admin-status" id="admin-doc-status" aria-live="polite"></p>
             </section>
             <section class="admin-sec" aria-label="留言管理">
               <h3>留言管理</h3>
@@ -3855,8 +4095,8 @@
          unlike the DOM states, which lag behind the closing
          animations. */
       var sentinelState = "none", sentinelWanted = false;
-      var sheetBackOpen = false, viewerBackOpen = false, adminBackOpen = false;
-      function overlayBackOpen() { return sheetBackOpen || viewerBackOpen || adminBackOpen; }
+      var sheetBackOpen = false, viewerBackOpen = false, adminBackOpen = false, docBackOpen = false;
+      function overlayBackOpen() { return sheetBackOpen || viewerBackOpen || adminBackOpen || docBackOpen; }
       function pushBackSentinel() {
         try {
           window.history.pushState({ fximonBackSentinel: true }, "");
@@ -3925,6 +4165,7 @@
         if (sheetBackOpen && typeof closeSheet === "function") closeSheet(0);
         if (viewerBackOpen && typeof closeViewer === "function") closeViewer();
         if (adminBackOpen && typeof closeAdmin === "function") closeAdmin();
+        if (docBackOpen && typeof closeDocReader === "function") closeDocReader();
         if (!wasOpen) window.history.back();
       });
       /* A reload while the sentinel was the current entry lands
@@ -3955,6 +4196,7 @@
         var lb = document.getElementById("lightbox");
         if (lb && !lb.hidden && typeof closeViewer === "function") closeViewer(true);
         if (typeof closeAdmin === "function") closeAdmin(true);
+        if (typeof closeDocReader === "function") closeDocReader(true);
         activate(id, false);
       }
       document.addEventListener("click", function (e) {
@@ -5016,7 +5258,8 @@
         }
       }
       function syncScrollLock() {
-        var locked = sheetIsOpen() || !$("#lightbox").hidden || !$("#admin-overlay").hidden;
+        var locked = sheetIsOpen() || !$("#lightbox").hidden || !$("#admin-overlay").hidden ||
+          !$("#doc-reader").hidden;
         document.documentElement.classList.toggle("locked", locked);
       }
       var sheetClosing = false;
@@ -6554,6 +6797,410 @@
         });
       });
 
+      /* ================= Documents — the owner's writings =================
+         Backed by the same-domain Worker endpoints:
+           GET  /api/docs        -> {ok, docs:[{id,title,category,date,body,ts}]}
+           POST /api/docs/save   -> admin only (see admin panel)
+           POST /api/docs/delete -> admin only (see admin panel)
+         category is one of 文档 / 随笔 / 文章 / 读书笔记, date a
+         YYYY-MM-DD string, body plain text with blank-line
+         paragraphs. Like the guestbook, the routes exist only
+         on furryximon.cv (and localhost for testing); in the
+         card preview the shelf says so plainly instead of
+         pretending the shelf is empty. On the domain with no
+         documents yet, the original empty-state card stands.
+         Each document is a typographic book cover; tapping it
+         expands the cover into a paper reading page while the
+         printed face swings open on its spine, and closing
+         folds it back onto the shelf. */
+      var DOC_CATS = ["文档", "随笔", "文章", "读书笔记"];
+      var docsList = [];
+      var docsState = GB_ON_DOMAIN ? "loading" : "offdomain";
+      var docsLoadedAt = 0, docsLoadGen = 0, docFilter = "全部", docShown = [];
+      var docGrid = $("#doc-grid"), docFilterEl = $("#doc-filter"),
+          docCountEl = $("#doc-count"), docsEmptyEl = $("#docs-empty"),
+          docsStateEl = $("#docs-state"), docsNoteEl = $("#docs-note");
+
+      function docNormalize(d) {
+        d = d || {};
+        var cat = DOC_CATS.indexOf(d.category) >= 0 ? d.category : "文档";
+        return {
+          id: d.id == null ? "" : String(d.id),
+          title: d.title == null ? "" : String(d.title),
+          category: cat,
+          date: d.date == null ? "" : String(d.date),
+          body: d.body == null ? "" : String(d.body),
+          ts: Number(d.ts) || 0
+        };
+      }
+      function docSort(list) {
+        return list.sort(function (a, b) {
+          if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+          return b.ts - a.ts;
+        });
+      }
+      function docDateLabel(date) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || "");
+        if (!m) return date || "";
+        return m[1] + "年" + Number(m[2]) + "月" + Number(m[3]) + "日";
+      }
+      function docExcerpt(body) {
+        var t = String(body || "").replace(/\s+/g, " ").trim();
+        return t.length > 90 ? t.slice(0, 90) + "…" : t;
+      }
+      function docCoverHTML(d) {
+        return '<span class="doc-cover-cat">' + esc(d.category) + "</span>" +
+          '<span class="doc-cover-title">' + esc(d.title || "未命名") + "</span>" +
+          '<span class="doc-cover-rule" aria-hidden="true"></span>' +
+          '<span class="doc-cover-ex">' + esc(docExcerpt(d.body)) + "</span>" +
+          '<span class="doc-cover-foot"><span>' + esc(docDateLabel(d.date)) +
+          "</span><span>玄暝</span></span>";
+      }
+      function docStateHTML(html) {
+        docsStateEl.innerHTML = html;
+        docsStateEl.hidden = false;
+        var retry = $("#docs-retry", docsStateEl);
+        if (retry) retry.addEventListener("click", function () { loadDocs(true); });
+      }
+      function renderDocs() {
+        progressDirty = true;
+        if (!docGrid) return;
+        if (docsState === "offdomain") {
+          if (docsNoteEl) docsNoteEl.hidden = false;
+          docFilterEl.hidden = true; docCountEl.hidden = true;
+          docGrid.hidden = true; docsEmptyEl.hidden = true;
+          docStateHTML("<p>文档列表要在 furryximon.cv 上才能看到。</p>");
+          return;
+        }
+        if (docsNoteEl) docsNoteEl.hidden = true;
+        if (docsState === "loading" && !docsList.length) {
+          docFilterEl.hidden = true; docCountEl.hidden = true;
+          docGrid.hidden = true; docsEmptyEl.hidden = true;
+          docStateHTML("<p>正在加载文档…</p>");
+          return;
+        }
+        if (docsState === "error" && !docsList.length) {
+          docFilterEl.hidden = true; docCountEl.hidden = true;
+          docGrid.hidden = true; docsEmptyEl.hidden = true;
+          docStateHTML("<p>文档没加载出来，可能是网络或服务暂时不通。</p>" +
+            '<button type="button" class="msg-retry pressable" id="docs-retry">重新加载</button>');
+          return;
+        }
+        if (!docsList.length) {
+          /* On the domain, truly nothing shelved yet: the
+             original empty-state card stands as written. */
+          docFilterEl.hidden = true; docCountEl.hidden = true;
+          docGrid.hidden = true; docsStateEl.hidden = true;
+          docsEmptyEl.hidden = false;
+          return;
+        }
+        docsEmptyEl.hidden = true;
+        docFilterEl.hidden = false;
+        $$("[data-doc-filter]", docFilterEl).forEach(function (chip) {
+          chip.setAttribute("aria-pressed",
+            chip.getAttribute("data-doc-filter") === docFilter ? "true" : "false");
+        });
+        docShown = docFilter === "全部" ? docsList.slice()
+          : docsList.filter(function (d) { return d.category === docFilter; });
+        docCountEl.hidden = false;
+        docCountEl.textContent = docFilter === "全部"
+          ? "架上共 " + docsList.length + " 篇，点开任意一本就能读。"
+          : "「" + docFilter + "」下共 " + docShown.length + " 篇。";
+        if (!docShown.length) {
+          docGrid.hidden = true;
+          docGrid.innerHTML = "";
+          docStateHTML("<p>「" + esc(docFilter) + "」下还没有收录，换个分类看看。</p>");
+          return;
+        }
+        docsStateEl.hidden = true;
+        docGrid.hidden = false;
+        /* Every interpolated field is escaped: a document is
+           always plain text, never markup. */
+        docGrid.innerHTML = docShown.map(function (d, i) {
+          return '<button type="button" class="doc-book" data-doc-idx="' + i +
+            '" style="--d:' + ((i % 6) * 0.035) + 's" aria-label="翻开《' +
+            esc(d.title || "未命名") + '》">' +
+            '<span class="doc-cover cat-' + DOC_CATS.indexOf(d.category) + '">' +
+            docCoverHTML(d) + "</span></button>";
+        }).join("");
+      }
+      function loadDocs(force) {
+        if (!GB_ON_DOMAIN) { renderDocs(); return Promise.resolve(false); }
+        if (!force && docsLoadedAt && Date.now() - docsLoadedAt < 60000 &&
+            docsState === "ready") return Promise.resolve(true);
+        var gen = ++docsLoadGen;
+        if (!docsList.length) { docsState = "loading"; renderDocs(); }
+        return gbFetch("/api/docs", {}, 12000).then(function (out) {
+          if (gen !== docsLoadGen) return true; /* superseded */
+          if (!out.data || out.data.ok !== true || !Array.isArray(out.data.docs)) {
+            throw new Error("docs shape");
+          }
+          docsList = docSort(out.data.docs.map(docNormalize)
+            .filter(function (d) { return d.title.trim() || d.body.trim(); }));
+          docsState = "ready";
+          docsLoadedAt = Date.now();
+          renderDocs();
+          if (typeof renderAdminDocs === "function") renderAdminDocs();
+          return true;
+        }).catch(function () {
+          if (gen !== docsLoadGen) return false;
+          if (!docsList.length) { docsState = "error"; renderDocs(); }
+          return false;
+        });
+      }
+      if (docFilterEl) {
+        docFilterEl.addEventListener("click", function (e) {
+          var chip = e.target && e.target.closest
+            ? e.target.closest("[data-doc-filter]") : null;
+          if (!chip) return;
+          var next = chip.getAttribute("data-doc-filter");
+          if (next === docFilter) return;
+          docFilter = next;
+          renderDocs();
+        });
+      }
+      renderDocs();
+      if (GB_ON_DOMAIN) {
+        var docsPageEl = $("#page-docs");
+        if ("IntersectionObserver" in window && docsPageEl) {
+          var docsIO = new IntersectionObserver(function (entries) {
+            if (entries.some(function (e) { return e.isIntersecting; })) {
+              loadDocs(false);
+            }
+          }, { rootMargin: "480px 0px" });
+          docsIO.observe(docsPageEl);
+        } else {
+          setTimeout(function () { loadDocs(false); }, 800);
+        }
+        window.addEventListener("online", function () {
+          if (docsState === "error") loadDocs(true);
+        });
+      }
+
+      /* ---- Reader: the cover opens into a paper page ---- */
+      var docReader = $("#doc-reader"), docPage = $("#doc-page"),
+          docReaderBack = $("#doc-reader-back"), docScroll = $("#doc-scroll"),
+          docFace = $("#doc-cover-face"), docCloseBtn = $("#doc-reader-close"),
+          docProgFill = $("#doc-progress-fill");
+      var docReaderGen = 0, docAnims = [], docTrigger = null,
+          docTriggerCover = null, docCurrent = null;
+      function docBodyHTML(body) {
+        var paras = String(body || "").replace(/\r\n?/g, "\n")
+          .split(/\n[ \t]*\n/).map(function (p) { return p.trim(); })
+          .filter(function (p) { return p; });
+        if (!paras.length) return "<p>这一篇还没有正文。</p>";
+        return paras.map(function (p) {
+          return "<p>" + p.split("\n").map(function (line) {
+            return esc(line.trim());
+          }).join("<br />") + "</p>";
+        }).join("");
+      }
+      function docCancelAnims() {
+        docAnims.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+        docAnims = [];
+      }
+      function docReaderCleanup() {
+        docCancelAnims();
+        [docPage, docFace, docScroll, docReaderBack, docCloseBtn].forEach(function (el) {
+          if (el) { el.style.transform = ""; el.style.opacity = ""; }
+        });
+        docPage.style.borderRadius = "";
+        docFace.hidden = true;
+        if (docTriggerCover) docTriggerCover.classList.remove("flip-hidden");
+      }
+      function docFlipFrom(coverRect) {
+        var p = docPage.getBoundingClientRect();
+        if (!p.width || !p.height) return null;
+        return {
+          transform: "translate(" + (coverRect.left - p.left) + "px," +
+            (coverRect.top - p.top) + "px) scale(" +
+            (coverRect.width / p.width) + "," + (coverRect.height / p.height) + ")",
+          radius: window.getComputedStyle(docPage).borderTopLeftRadius
+        };
+      }
+      function openDocReader(doc, btn) {
+        if (!docReader || !doc) return;
+        var gen = ++docReaderGen;
+        docCancelAnims();
+        docCurrent = doc;
+        docTrigger = btn || null;
+        docTriggerCover = btn ? $(".doc-cover", btn) : null;
+        var coverRect = docTriggerCover
+          ? docTriggerCover.getBoundingClientRect() : null;
+        $("#doc-reader-cat").textContent = doc.category;
+        $("#doc-reader-title").textContent = doc.title || "未命名";
+        $("#doc-reader-meta").textContent =
+          docDateLabel(doc.date) + " · 玄暝";
+        $("#doc-reader-body").innerHTML = docBodyHTML(doc.body);
+        docReader.setAttribute("aria-label", "阅读《" + (doc.title || "未命名") + "》");
+        docFace.className = "doc-cover-face cat-" + DOC_CATS.indexOf(doc.category);
+        docFace.innerHTML = docCoverHTML(doc);
+        docReader.hidden = false;
+        docBackOpen = true;
+        ensureBackSentinel();
+        syncScrollLock();
+        docScroll.scrollTop = 0;
+        docProgFill.style.width = "0%";
+        requestAnimationFrame(function () {
+          if (gen !== docReaderGen || docReader.hidden) return;
+          var max = docScroll.scrollHeight - docScroll.clientHeight;
+          docProgFill.style.width = max > 0 ? "0%" : "100%";
+        });
+        if (docCloseBtn) docCloseBtn.focus({ preventScroll: true });
+        var canFlip = !reducedMotion && coverRect && coverRect.width >= 8 &&
+          docPage.animate;
+        if (!canFlip) {
+          docReaderCleanup();
+          if (!reducedMotion && docReaderBack.animate) {
+            docAnims.push(docReaderBack.animate(
+              [{ opacity: 0 }, { opacity: 1 }],
+              { duration: 220, easing: "ease-out" }));
+            docAnims.push(docPage.animate(
+              [{ opacity: 0 }, { opacity: 1 }],
+              { duration: 220, easing: "ease-out" }));
+          }
+          return;
+        }
+        var from = docFlipFrom(coverRect);
+        if (!from) { docReaderCleanup(); return; }
+        if (docTriggerCover) docTriggerCover.classList.add("flip-hidden");
+        docFace.hidden = false;
+        /* The book grows from its shelf slot while the printed
+           cover swings open on the spine and the page beneath
+           fades in — one gesture, interruptible at any point
+           (close captures the live transforms and reverses). */
+        docAnims.push(docReaderBack.animate(
+          [{ opacity: 0 }, { opacity: 1 }],
+          { duration: 320, easing: "ease-out", fill: "backwards" }));
+        docAnims.push(docPage.animate([
+          { transform: from.transform, borderRadius: "8px" },
+          { transform: "none", borderRadius: from.radius }
+        ], { duration: 560, easing: EASE_EMPHASIS, fill: "backwards" }));
+        docAnims.push(docFace.animate([
+          { transform: "rotateY(0deg)", opacity: 1, offset: 0 },
+          { transform: "rotateY(-56deg)", opacity: 1, offset: 0.55 },
+          { transform: "rotateY(-108deg)", opacity: 0, offset: 1 }
+        ], { duration: 780, delay: 60, easing: "cubic-bezier(0.45, 0.05, 0.25, 1)", fill: "backwards" }));
+        [docScroll, docCloseBtn].forEach(function (el) {
+          docAnims.push(el.animate(
+            [{ opacity: 0 }, { opacity: 1 }],
+            { duration: 360, delay: 300, easing: "ease-out", fill: "backwards" }));
+        });
+        var settle = docAnims[docAnims.length - 1];
+        if (settle && settle.finished) {
+          settle.finished.then(function () {
+            if (gen !== docReaderGen || docReader.hidden) return;
+            docReaderCleanup();
+          }).catch(function () { /* interrupted: close owns cleanup */ });
+        }
+      }
+      function closeDocReader(force) {
+        if (!docReader || docReader.hidden) return;
+        docBackOpen = false;
+        maybeReleaseBackSentinel();
+        var gen = ++docReaderGen;
+        var trigger = docTrigger;
+        function finish(restore) {
+          if (gen !== docReaderGen) return;
+          docReader.hidden = true;
+          docReaderCleanup();
+          syncScrollLock();
+          docCurrent = null;
+          if (restore) restoreFocus(trigger);
+          docTrigger = null; docTriggerCover = null;
+        }
+        if (force || reducedMotion || !docPage.animate) {
+          finish(!force);
+          return;
+        }
+        /* Capture the live pose first so closing mid-opening
+           turns around from where the book actually is. */
+        var pageT = window.getComputedStyle(docPage).transform;
+        var faceT = docFace.hidden ? null
+          : window.getComputedStyle(docFace).transform;
+        var faceO = docFace.hidden ? 0
+          : parseFloat(window.getComputedStyle(docFace).opacity) || 0;
+        docCancelAnims();
+        var coverRect = null, to = null;
+        if (docTriggerCover && document.contains(docTriggerCover)) {
+          coverRect = docTriggerCover.getBoundingClientRect();
+          if (coverRect.width >= 8 && coverRect.bottom > 0 &&
+              coverRect.top < window.innerHeight) {
+            to = docFlipFrom(coverRect);
+          }
+        }
+        docFace.hidden = false;
+        if (docTriggerCover) docTriggerCover.classList.add("flip-hidden");
+        var dur = 480;
+        docAnims.push(docReaderBack.animate(
+          [{ opacity: 1 }, { opacity: 0 }],
+          { duration: dur, easing: "ease-in", fill: "forwards" }));
+        docAnims.push(docPage.animate([
+          { transform: pageT === "none" ? "none" : pageT, opacity: 1 },
+          to ? { transform: to.transform, opacity: 1, borderRadius: "8px" }
+             : { transform: "translateY(14px) scale(0.985)", opacity: 0 }
+        ], { duration: dur, easing: EASE_EMPHASIS, fill: "forwards" }));
+        docAnims.push(docFace.animate([
+          { transform: faceT && faceT !== "none" ? faceT : "rotateY(-108deg)",
+            opacity: faceO },
+          { transform: "rotateY(0deg)", opacity: 1 }
+        ], { duration: dur, easing: "cubic-bezier(0.45, 0.05, 0.25, 1)", fill: "forwards" }));
+        [docScroll, docCloseBtn].forEach(function (el) {
+          docAnims.push(el.animate(
+            [{ opacity: 1 }, { opacity: 0 }],
+            { duration: 170, easing: "ease-in", fill: "forwards" }));
+        });
+        var last = docAnims[1];
+        if (last && last.finished) {
+          last.finished.then(function () { finish(true); })
+            .catch(function () { /* reopened: open owns the stage */ });
+        } else {
+          setTimeout(function () { finish(true); }, dur);
+        }
+      }
+      if (docGrid) {
+        docGrid.addEventListener("click", function (e) {
+          var btn = e.target && e.target.closest
+            ? e.target.closest("[data-doc-idx]") : null;
+          if (!btn) return;
+          var doc = docShown[Number(btn.getAttribute("data-doc-idx"))];
+          if (doc) openDocReader(doc, btn);
+        });
+      }
+      if (docCloseBtn) docCloseBtn.addEventListener("click", function () {
+        closeDocReader();
+      });
+      if (docReaderBack) docReaderBack.addEventListener("click", function () {
+        closeDocReader();
+      });
+      if (docScroll) {
+        var docProgRaf = null;
+        docScroll.addEventListener("scroll", function () {
+          if (docProgRaf) return;
+          docProgRaf = requestAnimationFrame(function () {
+            docProgRaf = null;
+            var max = docScroll.scrollHeight - docScroll.clientHeight;
+            var pct = max > 0
+              ? Math.min(100, Math.max(0, docScroll.scrollTop / max * 100))
+              : 100;
+            docProgFill.style.width = pct + "%";
+          });
+        }, { passive: true });
+      }
+      document.addEventListener("keydown", function (e) {
+        if (!docReader || docReader.hidden) return;
+        if (e.key === "Escape") { closeDocReader(); return; }
+        if (e.key === "Tab") {
+          var f = [docCloseBtn, docScroll].filter(function (el) { return el; });
+          var first = f[0], last = f[f.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault(); last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault(); first.focus();
+          }
+        }
+      });
+
       /* ================= Mini player engine =================
          Real audio, no fakery: the <audio> element streams the
          official 30-second Apple previews from the album data.
@@ -7501,6 +8148,7 @@
           }
         });
         syncDraftBanner();
+        if (typeof docWriteDraft === "function" && docFormInited) docWriteDraft();
       }
       window.addEventListener("pagehide", flushDrafts);
       document.addEventListener("visibilitychange", function () {
@@ -8091,6 +8739,7 @@
          copy that exists on the server. */
       function refreshAdminCopy() {
         loadGuestbook(true);
+        if (typeof loadDocs === "function") loadDocs(true);
         if (readDraftPart("copy")) return;
         var genAtStart = adminEditGen.copy;
         loadContent(true).then(function () {
@@ -8501,6 +9150,551 @@
             adminStatus("#admin-gb-status",
               ok ? "留言列表已刷新。" : "没刷新成功，检查网络后再试。",
               ok ? "ok" : "err");
+          });
+        });
+      }
+
+      /* ---- Admin document manager ----
+         Two ways in, one form: type directly, or pick a
+         .txt / .md / .docx file and let the browser parse it
+         locally into title + body for checking — the file
+         itself never leaves the phone; only the checked text
+         is saved, via POST /api/docs/save {password, doc}
+         (no id creates, id updates) and /api/docs/delete
+         {password, id}. Unsaved form state autosaves as a
+         local draft like the copy/gallery sections, so a
+         failed save or a closed tab never loses the text. */
+      var docEditId = null, docSaving = false, docFormGen = 0,
+          docFormBase = "", docPendingEdit = null, docDraftTimer = null,
+          docFormInited = false, docResetArmed = false;
+      function docEl(id) { return $(id); }
+      function docToday() {
+        var d = new Date();
+        function p(n) { return (n < 10 ? "0" : "") + n; }
+        return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+      }
+      function docFormValues() {
+        return {
+          id: docEditId,
+          title: docEl("#adm-doc-title").value,
+          category: docEl("#adm-doc-category").value,
+          date: docEl("#adm-doc-date").value,
+          body: docEl("#adm-doc-body").value
+        };
+      }
+      function docFormSnapshot() {
+        var v = docFormValues();
+        return JSON.stringify([v.id, v.title, v.category, v.date, v.body]);
+      }
+      function docFormDirty() { return docFormSnapshot() !== docFormBase; }
+      function docSyncCount() {
+        var c = docEl("#adm-doc-count");
+        if (c) c.textContent = String(docEl("#adm-doc-body").value.length);
+      }
+      function docWriteDraft() {
+        try {
+          if (docFormDirty()) {
+            window.localStorage.setItem("fximon-admin-draft-doc",
+              JSON.stringify(docFormValues()));
+          } else {
+            window.localStorage.removeItem("fximon-admin-draft-doc");
+          }
+        } catch (e) { /* storage unavailable: text stays in the form */ }
+      }
+      function docScheduleDraft() {
+        docFormGen++;
+        docSyncCount();
+        var btn = docEl("#admin-doc-save");
+        if (btn) btn.classList.toggle("dirty", docFormDirty());
+        clearTimeout(docDraftTimer);
+        docDraftTimer = setTimeout(function () {
+          docDraftTimer = null;
+          docWriteDraft();
+        }, 400);
+      }
+      function setDocForm(doc, keepStatus) {
+        docEditId = doc && doc.id ? doc.id : null;
+        docEl("#adm-doc-title").value = doc ? doc.title : "";
+        docEl("#adm-doc-category").value =
+          doc && DOC_CATS.indexOf(doc.category) >= 0 ? doc.category : "文档";
+        docEl("#adm-doc-date").value = doc && doc.date ? doc.date : docToday();
+        docEl("#adm-doc-body").value = doc ? doc.body : "";
+        docEl("#admin-doc-form-title").textContent = docEditId
+          ? "编辑《" + (doc.title || "未命名") + "》" : "新建文档";
+        docEl("#admin-doc-save").textContent = docEditId ? "保存修改" : "保存文档";
+        docFormBase = docFormSnapshot();
+        docPendingEdit = null;
+        docResetArmed = false;
+        docEl("#admin-doc-reset").textContent = "清空，新建一篇";
+        docEl("#admin-doc-save").classList.remove("dirty");
+        docSyncCount();
+        docWriteDraft();
+        if (!keepStatus) adminStatus("#admin-doc-status", "");
+      }
+      function initDocForm() {
+        if (docFormInited) return;
+        docFormInited = true;
+        var draft = null;
+        try {
+          var raw = window.localStorage.getItem("fximon-admin-draft-doc");
+          draft = raw ? JSON.parse(raw) : null;
+        } catch (e) { draft = null; }
+        if (draft && (draft.title || draft.body)) {
+          setDocForm({
+            id: draft.id || null, title: draft.title || "",
+            category: draft.category, date: draft.date, body: draft.body || ""
+          }, true);
+          /* The restored draft is unsaved work: keep it marked
+             dirty against an empty baseline so it re-persists. */
+          docFormBase = "";
+          docEl("#admin-doc-save").classList.add("dirty");
+          adminStatus("#admin-doc-status",
+            "已恢复上次未保存的文档草稿，检查后点保存。");
+        } else {
+          setDocForm(null, true);
+        }
+      }
+      function renderAdminDocs() {
+        var box = $("#admin-doc-rows");
+        if (!box) return;
+        initDocForm();
+        box.textContent = "";
+        function note(text) {
+          var p = document.createElement("p");
+          p.className = "admin-empty";
+          p.textContent = text;
+          box.appendChild(p);
+        }
+        if (!GB_ON_DOMAIN) {
+          note("文档管理要在 furryximon.cv 上使用，这里只能预览表单。");
+          return;
+        }
+        if (docsState === "loading" && !docsList.length) {
+          note("正在加载文档…");
+          return;
+        }
+        if (docsState === "error" && !docsList.length) {
+          note("文档没加载出来，点下面「刷新文档列表」再试。");
+          return;
+        }
+        if (!docsList.length) {
+          note("还没有收录文档，在下面上传文件或直接打字，保存第一篇。");
+          return;
+        }
+        docsList.forEach(function (d) {
+          var row = document.createElement("div");
+          row.className = "admin-doc-row";
+          var who = document.createElement("span");
+          who.className = "who";
+          who.textContent = d.title || "未命名";
+          var when = document.createElement("span");
+          when.className = "when";
+          when.textContent = d.category + " · " + docDateLabel(d.date);
+          var edit = document.createElement("button");
+          edit.type = "button";
+          edit.className = "admin-doc-edit pressable";
+          edit.textContent = "编辑";
+          edit.setAttribute("aria-label", "编辑《" + (d.title || "未命名") + "》");
+          edit.addEventListener("click", function () {
+            if (docSaving) return;
+            if (docFormDirty() && docPendingEdit !== d.id &&
+                docEditId !== d.id) {
+              docPendingEdit = d.id;
+              adminStatus("#admin-doc-status",
+                "表单里有未保存的内容。再点一次《" + (d.title || "未命名") +
+                "》的「编辑」，会放弃当前内容并载入这一篇。", "err");
+              return;
+            }
+            setDocForm(d);
+            adminStatus("#admin-doc-status",
+              "正在编辑《" + (d.title || "未命名") + "》，改完点「保存修改」。");
+            docEl("#admin-doc-form-title").scrollIntoView({
+              behavior: reducedMotion ? "auto" : "smooth", block: "start"
+            });
+          });
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "admin-del pressable";
+          del.textContent = "删除";
+          del.setAttribute("aria-label", "删除《" + (d.title || "未命名") + "》");
+          var armTimer = null, deleting = false;
+          del.addEventListener("click", function () {
+            if (deleting || docSaving) return;
+            if (!del.classList.contains("confirm")) {
+              del.classList.add("confirm");
+              del.textContent = "确认删除？";
+              clearTimeout(armTimer);
+              armTimer = setTimeout(function () {
+                del.classList.remove("confirm");
+                del.textContent = "删除";
+              }, 3000);
+              return;
+            }
+            clearTimeout(armTimer);
+            deleting = true;
+            del.textContent = "删除中…";
+            setBusy(del, true);
+            gbFetch("/api/docs/delete", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ password: adminPw, id: d.id })
+            }, 15000).then(function (out) {
+              if (out.data && out.data.ok === true) {
+                docsList = docsList.filter(function (x) { return x.id !== d.id; });
+                if (docEditId === d.id) setDocForm(null, true);
+                renderDocs();
+                renderAdminDocs();
+                adminStatus("#admin-doc-status",
+                  "已删除《" + (d.title || "未命名") + "》，访客刷新后就看不到了。", "ok");
+                toast("文档已删除");
+                return;
+              }
+              deleting = false;
+              setBusy(del, false);
+              del.classList.remove("confirm");
+              del.textContent = "删除";
+              var errText = out.data && (out.data.error || out.data.message);
+              adminStatus("#admin-doc-status",
+                errText ? "删除失败：" + String(errText) : "删除失败，稍后再试。", "err");
+            }).catch(function () {
+              deleting = false;
+              setBusy(del, false);
+              del.classList.remove("confirm");
+              del.textContent = "删除";
+              adminStatus("#admin-doc-status", "网络不通，文档还没删掉。", "err");
+            });
+          });
+          row.appendChild(who);
+          row.appendChild(when);
+          row.appendChild(edit);
+          row.appendChild(del);
+          box.appendChild(row);
+        });
+      }
+      var adminDocRefresh = $("#admin-doc-refresh");
+      if (adminDocRefresh) {
+        adminDocRefresh.addEventListener("click", function () {
+          adminStatus("#admin-doc-status", "正在刷新文档…");
+          loadDocs(true).then(function (ok) {
+            renderAdminDocs();
+            adminStatus("#admin-doc-status",
+              ok ? "文档列表已刷新。" : "没刷新成功，检查网络后再试。",
+              ok ? "ok" : "err");
+          });
+        });
+      }
+      ["#adm-doc-title", "#adm-doc-category", "#adm-doc-date", "#adm-doc-body"]
+        .forEach(function (id) {
+          var el = docEl(id);
+          if (el) el.addEventListener("input", docScheduleDraft);
+          if (el) el.addEventListener("change", docScheduleDraft);
+        });
+      var adminDocReset = $("#admin-doc-reset");
+      if (adminDocReset) {
+        adminDocReset.addEventListener("click", function () {
+          if (docSaving) return;
+          if (docFormDirty() && !docResetArmed) {
+            docResetArmed = true;
+            adminDocReset.textContent = "再点一次确认清空";
+            adminStatus("#admin-doc-status",
+              "表单里有未保存的内容，清空后就没了。", "err");
+            setTimeout(function () {
+              docResetArmed = false;
+              adminDocReset.textContent = "清空，新建一篇";
+            }, 3000);
+            return;
+          }
+          setDocForm(null);
+          adminStatus("#admin-doc-status", "已清空，可以新建一篇。");
+        });
+      }
+      var adminDocSave = $("#admin-doc-save");
+      if (adminDocSave) {
+        adminDocSave.addEventListener("click", function () {
+          if (docSaving) return;
+          if (!GB_ON_DOMAIN) {
+            adminStatus("#admin-doc-status",
+              "保存文档要在 furryximon.cv 上使用，这个预览里存不了。内容已留作本地草稿。", "err");
+            docWriteDraft();
+            return;
+          }
+          if (adminPw == null) {
+            adminStatus("#admin-doc-status", "先输入管理密码进入管理。", "err");
+            return;
+          }
+          var v = docFormValues();
+          var title = v.title.trim(), body = v.body.trim();
+          if (!title) {
+            adminStatus("#admin-doc-status", "先给这篇起个标题。", "err");
+            docEl("#adm-doc-title").focus({ preventScroll: true });
+            return;
+          }
+          if (!body) {
+            adminStatus("#admin-doc-status", "正文还是空的，写一点再保存。", "err");
+            docEl("#adm-doc-body").focus({ preventScroll: true });
+            return;
+          }
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) {
+            adminStatus("#admin-doc-status", "日期没填好，选一个日期再保存。", "err");
+            docEl("#adm-doc-date").focus({ preventScroll: true });
+            return;
+          }
+          var payload = { title: title, category: v.category, date: v.date, body: body };
+          if (docEditId) payload.id = docEditId;
+          var genAtStart = docFormGen;
+          var wasEdit = !!docEditId;
+          docSaving = true;
+          setBusy(adminDocSave, true);
+          adminDocSave.textContent = "保存中…";
+          adminStatus("#admin-doc-status", "正在保存…");
+          function settle() {
+            docSaving = false;
+            setBusy(adminDocSave, false);
+            adminDocSave.textContent = docEditId ? "保存修改" : "保存文档";
+          }
+          gbFetch("/api/docs/save", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ password: adminPw, doc: payload })
+          }, 20000).then(function (out) {
+            settle();
+            if (out.data && out.data.ok === true) {
+              var saved = docNormalize(out.data.doc || payload);
+              if (!saved.title) saved.title = title;
+              if (!saved.body) saved.body = body;
+              if (!saved.date) saved.date = v.date;
+              if (!saved.category) saved.category = v.category;
+              if (!saved.id && docEditId) saved.id = docEditId;
+              docsList = docSort(docsList
+                .filter(function (x) { return !saved.id || x.id !== saved.id; })
+                .concat([saved]));
+              docsState = "ready";
+              docsLoadedAt = Date.now();
+              renderDocs();
+              renderAdminDocs();
+              if (docFormGen === genAtStart) {
+                var keepCat = v.category;
+                setDocForm(null, true);
+                docEl("#adm-doc-category").value = keepCat;
+                docFormBase = docFormSnapshot();
+                adminStatus("#admin-doc-status",
+                  (wasEdit ? "修改已保存" : "已保存") +
+                  "，访客在文档页刷新就能看到《" + title + "》。", "ok");
+              } else {
+                docEditId = saved.id || docEditId;
+                docFormBase = "";
+                docWriteDraft();
+                adminStatus("#admin-doc-status",
+                  "已保存《" + title + "》；保存期间又改的内容还没存，检查后再次保存。", "ok");
+              }
+              toast("文档已保存");
+              return;
+            }
+            docWriteDraft();
+            var errText = out.data && (out.data.error || out.data.message);
+            adminStatus("#admin-doc-status",
+              (errText ? "保存失败：" + String(errText) : "保存失败，稍后再试。") +
+              "内容已留作本地草稿，不会丢。", "err");
+          }).catch(function () {
+            settle();
+            docWriteDraft();
+            adminStatus("#admin-doc-status",
+              "网络不通，文档还没保存。内容已留作本地草稿，不会丢。", "err");
+          });
+        });
+      }
+
+      /* ---- Local file parsing: txt / md / docx ----
+         Everything happens in the browser. A .docx is a zip:
+         read its central directory, pull word/document.xml
+         out (stored or deflate-raw via DecompressionStream),
+         then walk the XML paragraphs. No library, no upload. */
+      function docFileTitle(name) {
+        return String(name || "").replace(/\.[^.]+$/, "").trim() || "未命名";
+      }
+      function cleanMarkdown(text) {
+        return String(text || "").replace(/\r\n?/g, "\n").split("\n")
+          .map(function (line) {
+            if (/^\s*```/.test(line)) return "";
+            if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(line)) return "";
+            line = line.replace(/^\s{0,3}#{1,6}\s+/, "");
+            line = line.replace(/^\s*>\s?/, "");
+            line = line.replace(/^\s*[-*+]\s+/, "· ");
+            line = line.replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1");
+            line = line.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
+            line = line.replace(/(\*\*|__)(.+?)\1/g, "$2");
+            line = line.replace(/(^|[^*])\*([^*\n]+)\*/g, "$1$2");
+            line = line.replace(/`([^`]+)`/g, "$1");
+            return line;
+          }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+      }
+      function readFileAsText(file) {
+        if (file.text) return file.text();
+        return new Promise(function (resolve, reject) {
+          var r = new FileReader();
+          r.onload = function () { resolve(String(r.result || "")); };
+          r.onerror = function () { reject(new Error("read")); };
+          r.readAsText(file);
+        });
+      }
+      function inflateRaw(bytes) {
+        if (!("DecompressionStream" in window)) {
+          return Promise.reject(new Error("no-inflate"));
+        }
+        var stream = new Blob([bytes]).stream()
+          .pipeThrough(new DecompressionStream("deflate-raw"));
+        return new Response(stream).arrayBuffer();
+      }
+      function docxEntry(buf, wanted) {
+        var view = new DataView(buf);
+        var bytes = new Uint8Array(buf);
+        var eocd = -1;
+        for (var i = bytes.length - 22; i >= 0 && i >= bytes.length - 66000; i--) {
+          if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if (eocd < 0) throw new Error("not-zip");
+        var count = view.getUint16(eocd + 10, true);
+        var cdOff = view.getUint32(eocd + 16, true);
+        var pos = cdOff;
+        for (var n = 0; n < count; n++) {
+          if (view.getUint32(pos, true) !== 0x02014b50) break;
+          var method = view.getUint16(pos + 10, true);
+          var compSize = view.getUint32(pos + 20, true);
+          var nameLen = view.getUint16(pos + 28, true);
+          var extraLen = view.getUint16(pos + 30, true);
+          var commentLen = view.getUint16(pos + 32, true);
+          var localOff = view.getUint32(pos + 42, true);
+          var name = new TextDecoder("utf-8")
+            .decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+          if (name === wanted) {
+            if (view.getUint32(localOff, true) !== 0x04034b50) {
+              throw new Error("bad-local");
+            }
+            var lNameLen = view.getUint16(localOff + 26, true);
+            var lExtraLen = view.getUint16(localOff + 28, true);
+            var start = localOff + 30 + lNameLen + lExtraLen;
+            return { method: method, data: bytes.subarray(start, start + compSize) };
+          }
+          pos += 46 + nameLen + extraLen + commentLen;
+        }
+        throw new Error("no-entry");
+      }
+      function parseDocx(file) {
+        return file.arrayBuffer().then(function (buf) {
+          var entry = docxEntry(buf, "word/document.xml");
+          if (entry.method === 0) return entry.data;
+          if (entry.method === 8) {
+            return inflateRaw(entry.data).then(function (ab) {
+              return new Uint8Array(ab);
+            });
+          }
+          throw new Error("method-" + entry.method);
+        }).then(function (xmlBytes) {
+          var xml = new TextDecoder("utf-8").decode(xmlBytes);
+          var dom = new DOMParser().parseFromString(xml, "text/xml");
+          if (dom.getElementsByTagName("parsererror").length) {
+            throw new Error("xml");
+          }
+          var paras = dom.getElementsByTagName("w:p");
+          if (!paras.length) {
+            paras = dom.getElementsByTagNameNS(
+              "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "p");
+          }
+          var out = [];
+          Array.prototype.forEach.call(paras, function (p) {
+            var text = "";
+            var nodes = p.getElementsByTagName("*");
+            Array.prototype.forEach.call(nodes, function (node) {
+              var tag = node.localName || node.tagName;
+              if (tag === "t") text += node.textContent;
+              else if (tag === "tab") text += "\t";
+              else if (tag === "br" || tag === "cr") text += "\n";
+            });
+            text = text.replace(/[ \t]+\n/g, "\n").trim();
+            if (text) out.push(text);
+          });
+          return out.join("\n\n");
+        });
+      }
+      function parseDocFile(file) {
+        var name = file.name || "";
+        var ext = (name.split(".").pop() || "").toLowerCase();
+        if (file.size > 10 * 1024 * 1024) {
+          return Promise.reject(new Error("too-big"));
+        }
+        if (ext === "txt" || (!ext && /^text\//.test(file.type || ""))) {
+          return readFileAsText(file).then(function (t) {
+            return { title: docFileTitle(name),
+              body: t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim() };
+          });
+        }
+        if (ext === "md" || ext === "markdown") {
+          return readFileAsText(file).then(function (t) {
+            return { title: docFileTitle(name),
+              body: cleanMarkdown(t.replace(/^\uFEFF/, "")) };
+          });
+        }
+        if (ext === "docx") {
+          return parseDocx(file).then(function (body) {
+            return { title: docFileTitle(name), body: body.trim() };
+          });
+        }
+        return Promise.reject(new Error("unsupported-" + ext));
+      }
+      var adminDocUpload = $("#admin-doc-upload"),
+          adminDocFile = $("#admin-doc-file");
+      if (adminDocUpload && adminDocFile) {
+        adminDocUpload.addEventListener("click", function () {
+          if (docSaving) return;
+          adminDocFile.click();
+        });
+        adminDocFile.addEventListener("change", function (e) {
+          var file = e.target.files && e.target.files[0];
+          e.target.value = ""; /* same file can be picked again */
+          if (!file) return;
+          adminStatus("#admin-doc-status",
+            "正在本机解析《" + file.name + "》…");
+          parseDocFile(file).then(function (parsed) {
+            if (!parsed.body) {
+              adminStatus("#admin-doc-status",
+                "《" + file.name + "》里没解析出文字，换个文件试试，" +
+                "或把文字复制粘贴到正文里。", "err");
+              return;
+            }
+            var keepCat = docEl("#adm-doc-category").value;
+            var keepDate = docEl("#adm-doc-date").value || docToday();
+            setDocForm({
+              id: null, title: parsed.title, category: keepCat,
+              date: keepDate, body: parsed.body
+            }, true);
+            docFormBase = "";
+            docEl("#admin-doc-save").classList.add("dirty");
+            docWriteDraft();
+            adminStatus("#admin-doc-status",
+              "已从《" + file.name + "》解析出 " + parsed.body.length +
+              " 字，填进新建表单。检查标题、分类和日期，改好后点「保存文档」" +
+              "（文件本身不会上传，只存这些文字）。", "ok");
+            docEl("#admin-doc-form-title").scrollIntoView({
+              behavior: reducedMotion ? "auto" : "smooth", block: "start"
+            });
+          }).catch(function (err) {
+            var msg = String(err && err.message || err);
+            if (msg.indexOf("unsupported-") === 0) {
+              var ext = msg.slice("unsupported-".length);
+              adminStatus("#admin-doc-status",
+                "暂不支持 ." + ext + " 文件（PDF 也一样）。" +
+                "支持 .txt / .md / .docx；其他格式请把文字复制粘贴到正文里。", "err");
+            } else if (msg === "too-big") {
+              adminStatus("#admin-doc-status",
+                "这个文件太大了（超过 10MB），解析不了。换个小一点的，或复制文字粘贴。", "err");
+            } else if (msg === "no-inflate") {
+              adminStatus("#admin-doc-status",
+                "这个浏览器解不开 .docx。换个浏览器再试，或把文字复制粘贴到正文里。", "err");
+            } else {
+              adminStatus("#admin-doc-status",
+                "《" + file.name + "》解析失败，文件可能损坏或不是真正的 Word 文档。" +
+                "表单里的内容没动，可以复制文字粘贴到正文里。", "err");
+            }
           });
         });
       }
