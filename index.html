@@ -6723,6 +6723,57 @@
              borntodie: { "Video Games": "assets/video-games.m4a" }
            }; */
       var TRACK_SOURCES = {};
+      /* Exported single-file builds inline bundled audio as a
+         data: URI, and some exporters label .m4a
+         application/octet-stream — Android Edge then refuses
+         it as an audio source ("音乐加载失败") even though the
+         bytes are fine. So a data: source never reaches an
+         <audio> element as-is: decode it once, sniff the real
+         container from its magic bytes, and hand the element
+         a Blob URL typed audio/mp4 (etc.). Relative paths and
+         http(s) URLs pass through untouched. Cached per
+         source so replaying a track reuses the same Blob URL
+         instead of reloading. */
+      var audioBlobCache = (typeof Map === "function") ? new Map() : null;
+      function sniffAudioType(b) {
+        function tag(off, s) {
+          for (var i = 0; i < s.length; i++) {
+            if (b[off + i] !== s.charCodeAt(i)) return false;
+          }
+          return true;
+        }
+        if (b.length > 12 && tag(4, "ftyp")) return "audio/mp4";
+        if (tag(0, "ID3") || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) {
+          return "audio/mpeg";
+        }
+        if (tag(0, "OggS")) return "audio/ogg";
+        if (tag(0, "RIFF") && tag(8, "WAVE")) return "audio/wav";
+        if (tag(0, "fLaC")) return "audio/flac";
+        return "";
+      }
+      function playableAudioSrc(src) {
+        if (!src || src.slice(0, 5) !== "data:") return src;
+        var comma = src.indexOf(",");
+        if (comma < 0 || src.slice(0, comma).indexOf(";base64") < 0) return src;
+        if (audioBlobCache && audioBlobCache.has(src)) {
+          return audioBlobCache.get(src);
+        }
+        try {
+          var bin = atob(src.slice(comma + 1));
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var declared = src.slice(5, comma).split(";")[0];
+          var type = sniffAudioType(bytes) ||
+            (declared.indexOf("audio/") === 0 ? declared : "audio/mp4");
+          var url = URL.createObjectURL(new Blob([bytes], { type: type }));
+          if (audioBlobCache) audioBlobCache.set(src, url);
+          return url;
+        } catch (e) {
+          /* Decode failed: keep the data URI but with a
+             corrected MIME instead of the exporter's label. */
+          return "data:audio/mp4;base64," + src.slice(comma + 1);
+        }
+      }
       /* The one place that decides where an album track's
          audio comes from. Returns { src, kind } with kind
          "library" for a complete library source or
@@ -6773,7 +6824,7 @@
       }
       function bgmLoad(idx) {
         bgmIdx = idx;
-        bgmAudio.src = HOME_TRACKS[idx].src;
+        bgmAudio.src = playableAudioSrc(HOME_TRACKS[idx].src);
         try { window.localStorage.setItem("fximon-bgm-last", String(idx)); } catch (e) {}
       }
       function bgmEnsureSpin() {
@@ -9886,7 +9937,7 @@
         /* Source comes from the library layer: a mapped
            complete track, or the Apple preview by default. */
         var source = resolveTrackSource(album, track);
-        var url = source.src;
+        var url = playableAudioSrc(source.src);
         var isPreview = source.kind === "preview";
         if (!url) return;
         var sameAlbum = currentAlbum === album;
