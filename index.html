@@ -4656,8 +4656,10 @@
     </div>
     <audio id="player" preload="none"></audio>
     <!-- Music library player; src is chosen from HOME_TRACKS
-         in the script and autoplay is attempted on entry. -->
-    <audio id="bgm" preload="none"></audio>
+         in the script, preloaded at entry so the first
+         gesture can call play() synchronously, and autoplay
+         is attempted on entry. -->
+    <audio id="bgm" preload="auto"></audio>
     <div class="bgm-drops" id="bgm-drops" aria-hidden="true"></div>
 
     <!-- Image viewer: refs + photos, with prev/next, counter,
@@ -6685,10 +6687,13 @@
          finished track rolls into another random pick, and
          the button shows only the record icon — no titles.
          Browsers block audible autoplay until the visitor
-         interacts, so a blocked attempt quietly arms a
-         one-shot first-gesture listener (tap / touch /
-         scroll / key) that starts playback then; a manual
-         pause disarms it for the rest of the visit.
+         interacts, so the first track is decoded, assigned
+         and preloaded at entry and a first-gesture listener
+         (tap / touch / scroll / key) is armed before the
+         entry attempt; it stays armed until playback
+         actually starts, so a rejected attempt is retried
+         on the next gesture instead of being consumed.
+         A manual pause disarms it for the rest of the visit.
 
          To grow the library, add one entry to HOME_TRACKS.
          `src` is the only required field and may be:
@@ -6867,17 +6872,29 @@
           catch (e) { /* older engine */ }
         }
       }
-      /* First-gesture autoplay fallback: armed only when the
-         entry attempt is blocked by the browser's autoplay
-         policy. Any tap, touch, scroll or key starts the
-         music (the record button itself is excluded — its
+      /* First-gesture autoplay fallback, armed before the
+         entry attempt and kept armed until playback really
+         starts (the play event disarms). It must not be
+         one-shot: on Android a touch pointerdown/touchstart
+         grants no transient user activation (pointerup /
+         touchend / click do), and a blocked play() often
+         rejects only after the whole tap has passed, so
+         disarming on the first event consumed every tap
+         and the music never started. Any tap, touch,
+         scroll or key retries synchronously — the track is
+         already decoded, assigned and preloaded, so play()
+         runs inside the gesture with no async work ahead
+         of it. The record button itself is excluded: its
          own click toggles, and starting here first would
-         make that click pause again). A scroll/wheel is not
-         a user-activation gesture in every engine, so a
-         still-blocked attempt simply re-arms for the next
-         gesture instead of giving up. */
-      var BGM_GESTURES = ["pointerdown", "touchstart", "click",
-        "keydown", "wheel", "scroll"];
+         make that click pause again. */
+      var BGM_GESTURES = ["pointerdown", "pointerup",
+        "touchstart", "touchend", "click", "keydown",
+        "wheel", "scroll"];
+      var bgmLastGestureTry = -10000;
+      function bgmPreviewPlaying() {
+        return typeof audio !== "undefined" && !!audio &&
+          !audio.paused && !audio.ended;
+      }
       function bgmGesture(e) {
         if (bgmUserPaused) { bgmDisarmAutoplay(); return; }
         var t = e && e.target;
@@ -6885,12 +6902,25 @@
         if (bgmAudio && !bgmAudio.paused && !bgmAudio.ended) {
           bgmDisarmAutoplay(); return;
         }
-        bgmDisarmAutoplay();
+        /* A preview sounding means the visitor chose it;
+           never revive the home music over it. */
+        if (bgmPreviewPlaying()) { bgmDisarmAutoplay(); return; }
+        /* One tap fires pointerdown+touchstart together and
+           a scroll fires in bursts; collapse those, but let
+           the activation-bearing pointerup/touchend/click of
+           the same tap retry a still-pending attempt. */
+        var now = (window.performance && performance.now)
+          ? performance.now() : Date.now();
+        var type = e && e.type;
+        var gap = (type === "scroll" || type === "wheel") ? 1000 : 25;
+        if (now - bgmLastGestureTry < gap) return;
+        bgmLastGestureTry = now;
         bgmPlay(true);
       }
       function bgmArmAutoplay() {
         if (bgmAutoplayArmed || bgmUserPaused || !bgmAudio) return;
         if (!bgmAudio.paused && !bgmAudio.ended) return;
+        if (bgmPreviewPlaying()) return;
         bgmAutoplayArmed = true;
         BGM_GESTURES.forEach(function (type) {
           window.addEventListener(type, bgmGesture,
@@ -6905,11 +6935,12 @@
         });
       }
       /* auto=true is an autoplay attempt (entry or first
-         gesture): a policy block re-arms silently and any
-         other failure also stays quiet — no toast before
-         the visitor has asked for anything, the button
-         simply rests in its tappable play state. A manual
-         play clears the manual-pause latch and disarms. */
+         gesture): any rejection keeps the gesture listener
+         armed for the next interaction and stays quiet —
+         no toast before the visitor has asked for anything,
+         the button simply rests in its tappable play state.
+         A manual play clears the manual-pause latch and
+         disarms. */
       function bgmPlay(auto) {
         if (!HOME_TRACKS.length || !bgmAudio) return;
         if (auto && bgmUserPaused) return;
@@ -6929,12 +6960,16 @@
         }
         var p = bgmAudio.play();
         if (p && p.catch) p.catch(function (err) {
-          if (err && err.name === "AbortError") { bgmReflect(); return; }
           if (auto) {
+            /* Blocked or interrupted: stay armed (bgmArmAutoplay
+               no-ops if a retry already started, the visitor
+               paused manually, or a preview took over) and
+               wait for the next gesture. */
             bgmReflect();
-            if (err && err.name === "NotAllowedError") bgmArmAutoplay();
+            bgmArmAutoplay();
             return;
           }
+          if (err && err.name === "AbortError") { bgmReflect(); return; }
           bgmTrackFailed();
         });
         bgmReflect();
@@ -6981,6 +7016,10 @@
       var bgmPausedByPreview = false;
       function bgmPauseForPreview() {
         lastAudioSource = "preview";
+        /* The preview owns the sound now: a still-armed
+           first-gesture listener must not restart the home
+           music over it on the next tap or scroll. */
+        bgmDisarmAutoplay();
         if (bgmAudio && !bgmAudio.paused) {
           bgmPausedByPreview = true;
           bgmAudio.pause();
@@ -6998,6 +7037,9 @@
       if (bgmAudio) {
         bgmAudio.addEventListener("play", function () {
           bgmFailStreak = 0;
+          /* Playback really started: the first-gesture
+             fallback has done its job. */
+          bgmDisarmAutoplay();
           bgmReflect();
         });
         bgmAudio.addEventListener("pause", bgmReflect);
@@ -7096,11 +7138,22 @@
       fxBtns.forEach(function (b) {
         b.addEventListener("click", bgmDropsSync);
       });
-      /* Entering the site autoplays a random track. Where
-         the browser allows it (returning visitor, media
-         engagement) it simply starts, record spinning and
-         motes falling; where policy blocks it, bgmPlay
-         arms the first-gesture fallback above. */
+      /* Entering the site autoplays a random track. Decode
+         and assign it now (an exported data: source becomes
+         its Blob URL here, at load, never inside a gesture)
+         and preload it, arm the first-gesture fallback
+         before attempting, then try: where the browser
+         allows it (returning visitor, media engagement) it
+         simply starts, record spinning and motes falling;
+         where policy blocks it, the visitor's first tap,
+         touch, scroll or key calls play() synchronously on
+         the already-ready element. */
+      if (bgmAudio && HOME_TRACKS.length) {
+        bgmAudio.preload = "auto";
+        if (bgmIdx < 0) bgmLoad(bgmInitialPick());
+        try { bgmAudio.load(); } catch (e) { /* play() retries */ }
+      }
+      bgmArmAutoplay();
       bgmPlay(true);
 
       /* --- Layered parallax (pointer / tilt, restrained) ---
