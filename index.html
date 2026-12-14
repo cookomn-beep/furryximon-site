@@ -444,8 +444,16 @@
       .album, .book, .photo, .ref-card, .sheet-cover, .mp-art {
         -webkit-user-select: none; user-select: none;
       }
-      .album img, .book img, .photo img, .ref-card img,
-      .sheet-cover img, .mp-art img, .lightbox img, .n-fig img {
+      /* Every image site-wide is for looking at, not saving:
+         no long-press callout sheet, no selection, no native
+         drag ghost. The NetEase QR code opts back out in its
+         own rule below. Scoped to <img> alone, so page text,
+         inputs and the admin editor keep native behaviour.
+         (The matching contextmenu/dragstart guard is in JS;
+         screenshots and devtools stay out of reach.) */
+      img {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none; user-select: none;
         -webkit-user-drag: none;
       }
       /* The poster character is scenery, not a saveable photo:
@@ -1912,12 +1920,13 @@
       .slot .lines i.w55 { width: 55%; }
 
       /* Below the fold — every section breathes at 80px (64–96 band),
-         headed by a thin editorial label over a hairline rule. */
+         headed by a thin editorial label. No rule under the label:
+         the owner had the hairline + ice segment removed. */
       .b-sec { margin-top: var(--b-gap); }
       @media (min-width: 900px) { #page-home { --b-gap: 80px; } }
       .b-sec-head {
         display: flex; align-items: baseline; gap: 16px;
-        padding-bottom: 12px; border-bottom: 1px solid var(--h-hair); margin: 0 0 10px;
+        margin: 0 0 16px;
       }
       .b-sec-head h2 { font-weight: 700; margin: 0; font-size: 0.95rem; letter-spacing: 0.26em; color: var(--h-ink); }
       .b-sec-head .en {
@@ -2015,6 +2024,103 @@
       .b-li a.lnk:active { transform: scale(0.98); }
       .b-end { height: 84px; }
       @media (min-width: 900px) { .b-end { height: 40px; } }
+
+      /* Visit + stomp strip under the profile card. Numbers are
+         real or absent: the strip stays hidden until the
+         same-domain /api/stats answers, and in the off-domain
+         preview it shows dashes instead of invented counts.
+         Colours ride the --h-* ink vars, so the strip morphs
+         with the scroll theme like the rest of the section. */
+      .b-stats {
+        display: flex; align-items: center; flex-wrap: wrap;
+        gap: 10px 18px; margin-top: 26px; padding: 4px;
+        opacity: 0; transform: translateY(8px);
+        transition: opacity var(--dur-fade-l) ease,
+          transform 300ms var(--ease-enter);
+      }
+      .b-stats[hidden] { display: none; }
+      .b-stats.in { opacity: 1; transform: none; }
+      .b-stats-line {
+        margin: 0; font-size: 0.92rem; line-height: 1.55;
+        color: var(--h-ink-2); font-variant-numeric: tabular-nums;
+        transition: color 360ms ease;
+      }
+      .b-stats-num {
+        color: var(--h-ink); font-weight: 700;
+        transition: color 360ms ease;
+      }
+      .b-stats-dot { color: var(--h-ink-3); }
+      .b-stomp {
+        position: relative; margin-left: auto; flex: none;
+        display: inline-flex; align-items: center; gap: 8px;
+        min-height: 44px; padding: 0 18px; border-radius: 999px;
+        background: var(--h-fill); color: var(--h-ink);
+        box-shadow: inset 0 0 0 1px var(--h-hair);
+        font-size: 0.92rem; font-weight: 600; line-height: 1;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform var(--dur-touch) var(--ease-standard),
+          background-color 360ms ease, color 360ms ease,
+          box-shadow 360ms ease;
+      }
+      .b-stomp:active { transform: scale(0.96); }
+      .b-stomp:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--h-ice); }
+      @media (hover: hover) and (pointer: fine) {
+        .b-stomp:hover { filter: brightness(1.12); }
+      }
+      .b-stomp-paw {
+        display: grid; place-items: center; color: var(--h-ice);
+        transition: color 360ms ease;
+      }
+      .b-stomp-paw svg { width: 20px; height: 20px; display: block; }
+      /* Already stomped today: the paw rests pressed-in, ice
+         wash behind it; tapping again only explains itself. */
+      .b-stomp.stomped {
+        background: color-mix(in srgb, var(--h-ice) 16%, transparent);
+        box-shadow: inset 0 0 0 1px var(--h-ice);
+        color: var(--h-ink-2);
+      }
+      /* The stamp: paw lifts, tilts and presses down once,
+         ice crystals scatter from under it. */
+      .b-stomp.stamp .b-stomp-paw { animation: stomp-stamp 520ms var(--ease-enter); }
+      @keyframes stomp-stamp {
+        0% { transform: scale(1) rotate(0deg); }
+        35% { transform: scale(1.45) rotate(-16deg) translateY(-3px); }
+        62% { transform: scale(0.86) rotate(4deg); }
+        100% { transform: scale(1) rotate(0deg); }
+      }
+      .b-stomp-burst {
+        position: absolute; inset: 0; pointer-events: none;
+      }
+      .b-stomp-burst i {
+        position: absolute; left: 50%; top: 50%;
+        width: 5px; height: 5px; background: var(--h-ice);
+        opacity: 0;
+        transform: translate(-50%, -50%) rotate(45deg) scale(0);
+      }
+      .b-stomp.burst .b-stomp-burst i {
+        animation: stomp-burst 640ms var(--ease-enter) forwards;
+      }
+      .b-stomp-burst i:nth-child(2) { animation-delay: 30ms; }
+      .b-stomp-burst i:nth-child(3) { animation-delay: 60ms; }
+      .b-stomp-burst i:nth-child(4) { animation-delay: 20ms; }
+      .b-stomp-burst i:nth-child(5) { animation-delay: 50ms; }
+      .b-stomp-burst i:nth-child(6) { animation-delay: 10ms; }
+      .b-stomp-burst i:nth-child(7) { animation-delay: 70ms; }
+      .b-stomp-burst i:nth-child(8) { animation-delay: 40ms; }
+      @keyframes stomp-burst {
+        0% { opacity: 0; transform: translate(-50%, -50%) rotate(45deg) scale(0.4); }
+        18% { opacity: 1; }
+        100% {
+          opacity: 0;
+          transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy)))
+            rotate(225deg) scale(1);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .b-stats { opacity: 1; transform: none; transition: none; }
+        .b-stats-line, .b-stats-num, .b-stomp, .b-stomp-paw { transition: none; }
+        .b-stomp.stamp .b-stomp-paw, .b-stomp.burst .b-stomp-burst i { animation: none; }
+      }
 
       /* ================= 首屏动态 + 滚动叙事 (2026-12-14) =================
          Owner picked mock 01 (首屏动态) + 02 (滚动叙事) on the real
@@ -2245,19 +2351,6 @@
          The navy wedge does not move — the occlusion edge stays
          printed. No will-change arming: the lerp runs only at
          rest (pointer/tilt), never during a scroll. */
-      /* --- section heads: the hairline draws itself in --- */
-      .b-sec-head { position: relative; }
-      .b-sec-head::after {
-        content: ""; position: absolute; left: 0; bottom: -1px;
-        height: 2px; width: 54px; background: var(--h-ice);
-        transform-origin: 0 50%;
-      }
-      html.js .b-sec.rv .b-sec-head::after { transform: scaleX(0); }
-      html.js .b-sec.rv.in .b-sec-head::after {
-        transform: scaleX(1);
-        transition: transform 620ms var(--ease-enter) 90ms;
-      }
-
       /* --- directory: numbered preview cards --- */
       .b-list-nav {
         border-top: none; margin-top: 6px;
@@ -2472,10 +2565,14 @@
         background: #f8fbfe;
         box-shadow: inset 0 0 0 1px rgba(23, 34, 87, 0.12), 0 14px 34px rgba(23, 34, 87, 0.16);
       }
+      /* The one image exempt from save protection: long-press
+         to save the code and scan it from the album is a
+         normal way in, so the callout, drag and selection
+         stay native here (the JS guard skips it too). */
       .qr-code {
         display: block; margin: 0 auto;
         width: min(272px, 100%, 42dvh); aspect-ratio: 1 / 1; height: auto;
-        -webkit-user-drag: none; user-select: none; -webkit-user-select: none;
+        -webkit-user-drag: auto; user-select: auto; -webkit-user-select: auto;
         -webkit-touch-callout: default;
       }
       .qr-cap { margin: 14px 0 0; font-size: 0.94rem; font-weight: 600; line-height: 1.55; color: var(--ink); }
@@ -2620,7 +2717,6 @@
         }
         .n-sub { opacity: 1 !important; }
         .n-layer-cream, .n-ghost, .n-fig, .n-title, .n-sub { translate: none; }
-        html.js .b-sec.rv .b-sec-head::after { transform: scaleX(1); }
         .chapter-rail { transition: none; }
         .cr-dot i, .cr-line i { transition: none; }
       }
@@ -4656,6 +4752,21 @@
             <div class="b-li"><span class="k">网易云</span><a class="v lnk" href="https://163cn.tv/bndPetHx" target="_blank" rel="noopener" aria-label="网易云音乐 Anzxer，点击打开主页">Anzxer</a><button type="button" class="icon-btn" data-qr-open aria-haspopup="dialog" aria-label="网易云音乐 Anzxer：打开二维码，扫码或打开主页" title="扫码关注 Anzxer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path fill="currentColor" stroke="none" d="M6.1 6.1h1.8v1.8H6.1zM16.1 6.1h1.8v1.8h-1.8zM6.1 16.1h1.8v1.8H6.1zM13.5 13.5h3.1v3.1h-3.1zM17.9 17.9h2.6v2.6h-2.6zM19.2 13.5h1.3v1.3h-1.3zM13.5 19.2h1.3v1.3h-1.3z"/></svg></button></div>
           </div>
           </div>
+          <!-- 今日访问 + 踩一踩：数字只来自同域 /api/stats，接口
+               没答上来就整条隐藏，预览里显示占位横线，不编数字。 -->
+          <div class="b-stats" id="b-stats" hidden>
+            <p class="b-stats-line">
+              <span>今日访问 <b class="b-stats-num" id="stats-today">–</b> 人</span>
+              <span class="b-stats-dot" aria-hidden="true">·</span>
+              <span>已被踩 <b class="b-stats-num" id="stats-stomps">–</b> 次</span>
+            </p>
+            <button type="button" class="b-stomp" id="stomp-btn" aria-pressed="false"
+                    aria-label="踩一踩，留个爪印">
+              <span class="b-stomp-paw" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="5.4" cy="10.2" rx="1.9" ry="2.6" transform="rotate(-18 5.4 10.2)"/><ellipse cx="9.2" cy="6.6" rx="2" ry="2.9" transform="rotate(-6 9.2 6.6)"/><ellipse cx="14.8" cy="6.6" rx="2" ry="2.9" transform="rotate(6 14.8 6.6)"/><ellipse cx="18.6" cy="10.2" rx="1.9" ry="2.6" transform="rotate(18 18.6 10.2)"/><path d="M12 11.6c3.1 0 5.9 2.5 5.9 5.1 0 2-1.6 3.3-3.6 3.3-1 0-1.5-.3-2.3-.3s-1.3.3-2.3.3c-2 0-3.6-1.3-3.6-3.3 0-2.6 2.8-5.1 5.9-5.1Z"/></svg></span>
+              <span class="b-stomp-label" id="stomp-label">踩一踩</span>
+              <span class="b-stomp-burst" aria-hidden="true"><i style="--dx:-40px;--dy:-24px"></i><i style="--dx:-18px;--dy:-34px"></i><i style="--dx:8px;--dy:-36px"></i><i style="--dx:34px;--dy:-26px"></i><i style="--dx:44px;--dy:2px"></i><i style="--dx:22px;--dy:26px"></i><i style="--dx:-12px;--dy:30px"></i><i style="--dx:-42px;--dy:10px"></i></span>
+            </button>
+          </div>
           <div class="b-end" aria-hidden="true"></div>
         </section>
       </div>
@@ -5055,6 +5166,49 @@
           return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
         });
       }
+
+      /* ---- Image save protection ----
+         Casual saving only: the long-press callout is off in
+         CSS, and right-click / drag-out on an image are stopped
+         here. Screenshots and devtools cannot be blocked and
+         are not pretended otherwise. Scoped to <img> targets
+         alone, so text selection, form fields and the admin
+         editor keep their native menus; taps, swipes, pinch
+         zoom and every other gesture pass through untouched.
+         Delegated at the document, so covers, gallery art and
+         sheet images rendered later are covered with no wiring.
+         The NetEase QR code (.qr-code) is exempt throughout:
+         saving it to scan from the album is a normal way in. */
+      function protectImg(img) {
+        if (!img.classList.contains("qr-code")) img.draggable = false;
+      }
+      $$("img").forEach(protectImg);
+      if ("MutationObserver" in window) {
+        /* draggable=false must also reach images rendered after
+           load (album wall, bookshelf, gallery, sheets). Child
+           list only: class/style churn from the motion system
+           never wakes this observer. */
+        new MutationObserver(function (records) {
+          records.forEach(function (r) {
+            Array.prototype.forEach.call(r.addedNodes, function (node) {
+              if (node.nodeType !== 1) return;
+              if (node.tagName === "IMG") protectImg(node);
+              else if (node.querySelectorAll) {
+                Array.prototype.forEach.call(
+                  node.querySelectorAll("img"), protectImg);
+              }
+            });
+          });
+        }).observe(document.documentElement,
+          { childList: true, subtree: true });
+      }
+      ["contextmenu", "dragstart"].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+          var t = e.target;
+          if (t && t.tagName === "IMG" &&
+              !t.classList.contains("qr-code")) e.preventDefault();
+        }, true);
+      });
 
       /* ================= Navigation & hash router ================= */
       var NAV = [
@@ -8072,6 +8226,149 @@
               fallback();
             }
           });
+        });
+      })();
+
+      /* ================= Visit count + stomp =================
+         Same-domain Worker endpoints only — nothing here ever
+         talks to a third-party host:
+           POST /api/stats/visit -> {ok, today, stomps, stompedToday}
+           POST /api/stats/stomp -> same shape
+         The backend dedupes by hashed IP and counts days in
+         Beijing time; one stomp per visitor per day. The strip
+         stays hidden until real numbers arrive: on the domain
+         a failed request hides it outright, and in the
+         off-domain preview it shows dashes rather than
+         invented counts. */
+      (function () {
+        var strip = $("#b-stats");
+        if (!strip) return;
+        var todayEl = $("#stats-today"), stompsEl = $("#stats-stomps");
+        var btn = $("#stomp-btn"), label = $("#stomp-label");
+        var ON_DOMAIN = /(^|\.)furryximon\.cv$/.test(window.location.hostname) ||
+          window.location.hostname === "localhost" ||
+          window.location.hostname === "127.0.0.1";
+        var stomped = false, busy = false, revealed = false;
+        var pending = null, rollIO = null;
+
+        function reveal() {
+          if (revealed) return;
+          revealed = true;
+          strip.hidden = false;
+          requestAnimationFrame(function () { strip.classList.add("in"); });
+        }
+        /* Numbers roll from whatever is on screen to the new
+           value; reduced motion and no-change land instantly. */
+        function roll(el, to) {
+          var from = parseInt(el.textContent, 10);
+          if (isNaN(from)) from = 0;
+          if (reducedMotion || from === to) { el.textContent = String(to); return; }
+          var start = null, dur = 700;
+          function frame(ts) {
+            if (start === null) start = ts;
+            var p = Math.min(1, (ts - start) / dur);
+            var eased = 1 - Math.pow(1 - p, 3);
+            el.textContent = String(Math.round(from + (to - from) * eased));
+            if (p < 1) requestAnimationFrame(frame);
+            else el.textContent = String(to);
+          }
+          requestAnimationFrame(frame);
+        }
+        function setStomped(v) {
+          stomped = v;
+          btn.classList.toggle("stomped", v);
+          btn.setAttribute("aria-pressed", v ? "true" : "false");
+          btn.setAttribute("aria-label",
+            v ? "今天已经踩过啦" : "踩一踩，留个爪印");
+          label.textContent = v ? "已踩" : "踩一踩";
+        }
+        function valid(data) {
+          return data && data.ok === true &&
+            isFinite(Number(data.today)) && isFinite(Number(data.stomps));
+        }
+        /* First numbers wait until the strip scrolls into view,
+           so the roll is seen instead of spent below the fold. */
+        function apply(data, immediate) {
+          var today = Math.max(0, Math.floor(Number(data.today)));
+          var stomps = Math.max(0, Math.floor(Number(data.stomps)));
+          setStomped(!!data.stompedToday);
+          if (immediate || !("IntersectionObserver" in window)) {
+            if (rollIO) { rollIO.disconnect(); rollIO = null; }
+            pending = null;
+            roll(todayEl, today);
+            roll(stompsEl, stomps);
+            return;
+          }
+          pending = { today: today, stomps: stomps };
+          if (!rollIO) {
+            rollIO = new IntersectionObserver(function (entries) {
+              if (!entries.some(function (en) { return en.isIntersecting; })) return;
+              rollIO.disconnect(); rollIO = null;
+              if (pending) {
+                roll(todayEl, pending.today);
+                roll(stompsEl, pending.stomps);
+                pending = null;
+              }
+            }, { threshold: 0.4 });
+            rollIO.observe(strip);
+          }
+        }
+        function stampFx() {
+          if (reducedMotion) return;
+          btn.classList.remove("stamp", "burst");
+          void btn.offsetWidth; /* restart on a rapid re-tap */
+          btn.classList.add("stamp", "burst");
+          setTimeout(function () {
+            btn.classList.remove("stamp", "burst");
+          }, 780);
+        }
+
+        btn.addEventListener("click", function () {
+          if (!ON_DOMAIN) {
+            toast("踩一踩要在 furryximon.cv 上才能留爪印");
+            return;
+          }
+          if (busy) return;
+          if (stomped) {
+            toast("今天已经踩过啦，明天再来留一个");
+            return;
+          }
+          busy = true;
+          var before = parseInt(stompsEl.textContent, 10);
+          gbFetch("/api/stats/stomp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: "{}"
+          }, 8000).then(function (out) {
+            busy = false;
+            if (!valid(out.data)) throw new Error("stats shape");
+            var counted = Math.floor(Number(out.data.stomps)) >
+              (isNaN(before) ? -1 : before);
+            apply(out.data, true);
+            if (counted) {
+              stampFx();
+              toast("踩下啦，谢谢你路过");
+            } else {
+              toast("今天已经踩过啦，明天再来留一个");
+            }
+          }).catch(function () {
+            busy = false;
+            toast("没踩上，网络好像不太通，稍后再试");
+          });
+        });
+
+        if (!ON_DOMAIN) { reveal(); return; }
+        gbFetch("/api/stats/visit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}"
+        }, 8000).then(function (out) {
+          if (!valid(out.data)) throw new Error("stats shape");
+          reveal();
+          apply(out.data, false);
+        }).catch(function () {
+          /* No numbers, no strip: never fake a count. */
+          strip.hidden = true;
         });
       })();
 
