@@ -9839,6 +9839,12 @@
       });
       /* undefined = not read yet, null = default, array = saved */
       var cmsPreview = { music: undefined, gallery: undefined, docs: undefined };
+      /* When the owner just saved previews, a lagging sheet
+         read (gviz caches for a while) must not revert the
+         strips to the pre-save value. */
+      var cmsPreviewSavedAt = 0;
+      var cmsPreviewLoadOk = null; /* null=unknown, bool=last supplement */
+      var cmsPreviewRetryTimer = null;
       var adminPreview = null; /* working copy while editing */
       var cmsGallery = [];
       var cmsLoaded = false;
@@ -9878,19 +9884,49 @@
         if (typeof u !== "string") return false;
         var t = u.trim();
         /* Built-in material ships as site-relative asset paths;
-           uploads/links go through the gallery validator. */
+           uploads/links go through the gallery validator.
+           Stock values saved before the upload path existed may
+           hold a whole data:image/...;base64 picture in the
+           sheet cell: accept that shape (strict charset, sane
+           length) so a saved pick still displays. New saves
+           migrate such slots to /api/img/ paths instead of
+           writing base64 back (see migratePreviewDataSlots). */
         return validImgUrl(t) ||
-          /^assets\/[A-Za-z0-9_\/-]+\.(?:webp|jpe?g|png|gif)$/.test(t);
+          /^assets\/[A-Za-z0-9_\/-]+\.(?:webp|jpe?g|png|gif)$/.test(t) ||
+          (t.length <= 4000000 &&
+            /^data:image\/(?:webp|jpe?g|png|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(t));
       }
-      function parsePreviewValue(v) {
+      /* Parse one card's saved value into exactly 4 slots.
+         Accepted shapes: JSON array of URLs, a bare single URL
+         or data URI (fills slot 1), or newline/comma separated
+         URLs. A bad entry falls back to that slot's default
+         instead of discarding the whole card — one data: URI
+         among three defaults used to fail the old
+         filter-then-require-4 check and silently restore the
+         default strip, which is why a saved gallery preview
+         never showed. "" / unparseable = default (null). */
+      function parsePreviewValue(v, def) {
         if (v == null || String(v).trim() === "") return null;
+        var raw = String(v).trim();
         var arr = null;
-        try { arr = JSON.parse(String(v)); } catch (e) { arr = null; }
+        try { arr = JSON.parse(raw); } catch (e) { arr = null; }
         if (!Array.isArray(arr)) {
-          arr = String(v).split(/[\n,]/).map(function (x) { return x.trim(); });
+          if (/,\s*https?:\/\//.test(raw)) {
+            arr = raw.split(",").map(function (x) { return x.trim(); });
+          } else if (validPreviewUrl(raw)) arr = [raw];
+          else if (raw.indexOf("\n") >= 0) {
+            arr = raw.split("\n").map(function (x) { return x.trim(); });
+          } else {
+            arr = raw.split(",").map(function (x) { return x.trim(); });
+          }
         }
-        arr = arr.filter(validPreviewUrl).slice(0, 4);
-        return arr.length === 4 ? arr : null;
+        var out = [], anyValid = false;
+        for (var i = 0; i < 4; i++) {
+          var u = typeof arr[i] === "string" ? arr[i].trim() : "";
+          if (validPreviewUrl(u)) { out.push(u); anyValid = true; }
+          else out.push(def && def[i] ? def[i] : "");
+        }
+        return anyValid ? out : null;
       }
       function effectivePreview(key) {
         var card = PREVIEW_CARDS.filter(function (c) { return c.key === key; })[0];
@@ -9902,9 +9938,19 @@
           var strip = $('.b-prev[data-preview="' + card.key + '"]');
           if (!strip) return;
           $$("img", strip).forEach(function (img, i) {
-            if (urls[i] && img.getAttribute("src") !== urls[i]) {
-              img.src = urls[i];
-            }
+            if (!urls[i] || img.getAttribute("src") === urls[i]) return;
+            /* A saved URL that no longer loads (or a truncated
+               stock data URI) falls back to this slot's default
+               instead of a broken-image glyph. */
+            img.onerror = (function (slotImg, fallback) {
+              return function () {
+                slotImg.onerror = null;
+                if (fallback && slotImg.getAttribute("src") !== fallback) {
+                  slotImg.src = fallback;
+                }
+              };
+            })(img, card.def[i]);
+            img.src = urls[i];
           });
         });
       }
@@ -10048,8 +10094,8 @@
       function fetchGviz(sheet, bust) {
         var url = "https://docs.google.com/spreadsheets/d/" + CMS_SHEET_ID +
           "/gviz/tq?tqx=out:json&headers=1&sheet=" + encodeURIComponent(sheet) +
-          (bust ? "&_=" + Date.now() : "");
-        return fetchWithTimeout(url, {}, 8000).then(function (res) {
+          "&_=" + Date.now();
+        return fetchWithTimeout(url, { cache: "no-store" }, 8000).then(function (res) {
           if (!res.ok) throw new Error("gviz " + res.status);
           return res.text();
         }).then(parseGviz);
@@ -10067,11 +10113,17 @@
           PREVIEW_CARDS.forEach(function (card) {
             var k = "home_preview_" + card.key;
             if (k in copy) {
-              cmsPreview[card.key] = parsePreviewValue(copy[k]);
+              cmsPreview[card.key] = parsePreviewValue(copy[k], card.def);
               pvChanged = true;
             }
           });
-          if (pvChanged) applyPreviewSet(null);
+          if (pvChanged) {
+            /* Unsaved admin picks own the visible strips while
+               editing; a background read must not revert them. */
+            if (adminPreview && readDraftPart("preview")) {
+              applyPreviewSet(adminPreview);
+            } else applyPreviewSet(null);
+          }
         }
         if (gallery) {
           cmsGallery = normalizeGallery(gallery);
@@ -10119,8 +10171,19 @@
             return data;
           });
       }
-      function loadPreviewGviz(bust) {
-        return fetchGviz("文案", bust).then(function (t) {
+      /* Supplement the preview keys from the sheet's gviz
+         endpoint (the Worker /api/content whitelist does not
+         return them yet). Retries with backoff and a cache
+         buster; on final failure the cards stay "not read yet"
+         (undefined) so a later load / online / visibility
+         retry can still fill them — never locked into the
+         default strip by one failed read. force re-reads even
+         cards already filled (post-save / admin refresh), but
+         never overwrites a just-saved pick with a lagging
+         sheet copy, and never reverts unsaved admin picks. */
+      function loadPreviewGviz(bust, force, attempt) {
+        attempt = attempt || 0;
+        return fetchGviz("文案", true).then(function (t) {
           var ki = colIndex(t.labels, ["key", "键", "标识"], -1);
           var ci = colIndex(t.labels,
             ["内容", "文案", "文本", "content", "value", "text"], -1);
@@ -10144,29 +10207,66 @@
             }
             found[k] = v;
           });
+          var justSaved = Date.now() - cmsPreviewSavedAt < 90000;
           PREVIEW_CARDS.forEach(function (card) {
-            if (cmsPreview[card.key] === undefined) {
-              cmsPreview[card.key] =
-                parsePreviewValue(found["home_preview_" + card.key]);
+            var k = "home_preview_" + card.key;
+            if (!(k in found)) return; /* key absent: keep current */
+            if (!force && cmsPreview[card.key] !== undefined) return;
+            var parsed = parsePreviewValue(found[k], card.def);
+            if (justSaved && cmsPreview[card.key] !== undefined &&
+                JSON.stringify(parsed) !==
+                  JSON.stringify(cmsPreview[card.key])) {
+              return; /* sheet still lagging behind the save */
             }
+            cmsPreview[card.key] = parsed;
           });
-          applyPreviewSet(null);
+          cmsPreviewLoadOk = true;
+          if (adminPreview && readDraftPart("preview")) {
+            applyPreviewSet(adminPreview);
+          } else applyPreviewSet(null);
           return true;
-        }).catch(function () { return false; });
+        }).catch(function () {
+          if (attempt < 2) {
+            return new Promise(function (resolve) {
+              setTimeout(resolve, attempt === 0 ? 900 : 2400);
+            }).then(function () {
+              return loadPreviewGviz(true, force, attempt + 1);
+            });
+          }
+          cmsPreviewLoadOk = false;
+          /* One delayed retry while the page stays open, on top
+             of the online/visibility retries below. */
+          if (!cmsPreviewRetryTimer && PREVIEW_CARDS.some(function (c) {
+            return cmsPreview[c.key] === undefined;
+          })) {
+            cmsPreviewRetryTimer = setTimeout(function () {
+              cmsPreviewRetryTimer = null;
+              if (PREVIEW_CARDS.some(function (c) {
+                return cmsPreview[c.key] === undefined;
+              })) loadPreviewGviz(true, false);
+            }, 20000);
+          }
+          return false;
+        });
       }
       function loadContent(bust) {
         var gen = ++cmsLoadGen;
         function applyApi(data) {
           if (gen !== cmsLoadGen) return true; /* superseded */
-          applyContent(data.copy || {}, data.gallery || []);
+          applyContent(data.copy || {}, data.gallery || {});
           /* The Worker copy whitelist does not know the preview
-             keys yet: supplement them from the sheet directly.
-             Only fills cards not read yet, so a just-saved pick
-             is never reverted by a lagging sheet read. */
-          if (PREVIEW_CARDS.some(function (c) {
+             keys yet: supplement them from the sheet directly,
+             and wait for it — callers (admin refill, post-save
+             status) must not run against half-loaded previews.
+             A bust load re-reads all three cards; the supplement
+             itself guards just-saved picks against sheet lag. */
+          var needPv = bust || PREVIEW_CARDS.some(function (c) {
             return cmsPreview[c.key] === undefined;
-          })) loadPreviewGviz(bust);
-          return true;
+          });
+          if (!needPv) return true;
+          return loadPreviewGviz(true, !!bust).then(function () {
+            return true;
+          });
         }
         var viaApi = CMS_ON_DOMAIN
           ? fetchApiContent(bust).then(applyApi, function () {
@@ -10210,8 +10310,14 @@
             if (!matched) return false;
             /* An all-empty fallback parse is a parse failure,
                not the owner clearing every slot: keep what is
-               already displayed. */
-            if (!copyHasText(copy) && copyHasText(cmsCopy)) return false;
+               already displayed. A payload carrying only preview
+               picks is real content, though — apply it. */
+            var pvHas = PREVIEW_KEYS.some(function (k) {
+              return copy[k] != null && String(copy[k]).trim();
+            });
+            if (!copyHasText(copy) && !pvHas && copyHasText(cmsCopy)) {
+              return false;
+            }
             if (gen === cmsLoadGen) applyContent(copy, null);
             return true;
           }).catch(function () { return false; });
@@ -10586,6 +10692,118 @@
               ? "这张图浏览器解不开（可能是 HEIC 格式）。换一张，或先转成 JPG 再传。"
               : "上传失败：网络不通或图片处理出错。检查网络后重试。", "err");
           return null;
+        });
+      }
+
+      /* Shared /api/upload POST: resolves {url} on success,
+         {errText} on a confirmed failure, never rejects. */
+      function postUploadImage(blob, filename, contentType) {
+        return blobToBase64(blob).then(function (data) {
+          return fetchWithTimeout("/api/upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              password: adminPw,
+              filename: filename,
+              contentType: contentType,
+              data: data
+            })
+          }, 90000);
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var body = null;
+            try { body = JSON.parse(text); } catch (e) { /* non-JSON */ }
+            if (body && body.ok === true && validImgUrl(body.url || "")) {
+              return { url: String(body.url).trim() };
+            }
+            return { errText: body && (body.error || body.message)
+              ? String(body.error || body.message) : "" };
+          });
+        }).catch(function () { return { errText: "" }; });
+      }
+      function dataUriToBlob(uri) {
+        var m = /^data:(image\/(?:webp|jpe?g|png|gif));base64,([A-Za-z0-9+/]+={0,2})$/
+          .exec(String(uri || "").trim());
+        if (!m) return null;
+        try {
+          var bin = atob(m[2]);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return { blob: new Blob([bytes], { type: m[1] }),
+                   contentType: m[1],
+                   filename: "preview." +
+                     (m[1] === "image/jpeg" ? "jpg" : m[1].split("/")[1]) };
+        } catch (e) { return null; }
+      }
+      /* Preview slots must never be saved as base64 in the
+         sheet cell (that is how the stock value got stuck:
+         saved, but unreadable by the old parser and one cell
+         away from the sheet's size limit). Any data:/blob:
+         slot — stock value, restored draft — uploads through
+         /api/upload first and is replaced by its /api/img/
+         path; material picks already are paths. Resolves
+         false (save aborted, draft kept) if an upload fails. */
+      function previewDataSlots() {
+        var out = [];
+        if (!adminPreview) return out;
+        PREVIEW_CARDS.forEach(function (card) {
+          (adminPreview[card.key] || []).forEach(function (url, i) {
+            if (/^(?:data:image\/|blob:)/.test(String(url || ""))) {
+              out.push({ key: card.key, idx: i, url: url });
+            }
+          });
+        });
+        return out;
+      }
+      function migratePreviewDataSlots() {
+        var slots = previewDataSlots();
+        if (!slots.length) return Promise.resolve(true);
+        if (!CMS_ON_DOMAIN || adminPw == null) {
+          adminStatus("#admin-preview-status",
+            "预览图里有本地图片，要先在 furryximon.cv 上登录管理端上传到站里，才能保存。", "err");
+          return Promise.resolve(false);
+        }
+        adminStatus("#admin-preview-status",
+          "正在把本地预览图上传到站里（" + slots.length + " 张）…");
+        var chain = Promise.resolve(true);
+        slots.forEach(function (slot) {
+          chain = chain.then(function (ok) {
+            if (!ok) return false;
+            var ready;
+            if (slot.url.indexOf("blob:") === 0) {
+              ready = fetch(slot.url).then(function (r) { return r.blob(); })
+                .then(function (blob) {
+                  return { blob: blob,
+                           contentType: blob.type || "image/webp",
+                           filename: "preview.webp" };
+                }).catch(function () { return null; });
+            } else {
+              ready = Promise.resolve(dataUriToBlob(slot.url));
+            }
+            return ready.then(function (out) {
+              if (!out) return false;
+              return postUploadImage(out.blob, out.filename, out.contentType)
+                .then(function (res) {
+                  if (!res.url) return false;
+                  adminPreview[slot.key][slot.idx] = res.url;
+                  return true;
+                });
+            });
+          });
+        });
+        return chain.then(function (ok) {
+          if (ok) {
+            applyPreviewSet(adminPreview);
+            renderAdminPreview();
+            writeDraftPart("preview");
+            adminStatus("#admin-preview-status",
+              "本地预览图已上传到站里，正在保存…", "ok");
+          } else {
+            writeDraftPart("preview");
+            adminStatus("#admin-preview-status",
+              "本地预览图没上传成功，已取消保存（没有把图片塞进表格）。检查网络后点「保存预览图」重试。", "err");
+          }
+          return ok;
         });
       }
 
@@ -11165,6 +11383,12 @@
             initAdminPreview();
             renderAdminPreview();
             if (pvPick) renderPreviewPicker();
+            if (cmsPreviewLoadOk === false && PREVIEW_CARDS.some(function (c) {
+              return cmsPreview[c.key] === undefined;
+            })) {
+              adminStatus("#admin-preview-status",
+                "目录预览图读取失败，下面暂时是默认图，不代表已保存的图丢了。检查网络后重新打开管理端会自动重试。", "err");
+            }
           }
         });
       }
@@ -11308,7 +11532,7 @@
       }
 
       var adminSaving = null;
-      function saveAdmin(kind) {
+      function saveAdmin(kind, _pvMigrated) {
         var isCopy = kind === "copy";
         var isPreview = kind === "preview";
         var meta = ADMIN_KINDS[kind] || ADMIN_KINDS.gallery;
@@ -11366,6 +11590,23 @@
             return;
           }
         }
+        /* Preview save first migrates any data:/blob: slot to
+           an uploaded /api/img/ path, then re-enters here. */
+        if (isPreview && !_pvMigrated && previewDataSlots().length) {
+          var pvBtn = $(meta.btn);
+          var pvLabel = pvBtn ? pvBtn.textContent : "";
+          adminSaving = kind;
+          setBusy(pvBtn, true);
+          if (pvBtn) pvBtn.textContent = "上传中…";
+          migratePreviewDataSlots().then(function (ok) {
+            adminSaving = null;
+            setBusy(pvBtn, false);
+            if (pvBtn) pvBtn.textContent = pvLabel;
+            if (ok) saveAdmin("preview", true);
+            else syncDraftBanner();
+          });
+          return;
+        }
         var btn = $(meta.btn);
         var statusId = meta.status;
         var payload = isCopy
@@ -11378,6 +11619,15 @@
           syncDraftBanner();
           adminStatus(statusId, msg + "编辑已存为本地草稿，不会丢失。", "err");
           toast("保存失败，草稿已保留");
+        }
+        if (isPreview && PREVIEW_KEYS.some(function (k) {
+          return String(payload.items[k] || "").length > 45000;
+        })) {
+          /* A sheet cell caps at 50000 chars: an oversized value
+             would save truncated or not at all. Refuse loudly
+             instead of writing a picture nobody can read back. */
+          fail("预览图数据太大了，无法写入表格。换一张图或重新上传后再保存。");
+          return;
         }
         if (!ADMIN_ENDPOINT && !CMS_ON_DOMAIN) {
           fail("写入接口尚未配置。");
@@ -11421,16 +11671,23 @@
                itself: the refresh read below is confirmation, not
                the only path to the screen, so a slow or failed
                re-read can no longer make saved copy disappear. */
+            if (isPreview) cmsPreviewSavedAt = Date.now();
             if (isCopy || isPreview) applyContent(payload.items, null);
             else applyContent(null, payload.rows);
-            adminStatus(statusId, "已保存，正在刷新页面内容…", "ok");
+            adminStatus(statusId, isPreview
+              ? "已保存并应用到主页目录卡，正在回读确认…"
+              : "已保存，正在刷新页面内容…", "ok");
             return loadContent(true).then(function (fresh) {
               adminStatus(statusId, editedDuringSave
                 ? "已保存。保存期间又有新修改，已存为本地草稿，再保存一次访客才能看到。"
-                : fresh
-                  ? "已保存，访客刷新后就能看到新内容。"
-                  : "已保存。页面内容稍后刷新会更新。", "ok");
-              toast("已保存");
+                : isPreview
+                  ? (fresh && cmsPreviewLoadOk !== false
+                      ? "已保存并应用到主页目录卡，访客刷新后就能看到新预览图。"
+                      : "已保存并应用到主页目录卡。服务器回读暂时没确认，访客刷新后以这次保存为准。")
+                  : fresh
+                    ? "已保存，访客刷新后就能看到新内容。"
+                    : "已保存。页面内容稍后刷新会更新。", "ok");
+              toast(isPreview ? "预览图已保存" : "已保存");
             });
           }
           var errText = out.data && (out.data.error || out.data.message);
@@ -12250,11 +12507,16 @@
          copy stands; when the network returns, fetch the real
          content once instead of waiting for a manual refresh.
          Same when a backgrounded tab comes back unloaded. */
+      function cmsNeedsRetry() {
+        return !cmsLoaded || PREVIEW_CARDS.some(function (c) {
+          return cmsPreview[c.key] === undefined;
+        });
+      }
       window.addEventListener("online", function () {
-        if (!cmsLoaded) idleWork(function () { loadContent(false); });
+        if (cmsNeedsRetry()) idleWork(function () { loadContent(false); });
       });
       document.addEventListener("visibilitychange", function () {
-        if (!document.hidden && !cmsLoaded) loadContent(false);
+        if (!document.hidden && cmsNeedsRetry()) loadContent(false);
       });
 
       idleWork(function () {
