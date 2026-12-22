@@ -3751,32 +3751,37 @@
       /* will-change only while the sheet is actually springing
          or being dragged; a sheet resting open holds no layer. */
       .sheet.moving { will-change: transform; }
-      /* Flight-only promotion for the content layers: they fade
-         on the spring's clock, so each gets its own compositor
-         layer for the flight instead of repainting text into the
-         sheet's texture every frame. .moving is removed the
-         frame the spring lands, releasing them at rest. The
-         cover keeps its layer permanently (see .sheet-cover):
-         promoting/demoting it at take-off and landing changed
-         its raster scale on exactly the handoff frames. */
-      .sheet.moving .sheet-body > *,
-      .sheet.moving .tracklist li, .sheet.moving .meta-rows .row {
+      /* Flight-only promotion, capped: JS marks only the first
+         dozen content layers .fly-layer (the ones on screen);
+         promoting every track row made the phone rasterise
+         twenty-odd text layers under a scaling slab, which is
+         what dropped the album/book flight's frame rate while
+         the gallery (one image) and the Christmas sheet
+         (translate only) stayed smooth. .moving is removed the
+         frame the spring lands, releasing them at rest. */
+      .sheet.moving .fly-layer {
         will-change: opacity, transform;
         /* The spring writes opacity/transform every frame;
            a CSS transition on top (the play hero's press
-           transition) would trail behind the morph clock. */
+           transition) would trail behind the flight clock. */
         transition: none;
       }
       .sheet.moving .grab, .sheet.moving .close-x { will-change: opacity; }
-      /* Flight shadow: the resting 54px-blur sheet shadow is
-         re-rastered whenever the slab's raster scale updates
-         mid-morph. A tighter shadow reads the same over the
-         dark scrim while moving; the full shadow returns the
-         frame the sheet lands. */
-      .sheet.moving { box-shadow: 0 -6px 18px rgba(10, 16, 28, 0.32); }
-      /* The flying cover wears the wall cover's own shadow at
-         every size (see .sheet-cover), so the landing swap
-         never trades one shadow for another. */
+      /* The panel only translates now (never scales), so its
+         resting shadow rides its texture for free — no flight
+         shadow swap, no re-raster. The cover flies as its own
+         fixed layer (.sheet-fly), gallery-style: one image,
+         transform/opacity only, same source file as the wall
+         card and the in-sheet cover, landing pixel-on the
+         in-sheet slot before the swap. Its shadow is the
+         resting cover shadow, scaled by the flight transform,
+         so neither take-off nor landing trades shadows. */
+      .sheet-fly {
+        position: fixed; z-index: 85; margin: 0; max-width: none;
+        pointer-events: none; transform-origin: 0 0;
+        will-change: transform; contain: layout paint;
+      }
+      .sheet-fly img { width: 100%; height: 100%; object-fit: cover; display: block; }
       .doc-reader.flying .doc-page {
         box-shadow: inset 14px 0 18px -14px rgba(16, 28, 44, 0.4),
           var(--shadow-cover);
@@ -3813,7 +3818,7 @@
         transition: transform var(--dur-touch) var(--ease-standard);
       }
       .sheet .close-x:active { transform: scale(var(--press-s)); }
-      .sheet-cover { border-radius: var(--r-l); overflow: hidden; box-shadow: var(--shadow-cover); background: var(--surface-2); max-width: 340px; margin: 0 auto; contain: layout paint; transform-origin: 0 0; will-change: transform; }
+      .sheet-cover { border-radius: var(--r-l); overflow: hidden; box-shadow: var(--shadow-cover); background: var(--surface-2); max-width: 340px; margin: 0 auto; contain: layout paint; }
       /* While a detail morphs open/closed only the source
          cover itself is hidden — the sheet's real cover is
          the same artwork in flight. The card's title/artist/
@@ -10543,14 +10548,21 @@
          (0 = the source card, 1 = the resting sheet); every
          visual is a pure function of sheetP, computed in
          renderSheet on the same frame:
-           - the sheet slab morphs from the source card's rect
-             to its resting rect (translate + scale, origin
-             top-left), its corner radius interpolating with it;
-           - the real cover inside counter-transforms so its
-             visual rect is exactly the interpolation between
-             the card rect and its resting rect — the cover is
-             never a detached clone, so it cannot arrive before
-             the sheet or leave it behind;
+           - the sheet panel only translates (rises from below,
+             Christmas-sheet style) — it never scales, so its
+             text/shadow texture is rasterised once and simply
+             moved by the compositor. (The old slab scaled the
+             whole sheet from the card rect: every raster-scale
+             update repainted all its text, radius clip and
+             blurred shadows on the main thread, and the flight
+             ran at a visibly lower frame rate than the gallery
+             and Christmas surfaces on the owner's phone.)
+           - the cover flies as one fixed layer (gallery
+             style), its visual rect exactly the interpolation
+             between the card rect and its resting slot inside
+             the sheet, landing pixel-on that slot; the real
+             in-sheet cover stays hidden until the swap, same
+             source file at both ends;
            - content layers, grab bar and close button fade in
              with a 10px rise across the opening, staggered
              title-to-track-rows, and out over the first part
@@ -10756,132 +10768,91 @@
           return;
         }
         var p = sheetP, pc = sClamp01(p);
-        /* Size interpolates geometrically (log scale), position
-           linearly: a cover doubling 170->340px then grows by
-           the same ratio each frame instead of the same pixel
-           count, so it neither lunges early nor crawls late.
-           Exact at both ends (p 0 = card slot, p 1 = rest),
-           and the same path reversed on close. */
-        var sx = Math.pow(g.src.width / g.rest.width, 1 - p);
-        var sy = Math.pow(g.src.height / g.rest.height, 1 - p);
-        var tx = sLerp(g.src.left - g.rest.left, 0, p);
-        var ty = sLerp(g.src.top - g.rest.top, 0, p);
-        sheet.style.transform = "translate(" + tx.toFixed(2) + "px," +
-          ty.toFixed(2) + "px) scale(" + sx.toFixed(4) + "," + sy.toFixed(4) + ")";
-        /* Corner radius is a paint property: rewriting it every
-           frame re-rasters the whole sheet (shadow included) on
-           the main thread. The visual radius only travels
-           srcR -> 28 over the flight, so it is written in ~1px
-           steps — a handful of repaints instead of one per
-           frame, with the silhouette never more than a step
-           from the interpolated value. Transform and opacity
-           (compositor properties) still update every frame. */
-        /* 28 = --r-xl, the resting radius: interpolating to
-           anything else made the corners step when the inline
-           radius cleared at rest. */
-        var visR = sLerp(g.srcR, 28, pc);
-        if (g.lastSheetR === undefined ||
-            Math.abs(visR - g.lastSheetR) >= 1 || pc === 0 || pc === 1) {
-          g.lastSheetR = visR;
-          var rh = visR / sx, rv = visR / sy;
-          var rbh = sLerp(g.srcR, g.bottomR, pc) / sx;
-          var rbv = sLerp(g.srcR, g.bottomR, pc) / sy;
-          sheet.style.borderRadius = rh.toFixed(2) + "px " + rh.toFixed(2) +
-            "px " + rbh.toFixed(2) + "px " + rbh.toFixed(2) + "px / " +
-            rv.toFixed(2) + "px " + rv.toFixed(2) + "px " + rbv.toFixed(2) +
-            "px " + rbv.toFixed(2) + "px";
-        }
+        /* Panel: translate only, like the Christmas sheet.
+           No scale, no radius writes, no shadow changes — the
+           compositor moves one already-rasterised texture, so
+           the flight costs the same as the gallery's single
+           image. Overshoot past p=1 lifts it a few px and
+           settles, same spring. */
+        var dy = (1 - p) * g.travel;
+        sheet.style.transform = "translate3d(0," + dy.toFixed(2) + "px,0)";
         if (g.fade) {
           var so = Math.round(sClamp01(p / 0.45) * 100) / 100;
           if (so !== g.lastSheetO) {
             g.lastSheetO = so;
             sheet.style.opacity = String(so);
+            if (flyEl) flyEl.style.opacity = String(so);
           }
         }
-        if (g.coverEl && g.cover) {
+        if (flyEl && flyEl.style.display !== "none" && g.cover) {
           var c = g.cover;
-          /* ONE scalar drives the cover (2026-12-19): width
-             interpolates geometrically, height is always
-             derived from the destination ratio (book 7:10,
-             album 1:1 — both ends pin the same aspect-ratio
-             in CSS), and the source rect is normalised to
-             that ratio about its centre. Width and height are
-             never interpolated independently, so the cover's
-             net scale is uniform at every p and its ratio is
-             constant — no non-uniform stretch in flight and
-             no ratio jump on the landing swap. The csx/csy
-             below only cancel the slab's own non-uniform
-             morph; their product with sx/sy is the single
-             uniform net scale. */
+          /* ONE scalar drives the cover: width interpolates
+             geometrically, height is always derived from the
+             destination ratio (book 7:10, album 1:1 — both
+             ends pin the same aspect-ratio in CSS), and the
+             source rect is normalised to that ratio about its
+             centre. Uniform scale at every p, constant ratio,
+             exact at both ends: p=0 pixel-on the card slot,
+             p=1 pixel-on the in-sheet slot. */
           var ratio = c.w / c.h;
           var srcH = g.src.width / ratio;
           var srcT = g.src.top + (g.src.height - srcH) / 2;
-          var wantL = sLerp(g.src.left, g.rest.left + c.x, p);
-          var wantT = sLerp(srcT, g.rest.top + c.y, p);
+          var destL = g.rest.left + c.x, destT = g.rest.top + c.y;
+          var wantL = sLerp(g.src.left, destL, p);
+          var wantT = sLerp(srcT, destT, p);
           var wantW = g.src.width * Math.pow(c.w / g.src.width, p);
           var net = wantW / c.w;
-          var csx = net / sx, csy = net / sy;
-          var ctx = (wantL - g.rest.left - tx) / sx - c.x;
-          var cty = (wantT - g.rest.top - ty) / sy - c.y;
-          g.coverEl.style.transform = "translate(" + ctx.toFixed(2) +
-            "px," + cty.toFixed(2) + "px) scale(" + csx.toFixed(4) +
-            "," + csy.toFixed(4) + ")";
-          /* Same stepped-radius discipline as the slab: the
-             cover's clip repaints only when its visual radius
-             has actually travelled a step. */
+          flyEl.style.transform = "translate3d(" +
+            (wantL - destL).toFixed(2) + "px," +
+            (wantT - destT).toFixed(2) + "px,0) scale(" +
+            net.toFixed(4) + ")";
+          /* Stepped radius, flyer only: repainting one cover
+             is cheap (the gallery writes its image radius
+             every frame); the panel's radius never changes. */
           var visCR = sLerp(g.srcR, g.destR, pc);
           if (g.lastCoverR === undefined ||
               Math.abs(visCR - g.lastCoverR) >= 0.5 || pc === 0 || pc === 1) {
             g.lastCoverR = visCR;
-            g.coverEl.style.borderRadius =
-              (visCR / (sx * csx)).toFixed(2) + "px";
+            flyEl.style.borderRadius =
+              (visCR / Math.max(net, 0.05)).toFixed(2) + "px";
           }
-          if (g.spin !== null && g.coverImg) {
+          if (g.spin !== null && g.flyImg) {
             var ang = g.spin * (1 - pc);
             var bulge = 1 + 0.14 * Math.sin(Math.PI * pc);
-            g.coverImg.style.transform = "rotate(" + ang.toFixed(2) +
+            g.flyImg.style.transform = "rotate(" + ang.toFixed(2) +
               "deg) scale(" + bulge.toFixed(4) + ")";
           }
         }
         /* Content: text rides the same spring progress as the
-           cover, fading in with a 10px rise instead of popping
-           on once the slab is nearly home. Each layer starts a
-           step after the one above it (title first, track rows
-           last) and every layer finishes together at p 0.92,
-           inside the panel's own settle. ONE window for both
-           directions — the old opening/closing windows differed,
-           so reversing mid-flight jumped title opacity by up
-           to 0.19 and the last track row by 0.48 in one frame.
-           Closing, the same window runs backwards: sheet text
-           is gone by p 0.30, while the slab still covers the
-           wall title, so the two titles never share the
-           screen. The rise is divided by the slab's live
-           scale so it reads as a constant 10 visual px, not
-           10px squashed by the morph. */
-        /* Wall text is deliberately untouched here: it stays
-           at full opacity for the whole flight and is revealed
-           geometrically as the slab shrinks (see srcParts).
-           No opacity write, no visibility toggle — nothing
-           about the wall changes on the cleanup frame. */
-        /* Opacity/rise writes are quantized and skipped when
-           the value has not moved: a layer sitting at 0 or 1
-           for half the flight costs no style recalc at all,
-           and pointer-events flips only on its crossing. */
+           cover, fading in with a 10px rise, staggered title
+           first, every animated layer done at p 0.92. ONE
+           window for both directions, so reversing mid-flight
+           never jumps an opacity. Closing, sheet text is gone
+           by p 0.30 while the panel still covers the wall
+           title. Layers past the first dozen sit below the
+           fold: they ride the panel at full opacity instead
+           of each holding a promoted layer and repainting —
+           the visible stagger is unchanged. Wall text is
+           never touched; the sinking panel reveals it
+           geometrically. Writes are quantized and skipped
+           when unchanged. */
         if (!g.lastLayerO || g.lastLayerO.length !== sheetLayers.length) {
           g.lastLayerO = sheetLayers.map(function () { return -1; });
           g.lastLayerY = sheetLayers.map(function () { return -1; });
         }
         for (var i = 0; i < sheetLayers.length; i++) {
-          var step = Math.min(i, 12);
-          var a = 0.30 + step * 0.018;
-          var span = 0.62 - step * 0.018;
-          var o = Math.round(sSmoother(sClamp01((p - a) / span)) * 50) / 50;
+          var o, rise;
+          if (i >= 12) { o = 1; rise = 0; }
+          else {
+            var a = 0.30 + i * 0.018;
+            var span = 0.62 - i * 0.018;
+            o = Math.round(sSmoother(sClamp01((p - a) / span)) * 50) / 50;
+            rise = o >= 1 ? 0 : Math.round(10 * (1 - o) * 2) / 2;
+          }
           if (o !== g.lastLayerO[i]) {
             g.lastLayerO[i] = o;
             sheetLayers[i].style.opacity = String(o);
           }
-          var rise = o >= 1 ? 0
-            : Math.round(10 * (1 - o) / Math.max(sy, 0.35) * 2) / 2;
           if (rise !== g.lastLayerY[i]) {
             g.lastLayerY[i] = rise;
             sheetLayers[i].style.transform = rise
@@ -10905,27 +10876,22 @@
             sheetCloseEl.style.pointerEvents = cpe;
           }
         }
-        /* Scrim leaves early (2026-12-19): it only rises over
-           p 0.45 -> 1 on open, so on close it is fully
-           transparent by 55% of the closing progress (p 0.45)
-           and the whole second half of the flight happens
-           over the real, full-brightness wall. The old p/0.55
-           window kept the wall darkened until the landing
-           frames, so wall text brightened in one step as the
-           scrim finally lifted — the "text suddenly appears"
-           pop. Pure function of p, so reversal is seamless. */
+        /* Scrim rides the panel rise and lifts early on close
+           (transparent by p 0.08), so the landing happens over
+           the real, full-brightness wall and wall text never
+           brightens in a step. Pure function of p. */
         var scrimO = Math.round(
-          0.68 * sSmoother(sClamp01((p - 0.45) / 0.55)) * 100) / 100;
+          0.68 * sSmoother(sClamp01((p - 0.08) / 0.72)) * 100) / 100;
         if (scrimO !== g.lastScrimO) {
           g.lastScrimO = scrimO;
           scrim.style.opacity = String(scrimO);
         }
         /* Backdrop blur off only under a darkened scrim, back
            on as it lifts — see html.overlay-glass-off. The
-           threshold sits where the (now late-rising) scrim is
-           already ~half dark, so the material switch is masked
-           in both directions. */
-        var glassOff = pc > 0.7;
+           bottom bar sits under the rising panel for most of
+           the flight; the resting frosted material (owner's
+           keep) is untouched. */
+        var glassOff = pc > 0.55;
         if (glassOff !== g.lastGlassOff) {
           g.lastGlassOff = glassOff;
           document.documentElement.classList.toggle(
@@ -10944,11 +10910,10 @@
         sheet.style.overflow = "";
         sheet.classList.remove("moving");
         scrim.style.willChange = "";
-        if (sheetGeom && sheetGeom.coverEl) {
-          sheetGeom.coverEl.style.transform = "";
-          sheetGeom.coverEl.style.borderRadius = "";
-          if (sheetGeom.coverImg) sheetGeom.coverImg.style.transform = "";
-        }
+        /* Landing swap: the flyer sits pixel-on the in-sheet
+           slot (same source, same shadow/radius), so hiding
+           it and unhiding the real cover changes nothing. */
+        clearFlyer();
         sheetLayers.forEach(function (el) {
           el.style.opacity = ""; el.style.transform = "";
           el.style.pointerEvents = "";
@@ -10976,6 +10941,7 @@
            source file, same shadow and radius, scrim already
            transparent, wall text never touched — swapping
            visibility now changes nothing on screen. */
+        clearFlyer();
         releaseSrc(flipState);
         flipState = null;
         sheetGeom = null;
@@ -11084,7 +11050,7 @@
       function cancelFlip() {
         if (!flipState) return;
         if (sheetClosing && sheetGeom && sheetGeom.coverEl) {
-          var now = sheetGeom.coverEl.getBoundingClientRect();
+          var now = flyerRect() || sheetGeom.coverEl.getBoundingClientRect();
           retargetSheetSrc({ left: now.left, top: now.top + 90,
                              width: now.width, height: now.height });
           sheetGeom.fade = true;
@@ -11117,7 +11083,52 @@
       /* Measure the sheet's resting rect and the cover's local
          rect with the transform momentarily identity. Same
          task, no paint in between, so nothing flickers. */
-      function measureSheetGeom(srcRect, srcR, destCover) {
+      /* The flying cover layer, created once and reused. It
+         clones the in-sheet cover's markup (same img source
+         file, already decoded from the wall card), sits at the
+         cover's resting slot, and renderSheet transforms it
+         between the card rect and that slot. The in-sheet
+         cover is visibility:hidden for the flight (layout
+         preserved, so the slot never moves). */
+      var flyEl = null;
+      function clearFlyer() {
+        if (flyEl) { flyEl.style.display = "none"; flyEl.style.opacity = ""; }
+        if (sheetGeom && sheetGeom.coverEl) {
+          sheetGeom.coverEl.style.visibility = "";
+        }
+      }
+      function setupFlyer(g) {
+        if (!g || !g.coverEl || !g.cover) { clearFlyer(); return; }
+        if (!flyEl) {
+          flyEl = document.createElement("div");
+          flyEl.setAttribute("aria-hidden", "true");
+          flyEl.style.display = "none";
+          document.body.appendChild(flyEl);
+        }
+        flyEl.className = g.coverEl.className + " sheet-fly";
+        flyEl.innerHTML = g.coverEl.innerHTML;
+        var im = $("img", flyEl);
+        if (im) {
+          im.style.transition = "none";
+          im.classList.add("img-in");
+          decodeImg(im);
+        }
+        g.flyImg = im;
+        flyEl.style.left = (g.rest.left + g.cover.x).toFixed(2) + "px";
+        flyEl.style.top = (g.rest.top + g.cover.y).toFixed(2) + "px";
+        flyEl.style.width = g.cover.w.toFixed(2) + "px";
+        flyEl.style.height = g.cover.h.toFixed(2) + "px";
+        flyEl.style.borderRadius = g.destR.toFixed(2) + "px";
+        flyEl.style.opacity = "";
+        flyEl.style.display = "block";
+        g.coverEl.style.visibility = "hidden";
+        g.lastCoverR = undefined;
+      }
+      function flyerRect() {
+        return flyEl && flyEl.style.display !== "none"
+          ? flyEl.getBoundingClientRect() : null;
+      }
+      function measureSheetGeom(srcRect, srcR, destCover, fly) {
         var prev = sheet.style.transform;
         sheet.style.transform = "none";
         var r = sheet.getBoundingClientRect();
@@ -11132,16 +11143,21 @@
                     w: cr.width, h: cr.height };
         }
         sheet.style.transform = prev;
-        return {
+        var g = {
           src: srcRect, srcR: srcR,
           rest: { left: r.left, top: r.top, width: r.width, height: r.height },
           cover: cover, coverEl: destCover || null,
           coverImg: destCover ? $("img", destCover) : null,
           destR: destCover ? flipRadius(destCover,
             { width: cover.w, height: cover.h }) : 28,
-          bottomR: window.innerWidth >= 900 ? 28 : 0,
-          spin: null, fade: false
+          /* Panel rise distance: enough that the panel is a
+             bottom sheet arriving under the flying cover, and
+             the grab drag maps 1:1 onto it (dragTravel). */
+          travel: Math.max(240, Math.min(r.height, window.innerHeight) * 0.62),
+          spin: null, fade: false, flyImg: null
         };
+        if (fly === false) clearFlyer(); else setupFlyer(g);
+        return g;
       }
       function openSheet(html, flip) {
         var wasClosing = sheetClosing;
@@ -11167,7 +11183,7 @@
            turns around from exactly there. */
         var coverNow = null;
         if (wasClosing && !sameSource && sheetGeom && sheetGeom.coverEl) {
-          coverNow = sheetGeom.coverEl.getBoundingClientRect();
+          coverNow = flyerRect() || sheetGeom.coverEl.getBoundingClientRect();
         }
         if (flipState && !sameSource) releaseSrc(flipState);
         sheetBody.innerHTML = html;
@@ -11192,6 +11208,11 @@
           } else {
             sheetLayers.push(el);
           }
+        });
+        /* Only the first dozen layers animate/promote (see
+           renderSheet); the rest ride the panel. */
+        sheetLayers.forEach(function (el, i) {
+          if (i < 12) el.classList.add("fly-layer");
         });
         sheetLayersReset();
         var destImg = destCover ? $("img", destCover) : null;
@@ -11220,12 +11241,12 @@
             sheetGeom = measureSheetGeom(
               { left: srcRect.left, top: srcRect.top,
                 width: srcRect.width, height: srcRect.height },
-              flipRadius(srcCover, srcRect), destCover);
+              flipRadius(srcCover, srcRect), destCover, false);
             armFlip(srcCover);
           } else {
             sheetGeom = measureSheetGeom(
               { left: 0, top: window.innerHeight, width: 10, height: 10 },
-              28, destCover);
+              28, destCover, false);
             releaseSrc(flipState);
             flipState = null;
           }
@@ -11238,7 +11259,7 @@
             srcVisible ? { left: srcRect.left, top: srcRect.top,
               width: srcRect.width, height: srcRect.height }
               : { left: 0, top: window.innerHeight, width: 10, height: 10 },
-            srcCover ? flipRadius(srcCover, srcRect) : 28, destCover);
+            srcCover ? flipRadius(srcCover, srcRect) : 28, destCover, false);
           if (srcCover && srcVisible) armFlip(srcCover);
           else { releaseSrc(flipState); flipState = null; }
           renderSheet();
@@ -11247,27 +11268,25 @@
           sheet.scrollTop = 0;
           sheet.style.overflow = "hidden";
           if (!wasOpen && !wasClosing) { sheetP = 0; sheetPV = 0; }
-          var keepGeom = sameSource && sheetGeom && (wasClosing || springOn);
           var src = null, srcR = 28;
-          if (srcCover && srcVisible) {
+          var hasSrc = !!(srcCover && srcVisible);
+          if (hasSrc) {
             src = { left: srcRect.left, top: srcRect.top,
                     width: srcRect.width, height: srcRect.height };
             srcR = flipRadius(srcCover, srcRect);
           } else {
-            /* No card to grow from: rise from below the fold,
-               cover riding inside the slab. */
-            var w0 = Math.min(620, window.innerWidth);
-            src = { left: (window.innerWidth - w0) / 2 + 24,
-                    top: window.innerHeight - 24,
-                    width: w0 - 48, height: 120 };
+            /* No card to fly from: panel rises, cover riding
+               inside it (no flyer). */
+            src = { left: 0, top: window.innerHeight, width: 10, height: 10 };
           }
           var oldP = sheetP;
-          sheetGeom = measureSheetGeom(src, srcR, destCover);
-          if (keepGeom) {
-            /* Same card, mid-flight: the source rect is the
-               card's true rect; pose continuity comes from
-               sheetP/sheetPV carrying over untouched. */
-          } else if (coverNow && oldP > 0.001 && oldP < 0.98) {
+          /* Re-measuring even for the same card mid-flight
+             rebinds the flyer to the fresh in-sheet cover;
+             pose continuity comes from sheetP/sheetPV
+             carrying over untouched. */
+          sheetGeom = measureSheetGeom(src, srcR, destCover,
+            hasSrc ? undefined : false);
+          if (!sameSource && coverNow && oldP > 0.001 && oldP < 0.98) {
             retargetSheetSrc({ left: coverNow.left, top: coverNow.top,
                                width: coverNow.width, height: coverNow.height });
           }
@@ -11377,8 +11396,7 @@
          cancels the close and continues from the live pose. */
       var drag = null;
       function dragTravel() {
-        var h = sheetGeom ? sheetGeom.rest.height : window.innerHeight * 0.8;
-        return Math.max(260, h * 0.8);
+        return sheetGeom ? sheetGeom.travel : window.innerHeight * 0.62;
       }
       $("#sheet-grab").addEventListener("pointerdown", function (e) {
         if (!sheetIsOpen() || drag || reducedMotion) return;
@@ -11394,6 +11412,35 @@
         rafId = null;
         setOverlayFlight(true);
         sheet.classList.add("moving");
+        sheet.style.overflow = "hidden";
+        /* Dragging from rest: the flyer was retired at landing,
+           so set it up again from the cover's current (possibly
+           scrolled) slot and the card's true rect. Catching the
+           sheet mid-flight already has a live flyer. */
+        if (!flyerRect()) {
+          var dc = $(".sheet-cover", sheetBody);
+          var sc = flipState && flipState.srcCover;
+          var sr = sc && document.contains(sc)
+            ? measureSrcRect(sc, true) : null;
+          var sv = sr && sr.width >= 8 && sr.bottom > 0 &&
+            sr.top < window.innerHeight && sc.offsetParent !== null;
+          if (sc && sv) {
+            sheetGeom = measureSheetGeom(
+              { left: sr.left, top: sr.top, width: sr.width, height: sr.height },
+              flipRadius(sc, sr), dc);
+          } else if (dc) {
+            var nowR = dc.getBoundingClientRect();
+            sheetGeom = measureSheetGeom(
+              { left: nowR.left, top: nowR.top + 90,
+                width: nowR.width, height: nowR.height },
+              flipRadius(dc, nowR), dc);
+            sheetGeom.fade = true;
+          }
+          if (sc && sc.id === "mp-art" &&
+              typeof mpSpinAngle === "function" && sheetGeom) {
+            sheetGeom.spin = mpSpinAngle(390);
+          }
+        }
         scrim.style.willChange = "opacity";
         var now = performance.now();
         drag = { id: e.pointerId, startY: e.clientY, baseP: sheetP,
