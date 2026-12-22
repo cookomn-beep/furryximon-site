@@ -19061,12 +19061,22 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
 #xm-xmas .toast{color:#0d2749;background:#eaf4ff;font-weight:600;
   box-shadow:0 14px 34px rgba(2,10,24,.45)}
 
-/* detail sheet in site tokens */
-#xm-xmas .sheet-back{background:rgba(2,8,19,.62)}
-#xm-xmas .sheet{border-radius:var(--r-xl) var(--r-xl) 0 0;background:#102c50;
+/* detail sheet in site tokens. The main site's own .sheet is a
+   fixed bottom sheet parked offscreen (translateY(105%) +
+   visibility:hidden until .open); this sheet shares the class
+   name, so it must explicitly un-park itself or tapping an
+   ornament only darkens the backdrop with nothing on it.
+   It sits inside .sheet-back (z 95, above the tree overlay's
+   90) as a plain in-flow card above that backdrop. */
+#xm-xmas .sheet-back{background:rgba(2,8,19,.62);z-index:95}
+#xm-xmas .sheet{position:relative;left:auto;right:auto;bottom:auto;
+  z-index:1;margin:0;max-width:none;visibility:visible;opacity:1;
+  transform:none;border-radius:var(--r-xl) var(--r-xl) 0 0;background:#102c50;
   border:1px solid var(--xm-line);border-bottom:0;
   box-shadow:0 -16px 54px rgba(2,10,24,.5)}
-#xm-xmas .sheet .grab{background:rgba(207,234,255,.35)}
+#xm-xmas .sheet .grab{position:static;min-height:0;display:block;
+  cursor:default;touch-action:auto;box-shadow:none;
+  background:rgba(207,234,255,.35)}
 #xm-xmas .sheet-orn{border:1px dashed rgba(168,208,248,.35);
   background:radial-gradient(closest-side,rgba(159,208,245,.16),rgba(127,178,217,.06) 64%,transparent 78%)}
 #xm-xmas .sheet-orn svg{filter:none}
@@ -19633,8 +19643,14 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     [50,19],[37,31],[63,31],[29,45],[50,43],[71,45],[22,61],[41,59],[60,59],[79,61],
     [33,75],[53,73],[70,75],[20,71],[81,71]
   ];
-  function shapeName(id){ return SHAPES.filter(function(s){return s.id===id;})[0].name; }
-  function colorName(id){ return COLORS.filter(function(c){return c.id===id;})[0].name; }
+  function shapeName(id){
+    var s = SHAPES.filter(function(x){return x.id===id;})[0];
+    return s ? s.name : "挂饰";
+  }
+  function colorName(id){
+    var c = COLORS.filter(function(x){return x.id===id;})[0];
+    return c ? c.name : "";
+  }
 
   /* ---------- formal logic ----------
      Reveal at Christmas Eve Dec 24 20:00 (Asia/Shanghai = 12:00 UTC):
@@ -20357,10 +20373,11 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     state.currentOrn = o;
     $("sheet-orn").innerHTML = shapeSVG(o.shape, o.color);
     var canSee = state.revealed && o.visibility === "public";
+    var kind = colorName(o.color) + shapeName(o.shape);
     $("sheet-title").textContent = canSee
-      ? (o.name + " 的" + shapeName(o.shape))
-      : ("一件" + shapeName(o.shape) + "挂饰");
-    var badges = "";
+      ? (o.name + " 的" + kind)
+      : ("一件" + kind + "挂饰");
+    var badges = '<span class="badge">' + kind + '</span>';
     badges += o.visibility === "private"
       ? '<span class="badge red">私密 · 只有玄暝能看</span>'
       : '<span class="badge gold">公开 · 揭晓后所有人可看</span>';
@@ -20374,9 +20391,10 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     var body = $("sheet-body");
     if (!state.revealed){
       body.innerHTML = '<div class="sealed-box">' + sealHTML() + '<b>内容封存中</b><br/>'
+        + "这件" + kind + "挂饰已经挂好啦，留言和图片先封存着。<br/>"
         + (o.visibility === "private"
-            ? "这是一件私密挂饰。平安夜揭晓后，也只有玄暝能打开它。"
-            : "平安夜揭晓后，所有人都能打开它看留言和图片。")
+            ? "平安夜 12 月 24 日 20:00 揭晓后，也只有玄暝能打开它。"
+            : "平安夜 12 月 24 日 20:00 揭晓后，所有人都能打开它看留言和图片。")
         + '</div>';
     } else if (!canSee){
       body.innerHTML = '<div class="sealed-box">' + sealHTML() + '<b>私密挂饰</b><br/>'
