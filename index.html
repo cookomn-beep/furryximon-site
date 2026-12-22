@@ -10783,9 +10783,37 @@
          back, which on a tall 7:10 book cover read as the
          cover suddenly stretching on landing. Reversal keeps
          position and velocity; only the constants change. */
+      /* 2026-12-22 recording check: even that spring spent
+         most of its travel in the first ~150ms (open p 0.55
+         at 100ms, close p 0.33), so on the phone the cover
+         read as already-big / already-shrunk and the text
+         arrived after it — a jump, not a flight. Softened
+         again (open omega ~11, zeta ~0.93, settle ~550ms;
+         close omega ~13, critically damped, settle
+         ~450ms) so the cover visibly travels the whole
+         way and the staggered text rides inside the same
+         flight instead of trailing it. */
+      /* 2026-12-22, owner: that softened flight is too slow
+         — at ~550/450ms every intermediate frame is on
+         screen long enough to inspect (text timing, the
+         landing handoff, residual ghosting all read), and
+         the simulated landing tail was really ~590/620ms.
+         Sped back up past the pre-softening spring, but
+         keeping its shape: open omega ~17.9, zeta ~0.94
+         (k 320, c 33.5, lands ~384ms, p 0.57 at 100ms —
+         travel still spread, first frame p 0.04, no
+         blast); close omega ~26.1, zeta ~1.03 critically
+         damped, no undershoot (k 680, c 53.5, lands
+         ~333ms). Open/close asymmetry kept. Everything
+         else in renderSheet — panel fade, tab bar, layer
+         stagger, chrome, scrim — is a pure function of p,
+         so text and curtain timings scale down with the
+         spring proportionally and stay in sync; the
+         gallery viewer and doc reader were retimed to the
+         same ~380/~330ms landing in the same pass. */
       function setSpring(target) {
-        if (target === 1) { sheetK = 300; sheetC = 33.3; }
-        else { sheetK = 520; sheetC = 46.5; }
+        if (target === 1) { sheetK = 320; sheetC = 33.5; }
+        else { sheetK = 680; sheetC = 53.5; }
       }
       setSpring(1);
       function flipRadius(el, rect) {
@@ -10849,6 +10877,8 @@
         if (!g) {
           sheet.style.transform = "translateY(105%)";
           scrim.style.opacity = "0";
+          if (typeof tabbarEl !== "undefined" && tabbarEl) tabbarEl.style.opacity = "";
+          if (typeof topnavEl !== "undefined" && topnavEl) topnavEl.style.opacity = "";
           return;
         }
         var p = sheetP, pc = sClamp01(p);
@@ -10860,13 +10890,45 @@
            settles, same spring. */
         var dy = (1 - p) * g.travel;
         sheet.style.transform = "translate3d(0," + dy.toFixed(2) + "px,0)";
-        if (g.fade) {
-          var so = Math.round(sClamp01(p / 0.45) * 100) / 100;
-          if (so !== g.lastSheetO) {
-            g.lastSheetO = so;
-            sheet.style.opacity = String(so);
-            if (flyEl) flyEl.style.opacity = String(so);
+        /* Panel material fades with the same progress
+           (2026-12-22): the panel only travels part of its
+           height, so at p=0 it still covered the bottom
+           third of the wall and the tab bar, and the
+           teardown frame popped both back in; opening, the
+           slab likewise appeared over the lower wall in one
+           frame. Fading the panel in across p 0.06..0.56
+           (and out on the way back) makes the first and
+           last flight frames identical to the plain wall —
+           only the flying cover differs — so landing and
+           take-off have no visible seam. The cover itself
+           stays opaque except in sink-and-fade mode, where
+           it has no card to land on. */
+        var panelO = Math.round(
+          sSmoother(sClamp01((p - 0.06) / 0.5)) * 100) / 100;
+        if (panelO !== g.lastSheetO) {
+          g.lastSheetO = panelO;
+          sheet.style.opacity = String(panelO);
+        }
+        if (g.fade && flyEl) {
+          var flyO = Math.round(sClamp01(p / 0.45) * 100) / 100;
+          if (flyO !== g.lastFlyO) {
+            g.lastFlyO = flyO;
+            flyEl.style.opacity = String(flyO);
           }
+        }
+        /* Tab bar / top nav ride the same progress: out as
+           the panel rises over them, back in across the
+           second half of the close, so the bar is already
+           fully present on the landing frame instead of
+           popping in when the sheet hides. Opacity only —
+           the bar's shape, glass and drag are untouched,
+           and the scrim above it blocks taps meanwhile. */
+        var barO = Math.round(
+          (1 - sSmoother(sClamp01((p - 0.08) / 0.42))) * 100) / 100;
+        if (barO !== g.lastBarO) {
+          g.lastBarO = barO;
+          if (typeof tabbarEl !== "undefined" && tabbarEl) tabbarEl.style.opacity = String(barO);
+          if (typeof topnavEl !== "undefined" && topnavEl) topnavEl.style.opacity = String(barO);
         }
         if (flyEl && flyEl.style.display !== "none" && g.cover) {
           var c = g.cover;
@@ -10928,8 +10990,8 @@
           var o, rise;
           if (i >= 12) { o = 1; rise = 0; }
           else {
-            var a = 0.30 + i * 0.018;
-            var span = 0.62 - i * 0.018;
+            var a = 0.22 + i * 0.02;
+            var span = 0.58 - i * 0.02;
             o = Math.round(sSmoother(sClamp01((p - a) / span)) * 50) / 50;
             rise = o >= 1 ? 0 : Math.round(10 * (1 - o) * 2) / 2;
           }
@@ -10960,12 +11022,15 @@
             sheetCloseEl.style.pointerEvents = cpe;
           }
         }
-        /* Scrim rides the panel rise and lifts early on close
-           (transparent by p 0.08), so the landing happens over
-           the real, full-brightness wall and wall text never
-           brightens in a step. Pure function of p. */
+        /* Scrim rides the panel rise and lifts early on
+           close — fully transparent once the close is 55%
+           through (p 0.45), so the cover lands over the
+           real, full-brightness wall and wall text never
+           brightens in a late step; opening, the wall stays
+           bright while the cover takes off and only dims as
+           the panel settles. Pure function of p. */
         var scrimO = Math.round(
-          0.68 * sSmoother(sClamp01((p - 0.08) / 0.72)) * 100) / 100;
+          0.68 * sSmoother(sClamp01((p - 0.45) / 0.47)) * 100) / 100;
         if (scrimO !== g.lastScrimO) {
           g.lastScrimO = scrimO;
           scrim.style.opacity = String(scrimO);
@@ -10975,7 +11040,7 @@
            bottom bar sits under the rising panel for most of
            the flight; the resting frosted material (owner's
            keep) is untouched. */
-        var glassOff = pc > 0.55;
+        var glassOff = pc > 0.72;
         if (glassOff !== g.lastGlassOff) {
           g.lastGlassOff = glassOff;
           document.documentElement.classList.toggle(
@@ -11029,6 +11094,8 @@
         releaseSrc(flipState);
         flipState = null;
         sheetGeom = null;
+        if (typeof tabbarEl !== "undefined" && tabbarEl) tabbarEl.style.opacity = "";
+        if (typeof topnavEl !== "undefined" && topnavEl) topnavEl.style.opacity = "";
         renderSheet();
         syncScrollLock();
         /* If a page switch happened while the sheet was
@@ -11237,7 +11304,16 @@
           /* Panel rise distance: enough that the panel is a
              bottom sheet arriving under the flying cover, and
              the grab drag maps 1:1 onto it (dragTravel). */
-          travel: Math.max(240, Math.min(r.height, window.innerHeight) * 0.62),
+          /* Shorter rise (2026-12-22): at 62% of the sheet
+             height the panel content sat far below the
+             flying cover mid-flight (cover arrived, text
+             still rising from under the fold) and the slab
+             covered the tab bar until teardown. ~42% capped
+             keeps cover and text in one composition, and the
+             panel fade above covers the rest. Drag maps 1:1
+             onto this travel, so a dismiss drag is ~70px to
+             the close threshold instead of ~115px. */
+          travel: Math.max(200, Math.min(320, r.height * 0.42)),
           spin: null, fade: false, flyImg: null
         };
         if (fly === false) clearFlyer(); else setupFlyer(g);
@@ -12582,6 +12658,20 @@
           if (!lbImg.classList.contains("is-transparent")) {
             lbImg.style.borderRadius = sLerp(14, 22, pc).toFixed(2) + "px";
           }
+          /* The thumbnail is a cover-crop of the artwork, so
+             the uniform-scale flight overflows its frame at
+             p=0; swapping straight to the clipped thumbnail
+             popped the overflow away. Crossfade the last
+             stretch instead: the thumbnail reappears under
+             the artwork as it arrives (and is already there
+             at take-off), the flying copy fades to nothing
+             exactly on the slot, and the teardown frame
+             changes nothing. */
+          if (viewThumb && lbImg.complete && lbImg.naturalWidth > 0) {
+            if (p < 0.22) viewThumb.classList.remove("flip-hidden");
+            lbImg.style.opacity =
+              String(Math.round(sClamp01(p / 0.22) * 100) / 100);
+          }
         } else if (g) {
           lbImg.style.opacity = String(pc);
           lbImg.style.transform = "translate(" + ((g.zx || 0) * p).toFixed(2) +
@@ -12645,7 +12735,8 @@
       function finishLb() {
         lbSpringOn = false;
         lbP = lbTarget; lbPV = 0;
-        if (lbTarget === 1) { renderLb(); lbRestPose(); }
+        renderLb(); /* exact endpoint pose before any swap */
+        if (lbTarget === 1) lbRestPose();
         else lbClosedPose();
       }
       function stepLb(t) {
@@ -12659,7 +12750,16 @@
           lbPV += acc * h;
           lbP += lbPV * h;
         }
-        if (Math.abs(lbP - lbTarget) < 0.0012 && Math.abs(lbPV) < 0.015) {
+        /* Landing threshold matches the sheet's (2026-12-22):
+           the old 0.0012/0.015 chased an invisible creep
+           tail for ~150ms after the artwork had visually
+           arrived; 0.004 of the flight is sub-pixel on the
+           thumbnail slot and finishLb paints the exact
+           endpoint. A closing fling crossing p 0 IS landing,
+           same as the sheet — never undershoot and spring
+           back past the thumbnail. */
+        if ((lbTarget === 0 && lbP <= 0) ||
+            (Math.abs(lbP - lbTarget) < 0.004 && Math.abs(lbPV) < 0.06)) {
           lbRaf = null;
           finishLb();
           return;
@@ -12669,12 +12769,24 @@
       }
       function lbSpringTo(target) {
         lbTarget = target;
-        var damping = target === 1 ? 0.88 : 0.92;
-        var response = target === 1 ? 0.5 : 0.42;
+        /* Softened 2026-12-22 with the sheet spring: the
+           old response spent the flight in ~200ms and read
+           as a direct zoom instead of the artwork travelling
+           out of its thumbnail. Then sped up the same day
+           with the sheet (owner: too slow, the long flight
+           exposes every intermediate frame): open response
+           0.38 / damping 0.9 lands ~379ms; close response
+           0.25 at damping 1.0 — critically damped, no
+           undershoot past the thumbnail (was 0.95) — lands
+           ~329ms. Backdrop, chrome and the thumbnail
+           crossfade are pure functions of lbP, so they
+           retime with the spring. */
+        var damping = target === 1 ? 0.9 : 1.0;
+        var response = target === 1 ? 0.38 : 0.25;
         var w = (2 * Math.PI) / response;
         lbK = w * w; lbC = 2 * damping * w;
         if (reducedMotion) { finishLb(); return; }
-        armWillChange(lbImg, "transform", 900);
+        armWillChange(lbImg, "transform", 560);
         if (!lbSpringOn) {
           lbSpringOn = true;
           lbLastT = performance.now();
@@ -12822,7 +12934,11 @@
         renderLb();
         lbSpringTo(0);
       }
-      $("#lb-close").addEventListener("click", closeViewer);
+      /* Wrapped: passing closeViewer bare handed it the
+         click event as `force`, so the close button skipped
+         the FLIP spring and cut straight back to the grid
+         (2026-12-22 recording). */
+      $("#lb-close").addEventListener("click", function () { closeViewer(); });
       $("#lb-prev").addEventListener("click", function () { stepView(-1); });
       $("#lb-next").addEventListener("click", function () { stepView(1); });
       var lbSuppressClickUntil = 0;
@@ -13938,12 +14054,19 @@
       /* Sample the spring (damping ratio + response, Apple's
          parameterisation) into WAAPI keyframes for every
          element on one clock. Opening: damping 0.84, response
-         0.55 — a whisper of overshoot as the page lands.
-         Closing: damping 1.02 / response 0.46 (~16% faster,
-         critically damped, NO undershoot — 2026-12-19: the
-         old 0.82 close dipped ~1% past the shelf slot and
+         0.32 — a whisper of overshoot as the page lands
+         (~374ms; was 0.55 until 2026-12-22, when the owner
+         called the album/book/gallery flights too slow and
+         all three were retimed to land ~380ms open /
+         ~330ms close — the long flight left every
+         intermediate frame readable). Closing: damping
+         1.02 / response 0.24 (critically damped, NO
+         undershoot, lands ~339ms — 2026-12-19: the old
+         0.82 close dipped ~1% past the shelf slot and
          sprang back, and on the tall 7:10 cover that read
          as the cover suddenly stretching on landing).
+         Layer stagger and mask are pure functions of x in
+         docPose, so they retime with the spring.
          Starting from (x0, v0) is what makes reversal
          seamless: the new flight inherits the exact
          on-screen velocity. */
@@ -13970,7 +14093,7 @@
           return;
         }
         var zeta = target ? 0.84 : 1.02;
-        var response = target ? 0.55 : 0.46;
+        var response = target ? 0.32 : 0.24;
         var w = (2 * Math.PI) / response, K = w * w, C = 2 * zeta * w;
         var samples = [{ t: 0, x: x0, v: v0 }];
         var x = x0, v = v0, t = 0, dt = 1 / 240, step = 0;
@@ -13981,7 +14104,7 @@
              keyframes at the display's own rate, so denser
              sampling only doubles keyframe processing. */
           if (step % 4 === 0) samples.push({ t: t, x: x, v: v });
-          if (t > 0.3 && Math.abs(x - target) < 0.0035 &&
+          if (t > 0.15 && Math.abs(x - target) < 0.0035 &&
               Math.abs(v) < 0.05) break;
         }
         samples.push({ t: t + 1 / 120, x: target, v: 0 });
@@ -14002,7 +14125,7 @@
           if (gen === docReaderGen && docSpring) {
             document.documentElement.classList.add("overlay-glass-off");
           }
-        }, 110);
+        }, 75);
         armWillChange(docPage, "transform", dur + 160);
         armWillChange(docFace, "transform, opacity", dur + 160);
         armWillChange(docShadow, "opacity", dur + 160);
@@ -17902,7 +18025,7 @@
           }
         });
       }
-      $("#admin-close").addEventListener("click", closeAdmin);
+      $("#admin-close").addEventListener("click", function () { closeAdmin(); });
       adminOverlayEl.addEventListener("click", function (e) {
         if (e.target === adminOverlayEl) closeAdmin();
       });
@@ -20290,13 +20413,15 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
   $("in-file").addEventListener("change", function(){
     var f = this.files && this.files[0];
     if (!f) return;
-    if (state.imageURL) URL.revokeObjectURL(state.imageURL);
+    /* Validate before touching the previous pick, so a
+       rejected file leaves the old preview/file intact. */
     if (["image/jpeg","image/png","image/webp","image/gif"].indexOf(f.type) < 0){
       toast("这张图格式不支持，换 JPG/PNG/WebP/GIF 试试"); this.value = ""; return;
     }
     if (f.size > 8 * 1024 * 1024){
       toast("图片太大了（超过 8MB），换一张小一点的"); this.value = ""; return;
     }
+    if (state.imageURL) URL.revokeObjectURL(state.imageURL);
     state.imageFile=f; state.imageURL = URL.createObjectURL(f);
     $("img-preview-el").src = state.imageURL;
     $("img-preview").classList.add("show");
