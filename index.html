@@ -1159,6 +1159,17 @@
          a screen) plus every card held large textures resident
          through the scroll that triggered them. */
       html.js .rv.rv-done { transition: none; }
+      /* Done means landed, guaranteed: once JS marks a block
+         done (after the longest child tail), its staggered
+         children rest at final state with no entrance
+         transition left — a transition interrupted mid-scroll
+         (fast-fling snap, tile eviction, page switch) can
+         never strand a title character or slot invisible. */
+      html.js .rv.rv-done .tg-w,
+      html.js .b-sec.rv.rv-done .slot {
+        opacity: 1 !important; transform: none !important;
+        transition: none !important;
+      }
       /* Fast-fling landing (JS revealInstant): entrance transitions
          on the block and its staggered children are suppressed for
          the landing frame only, then JS drops the class — final
@@ -6023,15 +6034,35 @@
           transition: color 360ms ease, border-color 360ms ease;
         }
         /* 7 入场只动 transform/opacity：逐字/页头的 blur 入场手机去掉
-           filter（桌面保留）。 */
+           filter（桌面保留）。逐字只剩一层动画：章节头 h2 本身不再
+           叠一层 opacity/位移（旧版 section 淡入 + h2 上升 + 每字
+           上升三层嵌套，滚动中逐字重绘读作一顿一顿），字距收紧到
+           45ms、时长 320ms，尾巴短、落位快。 */
+        html.js #page-home .b-sec.rv .b-sec-head h2 {
+          opacity: 1; transform: none;
+        }
+        html.js #page-home .b-sec.rv.in .b-sec-head h2 {
+          transition: color 360ms ease;
+        }
         html.js .b-sec.rv:not(.in) .tg-w,
-        html.js .page-head.rv:not(.in) .tg-w { filter: none; }
+        html.js .page-head.rv:not(.in) .tg-w {
+          filter: none; transform: translateY(6px);
+        }
         html.js .b-sec.rv.in .tg-w,
         html.js .page-head.rv.in .tg-w {
           filter: none;
-          transition: opacity 420ms var(--ease-enter) calc(var(--d, 0ms) + var(--i, 0) * 70ms),
-            transform 420ms var(--ease-enter) calc(var(--d, 0ms) + var(--i, 0) * 70ms);
+          transition: opacity 320ms var(--ease-enter) calc(var(--d, 0ms) + var(--i, 0) * 45ms),
+            transform 320ms var(--ease-enter) calc(var(--d, 0ms) + var(--i, 0) * 45ms);
         }
+        /* 8 斜切滑块滚动期临时提升：scrub 进行中（JS 加 .diag-live）
+           斜切四件套各占一层，transform 只走合成器，不再逐帧往
+           滚动层重绘 clip 多边形+渐变；停稳/到端点 JS 立刻撤掉，
+           不常驻占纹理（常驻提升曾致 tile 驱逐闪没，见斜切系统
+           注释——这里只活在一次手势内）。 */
+        .n-stage.diag-live .n-rake-wrap,
+        .n-stage.diag-live .n-wedge-cut,
+        .n-stage.diag-live .n-wedge-move,
+        .n-stage.diag-live .n-wedge-shadow { will-change: transform; }
         html.js .page-head.rv { filter: none; }
         html.js .page-head.rv.in {
           filter: none;
@@ -7145,7 +7176,8 @@
         var sc0 = (id === "home" && coverH > 0 && !reducedMotion)
           ? easeScroll(clamp01(restoreY / (coverH * 0.85))) : 0;
         scrollLogical = sc0;
-        writeDiagonal(sc0);
+        lastStageSc = sc0;
+        writeDiagonal(sc0, true);
         setGroundDeep(id === "home" && coverH > 0 && restoreY > coverH * 0.55, true);
         if (typeof syncGroundLayer === "function") syncGroundLayer(restoreY);
         notesOff = id === "home" && coverH > 0 && restoreY > coverH * 0.18;
@@ -8056,13 +8088,22 @@
         var doneCls = el.classList.contains("stg") ? "stg-done" : "rv-done";
         if (reducedMotion) { el.classList.add(doneCls); return; }
         clearTimeout(el._rvTimer);
-        /* The directory section's cards stagger 120ms behind the
-           section itself; rv-done (which retires their entrance
-           transition) must land after the last card, not cut it. */
+        /* rv-done retires (and now guarantees) every child
+           entrance, so it must land after the longest child
+           tail, not cut it: directory cards stagger 120ms
+           behind the section, and the per-character title
+           tail runs 320ms + 45ms/char on phones (420 + 70 on
+           desktop). The old timer fired ~400ms in, before the
+           last characters landed. */
         var childStagger = el.querySelector && el.querySelector(".b-row") ? 60 : 0;
+        var tgCount = el.querySelectorAll ? el.querySelectorAll(".tg-w").length : 0;
+        var tgTail = tgCount
+          ? (window.innerWidth < 900 ? 320 + 45 * (tgCount - 1)
+                                     : 420 + 70 * (tgCount - 1))
+          : 0;
         el._rvTimer = setTimeout(function () {
           el.classList.add(doneCls);
-        }, dur + (delay || 0) + 80 + childStagger);
+        }, Math.max(dur + childStagger, tgTail) + (delay || 0) + 70);
       }
       function revealParams(el) {
         /* One 40ms stagger step everywhere (picked set). */
@@ -8301,6 +8342,7 @@
       var wedgeFillEl = stageEl ? $(".n-wedge-fill", stageEl) : null;
       var stageW = 0;
       var scrollLogical = 0, progressDirty = true, forceScrollWrite = false;
+      var diagLiveOn = false;
       var viewH = window.innerHeight;
       var lastStageSc = -1;
       var groundDeep = false, notesOff = false;
@@ -8446,12 +8488,19 @@
       /* Rest geometry depends only on stage width + breakpoint,
          so it is solved once per size instead of every frame. */
       var diag0Cache = null, diag0Key = "";
-      function writeDiagonal(sc) {
+      var diagStrCache = {}, lastFillSc = -1;
+      function setDiagT(key, el, val) {
+        if (!el || diagStrCache[key] === val) return;
+        diagStrCache[key] = val;
+        el.style.transform = val;
+      }
+      function writeDiagonal(sc, force) {
         if (!stageEl || !stageW) return;
         if (sc === 0) {
-          rakeWraps.forEach(function (el) { el.style.transform = ""; });
+          rakeWraps.forEach(function (el, i) { setDiagT("rake" + i, el, ""); });
           [wedgeCutEl, wedgeMoveEl, wedgeShadowEl, wedgeFillEl]
-            .forEach(function (el) { if (el) el.style.transform = ""; });
+            .forEach(function (el, i) { setDiagT("w" + i, el, ""); });
+          lastFillSc = -1;
           return;
         }
         var cqw = stageW / 100;
@@ -8488,12 +8537,18 @@
         var oX = -6 * cqw; /* shadow element inset */
         shadow = mMul(mTrans(-oX, -oY), mMul(shadow, mTrans(oX, oY)));
         var rot = "rotate(" + (theta * 180 / Math.PI).toFixed(4) + "deg)";
-        rakeWraps.forEach(function (el) { el.style.transform = rot; });
-        if (wedgeCutEl) wedgeCutEl.style.transform =
-          "translateX(" + cutX.toFixed(2) + "px)";
-        if (wedgeMoveEl) wedgeMoveEl.style.transform = mCss(move);
-        if (wedgeShadowEl) wedgeShadowEl.style.transform = mCss(shadow);
-        if (wedgeFillEl) wedgeFillEl.style.transform = mCss(fill);
+        rakeWraps.forEach(function (el, i) { setDiagT("rake" + i, el, rot); });
+        setDiagT("w0", wedgeCutEl, "translateX(" + cutX.toFixed(2) + "px)");
+        setDiagT("w1", wedgeMoveEl, mCss(move));
+        setDiagT("w2", wedgeShadowEl, mCss(shadow));
+        /* The fill only counter-transforms a stage-fixed
+           gradient: sub-0.008 progress steps move it well
+           under a pixel, so it repaints at coarse steps (and
+           exactly on settle/endpoints) instead of every frame. */
+        if (force || sc >= 1 || Math.abs(sc - lastFillSc) > 0.008) {
+          lastFillSc = sc;
+          setDiagT("w3", wedgeFillEl, mCss(fill));
+        }
       }
       /* Threshold states with hysteresis, evaluated on the
          scroll rAF but written only when a state actually
@@ -8585,12 +8640,26 @@
         var sc = (currentPage === "home" && coverH > 0)
           ? easeScroll(clamp01(y / (coverH * 0.85))) : 0;
         scrollLogical = sc;
-        /* Quantised transform writes: a step under ~0.25px of
-           diagonal travel is invisible; settle forces exact. */
+        /* Write on any real movement: the old 0.0025 quantum
+           held the diagonal still through slow scrolls then
+           jumped it ~0.3px — the visible 一顿一顿. Identical
+           matrix strings are cached out in writeDiagonal, so
+           per-frame writes that change nothing cost nothing;
+           settle/endpoints force exact. */
         if (forceScrollWrite || sc === 0 || sc === 1 ||
-            Math.abs(sc - lastStageSc) > 0.0025) {
+            Math.abs(sc - lastStageSc) > 0.0002) {
           lastStageSc = sc;
-          writeDiagonal(sc);
+          writeDiagonal(sc, forceScrollWrite || settle);
+        }
+        /* Scrub-only layer promotion (phones): live while the
+           diagonal is mid-sweep under a moving finger, dropped
+           the moment scrolling settles or an endpoint lands. */
+        var diagLive = window.innerWidth < 900 && !settle &&
+          performance.now() - lastScrollAt < 220 &&
+          currentPage === "home" && sc > 0.001 && sc < 0.999;
+        if (diagLive !== diagLiveOn && stageEl) {
+          diagLiveOn = diagLive;
+          stageEl.classList.toggle("diag-live", diagLive);
         }
         forceScrollWrite = false;
       }
@@ -8647,6 +8716,21 @@
              the top), which is the whole point of scrubbing. */
         }, 160);
       }, { passive: true });
+      /* Reveal watchdog (防丢失兜底): entrances fire once and
+         never replay, but if an observer callback is ever
+         dropped (fast down-up fling, skipped rendering), a
+         block resting in view must not stay invisible. While
+         home is active and the finger is off, re-check any
+         unrevealed block every 900ms; revealCheck lands
+         in-view blocks instantly and leaves below-fold
+         entrances armed. Idle cost is one query. */
+      setInterval(function () {
+        if (document.hidden || currentPage !== "home") return;
+        if (performance.now() - lastScrollAt < 300) return;
+        if ($(".page.active .rv:not(.in), .page.active .stg:not(.in)")) {
+          revealCheck(true);
+        }
+      }, 900);
       /* One merged, rAF-throttled resize handler. Android fires
          resize when the URL bar shows/hides mid-scroll, so a
          height-only change must not read layout: it only adjusts
@@ -9659,7 +9743,7 @@
              exactly, so rest state matches position. */
           if (tc === titleLetterT[i]) continue;
           if (!force && tc > 0 && tc < 1 &&
-              Math.abs(tc - titleLetterT[i]) < 0.0015) continue;
+              Math.abs(tc - titleLetterT[i]) < 0.0006) continue;
           titleLetterT[i] = tc;
           if (tc >= 1) {
             /* Complete: clear inline entirely, plain text. */
@@ -18035,24 +18119,49 @@
         if (!body) return;
         if (!armScrollFill.list) armScrollFill.list = [];
         if (armScrollFill.list.indexOf(body) < 0) armScrollFill.list.push(body);
-        requestAnimationFrame(updateScrollFill);
+        /* Cache the character spans once: the scroll frame
+           used to querySelectorAll every body every frame,
+           even with the slots screens below the fold. */
+        body._sfSpans = Array.prototype.slice.call(
+          body.querySelectorAll(".sf-w"));
+        body._sfTop = null;
+        requestAnimationFrame(function () { updateScrollFill(true); });
       }
-      function updateScrollFill() {
+      function updateScrollFill(refresh) {
         if (!armScrollFill.list) return;
         armScrollFill.list = armScrollFill.list.filter(function (b) {
           return document.contains(b);
         });
-        var vh = window.innerHeight;
+        var vh = window.innerHeight, y = window.scrollY;
         armScrollFill.list.forEach(function (body) {
-          var spans = body.querySelectorAll(".sf-w");
-          if (!spans.length) return;
+          var spans = body._sfSpans;
+          if (!spans || !spans.length) return;
           if (reducedMotion || currentPage !== "home") {
+            if (body._sfFull) return;
+            body._sfFull = true;
             spans.forEach(function (sp) { sp.style.opacity = "1"; });
             return;
           }
+          body._sfFull = false;
+          /* Cheap gate on the cached document offset: far from
+             the viewport, no rect read and no span loop at all.
+             The offset refreshes on resize/re-arm, and the
+             rect read below keeps the near-field exact. */
+          if (refresh || body._sfTop == null || !body._sfH) {
+            var r0 = body.getBoundingClientRect();
+            /* Armed while home was hidden: rect is 0, keep the
+               offset uncached until it can really measure. */
+            body._sfTop = r0.height ? r0.top + y : null;
+            body._sfH = r0.height;
+            if (body._sfTop == null) return;
+          }
+          if (body._sfTop + body._sfH < y - vh * 0.2 ||
+              body._sfTop > y + vh * 1.2) return;
           var r = body.getBoundingClientRect();
           if (r.bottom < 0 || r.top > vh) return;
           var prog = clamp01((vh * 0.88 - r.top) / (vh * 0.52));
+          if (Math.abs((body._sfProg == null ? -1 : body._sfProg) - prog) < 0.004) return;
+          body._sfProg = prog;
           var n = spans.length;
           spans.forEach(function (sp, i) {
             var t = clamp01(prog * n - i);
@@ -18066,7 +18175,9 @@
       }
       /* 滚动驱动已并入主单 RAF（updateScrollLinkage），这里只留
          resize 补刷，不再单独监听 scroll。 */
-      window.addEventListener("resize", updateScrollFill, { passive: true });
+      window.addEventListener("resize", function () {
+        updateScrollFill(true);
+      }, { passive: true });
 
       /* 93 视差三层: background layers lag the scroll most,
          the figure (both copies, in register) least; the wedge
@@ -18099,14 +18210,14 @@
            三层系数原样。key 带断点，跨断点必重写清场。 */
         var mobile = window.innerWidth < 900;
         var figPx = mobile ? Math.min(6, base * 0.015) : 0;
-        var key = mobile ? "m" + Math.round(figPx * 2)
+        var key = mobile ? "m" + Math.round(figPx * 10)
                          : "d" + Math.round(base / 2);
         if (key === syncHeroParallax.key) return;
         syncHeroParallax.key = key;
         syncHeroParallax.layers.forEach(function (l) {
           if (mobile) {
             l.el.style.transform = (l.f === 0.015 && figPx > 0)
-              ? "translate3d(0," + figPx.toFixed(1) + "px,0)" : "";
+              ? "translate3d(0," + figPx.toFixed(2) + "px,0)" : "";
           } else {
             l.el.style.transform = base
               ? "translate3d(0," + (base * l.f).toFixed(1) + "px,0)" : "";
