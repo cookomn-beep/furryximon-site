@@ -6090,8 +6090,8 @@
         .book-grid.fx-focusing .book:not(.fx-focused) { filter: none; }
       }
       /* ================= 手机端优化批（2026-12-23，Gemini 清单） =================
-         只动手机端与海报字色：底栏形态、毛玻璃参数、四卡同尺寸、
-         详情开380/关330、XIMON 大小位置全部不动。桌面除 I 字色外原样。 */
+         只动手机端：底栏形态、毛玻璃参数、四卡同尺寸、
+         详情开380/关330、XIMON 大小位置全部不动。桌面原样。 */
       /* 1 触控热区 44×44：视觉不变，透明扩区。bgm 键 28px 盘
          原扩区只有 34px 宽，现四边各扩 8px 补满 44×44（左扩盖住
          不可点的封面盘、右扩探出胶囊 3px，都是透明区）；
@@ -6105,51 +6105,11 @@
       @media (max-width: 899px) {
         .chapter-rail { display: none !important; }
       }
-      /* 4 XIMON 的 I：原纯白压在奶油斜带上近乎隐形。加深为
-         X 天蓝与 MON 深蓝之间的中蓝，斜带/冰场上都读得出，
-         大小位置不变（逐字拆分/合并共用同一 class）。 */
-      .n-t-in .c-white { color: #3f74a8; }
-      /* 5 深色模式海报暗色底板（手机）：海报底板三色整体压暗
-         成灰蓝，暗光下不再是一块高亮白板与近黑外层割裂；
-         角色与深蓝斜切不动，X/I/MON 与小字随底板同步加深保对比。 */
-      @media (max-width: 899px) and (prefers-color-scheme: dark) {
-        :root:not([data-theme="light"]) .n-cover {
-          --warm: #c9d1df; --cream: #bcc6d8; --ice: #5b93c2;
-          --sky-txt: #3d8ac4;
-        }
-        :root:not([data-theme="light"]) .n-ice { background: #5b93c2; }
-        :root:not([data-theme="light"]) .n-ghost { color: rgba(205, 230, 248, 0.55); }
-        :root:not([data-theme="light"]) .n-sub {
-          color: #1f3257;
-          text-shadow: 0 1px 0 rgba(188, 198, 216, 0.9),
-            0 -1px 0 rgba(188, 198, 216, 0.9),
-            1px 0 0 rgba(188, 198, 216, 0.9),
-            -1px 0 0 rgba(188, 198, 216, 0.9),
-            0 0 7px rgba(188, 198, 216, 0.9);
-        }
-      }
-      @media (max-width: 899px) {
-        :root[data-theme="dark"] .n-cover {
-          --warm: #c9d1df; --cream: #bcc6d8; --ice: #5b93c2;
-          --sky-txt: #3d8ac4;
-        }
-        :root[data-theme="dark"] .n-ice { background: #5b93c2; }
-        :root[data-theme="dark"] .n-ghost { color: rgba(205, 230, 248, 0.55); }
-        :root[data-theme="dark"] .n-sub {
-          color: #1f3257;
-          text-shadow: 0 1px 0 rgba(188, 198, 216, 0.9),
-            0 -1px 0 rgba(188, 198, 216, 0.9),
-            1px 0 0 rgba(188, 198, 216, 0.9),
-            -1px 0 0 rgba(188, 198, 216, 0.9),
-            0 0 7px rgba(188, 198, 216, 0.9);
-        }
-      }
-      /* 3+8 深蓝章节顶部玻璃 + 主题过渡统一 230ms：滚进深蓝
-         章节（html.ground-deep）时，浅色模式的音乐胶囊与右上
-         两键从透白玻璃切深色玻璃态（底色不透明度 .47→.74、
-         字色转浅），不再透底发白。只改 background-color 一层，
-         斜射高光渐变与 blur(8px) 毛玻璃原样；进出深蓝与主题
-         切换共用同一条 230ms 过渡，图标转动同步（JS 240ms）。 */
+      /* 4 XIMON 的 I 保持原纯白（2026-12-23 站主否决加深版，
+         恢复 v159 样子，不要再改色）。 */
+      /* 5 深色模式海报底板保持原亮度（2026-12-23 站主否决压暗版）。 */
+      /* 8 主题过渡统一 230ms（深蓝章节顶部玻璃保持原浅色玻璃态，
+         2026-12-23 站主否决深色玻璃版，不要再改色）。 */
       .bgm-capsule {
         transition: background-color 230ms ease, border-color 230ms ease,
           color 230ms ease;
@@ -6173,34 +6133,8 @@
           opacity 200ms ease, scale 300ms var(--ease-enter),
           translate 300ms var(--ease-enter), visibility 0s 300ms;
       }
-      @media (max-width: 899px) {
-        html.ground-deep .bgm-capsule,
-        html.ground-deep .theme-fab {
-          background-color: rgba(15, 21, 38, 0.74);
-          border-color: rgba(255, 255, 255, 0.3);
-          color: #eef3fa;
-          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
-            inset 1px 0 0 rgba(255, 255, 255, 0.1),
-            inset -1px 0 0 rgba(255, 255, 255, 0.1),
-            inset 0 -1px 0 rgba(255, 255, 255, 0.12),
-            0 2px 6px rgba(0, 0, 0, 0.25), 0 14px 32px rgba(0, 0, 0, 0.35);
-        }
-        html.ground-deep .bgm-btn {
-          color: #e8eff8;
-          background: rgba(255, 255, 255, 0.16);
-          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3),
-            0 1px 3px rgba(0, 0, 0, 0.3);
-        }
-        html.ground-deep .bgm-btn[aria-pressed="true"] {
-          color: #bcd9f5;
-          background: rgba(127, 178, 217, 0.3);
-          box-shadow: inset 0 0 0 1.5px rgba(159, 208, 245, 0.8),
-            0 1px 3px rgba(0, 0, 0, 0.3);
-        }
-      }
       /* 主题切换回退路径（无 View Transition 时）：顶部玻璃与
-         底栏的色过渡从 300/350ms 收齐到 230ms，与深蓝玻璃态
-         同一节拍；卡片等内容面保留原 300/350 分层。 */
+         底栏的色过渡从 300/350ms 收齐到 230ms，同一节拍；卡片等内容面保留原 300/350 分层。 */
       html.theme-anim .bgm-capsule, html.theme-anim .theme-fab,
       html.theme-anim .tabbar {
         transition: background-color 230ms ease, color 230ms ease,
@@ -6213,7 +6147,7 @@
       }
       /* 9 减动效补齐：粒子/辉光/光球 JS 与 CSS 早已停，这里把
          标题极光、边框光束、渐变边、音乐落点一并关停，
-         深蓝玻璃与主题色过渡也不再动画。 */
+         主题色过渡也不再动画。 */
       @media (prefers-reduced-motion: reduce) {
         .n-t-in::after { display: none; }
         .today-card::before, .b-card-profile::after { animation: none; }
