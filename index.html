@@ -133,14 +133,15 @@
     <meta name="twitter:image" content="https://furryximon.cv/assets/og-share.png" />
     <meta name="twitter:image:alt" content="XIMON 分享卡：蓝白龙狼立于冰蓝斜切的深蓝底上，下方写着 furryximon.cv" />
     <link rel="icon" type="image/webp" href="assets/favicon.webp" />
-    <link rel="apple-touch-icon" href="assets/favicon.webp" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon.png" />
     <title>FurryXimon 个人网站</title>
     <!-- Libre Bodoni + Public Sans are self-hosted under
          assets/fonts/ (latin + latin-ext subsets, OFL) so the
          page makes no third-party font request and renders the
-         same offline / behind a blocked Google Fonts. -->
-    <link rel="preload" as="font" type="font/woff2" href="assets/fonts/publicsans-400-latin.woff2" crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href="assets/fonts/librebodoni-600-latin.woff2" crossorigin />
+         same offline / behind a blocked Google Fonts. Only the
+         hero image and the Anton title face preload at high
+         priority; the text faces load on font-display: swap so
+         they never compete with the poster on a weak network. -->
     <link rel="preload" as="image" href="assets/ref-cloak-transparent-800.webp" imagesrcset="assets/ref-cloak-transparent-800.webp 800w, assets/ref-cloak-transparent-1200.webp 1200w, assets/ref-cloak-transparent.webp 1505w" imagesizes="(max-width: 699px) 95vw, (max-width: 899px) 82vw, (max-width: 1120px) 57vw, 647px" fetchpriority="high" />
     <link rel="preload" as="font" type="font/woff2" href="assets/anton-latin.woff2" crossorigin fetchpriority="high" />
     <style>
@@ -805,6 +806,7 @@
       .tabbar.scrubbing .tab, .topnav.scrubbing .navlink { transition: none; }
       .tabbar.scrubbing .tab:active, .topnav.scrubbing .navlink:active { transform: none; }
       .tabbar.scrubbing .tab {
+        color: var(--ink-2);
         color: color-mix(in srgb, var(--ice-ink) calc(var(--k, 0) * 100%), var(--ink-2));
       }
       .tabbar.scrubbing .tab svg {
@@ -817,6 +819,7 @@
         opacity: calc(var(--k, 0) * 0.9);
       }
       .topnav.scrubbing .navlink {
+        color: var(--ink-2);
         color: color-mix(in srgb, var(--ink) calc(var(--k, 0) * 100%), var(--ink-2));
       }
       .topnav.scrubbing .navlink::after {
@@ -1292,14 +1295,25 @@
         --h-cta-bg: #f1efe8; --h-cta-fg: #101114;
       }
       :root[data-theme="light"] #page-home .b-sec {
+        /* Static values first: engines without color-mix keep
+           the resting ink instead of an invalid custom prop. */
+        --h-ink: #141518;
         --h-ink: color-mix(in srgb, #141518, #f4f1ea calc(var(--st, 0) * 100%));
+        --h-ink-2: rgba(20, 21, 24, 0.72);
         --h-ink-2: color-mix(in srgb, rgba(20, 21, 24, 0.72), rgba(240, 241, 234, 0.74) calc(var(--st, 0) * 100%));
+        --h-ink-3: rgba(20, 21, 24, 0.68);
         --h-ink-3: color-mix(in srgb, rgba(20, 21, 24, 0.68), rgba(240, 241, 234, 0.70) calc(var(--st, 0) * 100%));
+        --h-hair: rgba(20, 21, 24, 0.18);
         --h-hair: color-mix(in srgb, rgba(20, 21, 24, 0.18), rgba(241, 239, 232, 0.24) calc(var(--st, 0) * 100%));
+        --h-ice: #1c6fb8;
         --h-ice: color-mix(in srgb, #1c6fb8, #8fc1e9 calc(var(--st, 0) * 100%));
+        --h-deep: #1c6fb8;
         --h-deep: color-mix(in srgb, #1c6fb8, #8fc1e9 calc(var(--st, 0) * 100%));
+        --h-fill: rgba(20, 21, 24, 0.07);
         --h-fill: color-mix(in srgb, rgba(20, 21, 24, 0.07), rgba(241, 239, 232, 0.12) calc(var(--st, 0) * 100%));
+        --h-cta-bg: #141518;
         --h-cta-bg: color-mix(in srgb, #141518, #f1efe8 calc(var(--st, 0) * 100%));
+        --h-cta-fg: #faf8f3;
         --h-cta-fg: color-mix(in srgb, #faf8f3, #141a33 calc(var(--st, 0) * 100%));
       }
       /* Deep state: pale ink in one switch, colours crossfading
@@ -2115,8 +2129,8 @@
       }
       /* Profile account links: quiet underline, 44px touch target
          via negative margins so the row height stays put. */
-      .b-li a.lnk {
-        display: inline-flex; align-items: center;
+      .b-li a.lnk, .b-li button.lnk {
+        display: inline-flex; align-items: center; padding: 0;
         min-height: 44px; margin-top: -10px; margin-bottom: -10px;
         color: inherit;
         text-decoration: underline; text-decoration-thickness: 1px;
@@ -2124,8 +2138,8 @@
         transition: text-decoration-color var(--dur-fast) ease, transform var(--dur-touch) var(--ease-standard);
         -webkit-tap-highlight-color: transparent;
       }
-      .b-li a.lnk:hover { text-decoration-color: currentColor; }
-      .b-li a.lnk:active { transform: scale(var(--press-s)); }
+      .b-li a.lnk:hover, .b-li button.lnk:hover { text-decoration-color: currentColor; }
+      .b-li a.lnk:active, .b-li button.lnk:active { transform: scale(var(--press-s)); }
       .b-end { height: 84px; }
       @media (min-width: 900px) { .b-end { height: 40px; } }
 
@@ -2179,6 +2193,7 @@
       /* Already stomped today: the paw rests pressed-in, ice
          wash behind it; tapping again only explains itself. */
       .b-stomp.stomped {
+        background: var(--accent-soft);
         background: color-mix(in srgb, var(--h-ice) 16%, transparent);
         box-shadow: inset 0 0 0 1px var(--h-ice);
         color: var(--h-ink-2);
@@ -2345,6 +2360,8 @@
         width: 28px; height: 28px; border-radius: 50%;
         display: grid; place-items: center; color: var(--ink-2);
         background: var(--fill-2);
+        box-shadow: inset 0 0 0 1px var(--hairline),
+          0 1px 3px rgba(23, 34, 52, 0.18);
         box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-2) 22%, transparent),
           0 1px 3px rgba(23, 34, 52, 0.18);
         transition: transform var(--dur-touch) var(--ease-standard),
@@ -2701,7 +2718,7 @@
       }
       .qr-card {
         position: relative; width: min(364px, 100%);
-        max-height: calc(100dvh - 40px); overflow-y: auto;
+        max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto;
         overscroll-behavior: contain; scrollbar-width: none;
         background: var(--surface); border-radius: var(--r-xl);
         box-shadow: var(--shadow-sheet);
@@ -2776,7 +2793,7 @@
          stay native here (the JS guard skips it too). */
       .qr-code {
         display: block; margin: 0 auto;
-        width: min(272px, 100%, 42dvh); aspect-ratio: 1 / 1; height: auto;
+        width: min(272px, 100%, 42vh); width: min(272px, 100%, 42dvh); aspect-ratio: 1 / 1; height: auto;
         -webkit-user-drag: auto; user-select: auto; -webkit-user-select: auto;
         -webkit-touch-callout: default;
       }
@@ -2850,7 +2867,7 @@
         display: inline-block; width: 0.62em; height: 1em;
         overflow: hidden; text-align: center; line-height: 1;
       }
-      .odo-strip { display: flex; flex-direction: column; will-change: transform; }
+      .odo-strip { display: flex; flex-direction: column; }
       .odo-strip i { display: block; height: 1em; line-height: 1; font-style: normal; }
       .odo.rolled .odo-strip { transition: transform 950ms cubic-bezier(0.16, 1, 0.3, 1); }
       @media (prefers-reduced-motion: reduce) {
@@ -3380,6 +3397,7 @@
       .doc-page {
         position: absolute; top: 0; bottom: 0; left: 0; right: 0;
         margin-inline: auto; width: 100%; max-width: 780px;
+        background: var(--surface);
         background: linear-gradient(100deg,
           color-mix(in srgb, var(--surface) 88%, var(--accent-soft)),
           var(--surface) 64px);
@@ -3399,6 +3417,7 @@
         .doc-page { top: 26px; bottom: 26px; width: calc(100vw - 56px); border-radius: 8px 18px 18px 8px; }
       }
       .doc-progress { position: absolute; top: 0; left: 0; right: 0; height: 2.5px; z-index: 5; opacity: 0.85;
+        background: var(--accent-soft);
         background: color-mix(in srgb, var(--accent) 18%, transparent); }
       .doc-progress i { display: block; height: 100%; width: 0; background: var(--accent); }
       .doc-reader-close {
@@ -3586,13 +3605,6 @@
       }
 
       /* ================= Guestbook ================= */
-      .board-note { box-shadow: inset 0 0 0 1px var(--hairline);
-        padding: 16px 20px; margin-bottom: 16px;
-        border-radius: var(--r-l); background: var(--accent-soft);
-        color: var(--ink); font-size: var(--fs-l); line-height: 1.65;
-      }
-      .board-note b { color: var(--accent-ink); }
-      .board-note a { color: var(--accent-ink); font-weight: 700; }
       .msg-state { padding: 22px 20px; color: var(--ink-2); line-height: 1.65; }
       .msg-state p { margin: 0; }
       .msg-retry { margin-top: 12px; min-height: 44px; padding: 0 18px; border-radius: 999px;
@@ -3712,8 +3724,8 @@
       body.mini-on .toast { bottom: calc(max(10px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)) + 184px); }
       @media (min-width: 900px) { body.mini-on .toast { bottom: 118px; } }
       html.ground-deep footer.site { --st: 1; }
-      footer.site { color: color-mix(in srgb, var(--ink-3), rgba(226, 232, 245, 0.68) calc(var(--st, 0) * 100%)); transition: color 360ms ease; }
-      footer.site .fname { font-family: var(--serif); font-weight: 700; letter-spacing: 0.06em; color: color-mix(in srgb, var(--ink-2), rgba(240, 243, 250, 0.88) calc(var(--st, 0) * 100%)); }
+      footer.site { color: var(--ink-3); color: color-mix(in srgb, var(--ink-3), rgba(226, 232, 245, 0.68) calc(var(--st, 0) * 100%)); transition: color 360ms ease; }
+      footer.site .fname { font-family: var(--serif); font-weight: 700; letter-spacing: 0.06em; color: var(--ink-2); color: color-mix(in srgb, var(--ink-2), rgba(240, 243, 250, 0.88) calc(var(--st, 0) * 100%)); }
 
       /* ================= Toast ================= */
       .toast {
@@ -3947,7 +3959,7 @@
          full-document style recalc in the click frame, before
          the snapshot capture even started. */
       html.vt-theme :is(.tab, .navlink, .theme-btn, .btn, .fchip,
-        .b-row, .b-row .t, .b-row .arr, .b-li .icon-btn, .b-li a.lnk,
+        .b-row, .b-row .t, .b-row .arr, .b-li .icon-btn, .b-li .lnk,
         button.row, a.row, .field, .album .cover, .book .cover,
         .photo, .ref-card, .cms-photo, .mp-next, .mp-close,
         .sheet .close-x, .lb-close, .lb-nav, .trk-play, .admin-del) {
@@ -3980,7 +3992,7 @@
          .msg) repainted large areas for no colour change. */
       html.theme-anim .card, html.theme-anim .grouped,
       html.theme-anim .glass, html.theme-anim .glass-clear, html.theme-anim .sheet,
-      html.theme-anim .field, html.theme-anim .board-note, html.theme-anim .chip,
+      html.theme-anim .field, html.theme-anim .chip,
       html.theme-anim .doc-page, html.theme-anim .qr-card,
       html.theme-anim .badge, html.theme-anim .tabbar, html.theme-anim .topnav {
         transition: background-color 350ms var(--ease-enter), color 300ms var(--ease-enter),
@@ -4097,7 +4109,7 @@
       @media (min-width: 760px) {
         .admin-overlay { place-items: center; padding: 28px; }
         .admin-panel {
-          width: min(640px, 100%); max-height: min(88dvh, 920px);
+          width: min(640px, 100%); max-height: min(88vh, 920px); max-height: min(88dvh, 920px);
           border-radius: var(--r-xl); box-shadow: var(--shadow-sheet);
           overflow: hidden;
         }
@@ -4413,7 +4425,7 @@
       /* Guestbook on wide screens: a reading-width column
          aligned with the page head instead of full-bleed rows. */
       @media (min-width: 900px) {
-        .board-note, .composer, #msg-list { max-width: 840px; }
+        .composer, #msg-list { max-width: 840px; }
       }
       .field-count { transition: color var(--dur-fast) ease; }
       .field-count.near { color: var(--accent-ink); font-weight: 600; }
@@ -4486,9 +4498,9 @@
       @media (max-height: 520px) {
         .branch { padding-top: 18px; }
         .page-head { margin-bottom: 18px; }
-        .sheet-cover { max-width: min(340px, 52dvh); }
+        .sheet-cover { max-width: min(340px, 52vh); max-width: min(340px, 52dvh); }
         .lightbox { padding-top: 12px; }
-        .lightbox img { max-height: calc(100dvh - 118px); }
+        .lightbox img { max-height: calc(100vh - 118px); max-height: calc(100dvh - 118px); }
         .lightbox figcaption { font-size: var(--fs-m); }
       }
       @media (max-height: 520px) and (min-width: 900px) {
@@ -4531,7 +4543,7 @@
         html.js .album .cover img, html.js .book .cover img,
         html.js .sheet-cover img, html.js .mp-art img { transition: opacity var(--dur-fade) ease; }
         .pressable:active, .tab:active, .navlink:active, .btn:active, .photo:active, .ref-card:active,
-        .fchip:active, .theme-btn:active, .bgm-btn:active, .mp-play:active, .trk-play:active, .lb-close:active, .b-li .icon-btn:active, .b-li a.lnk:active,
+        .fchip:active, .theme-btn:active, .bgm-btn:active, .mp-play:active, .trk-play:active, .lb-close:active, .b-li .icon-btn:active, .b-li .lnk:active,
         .album:active .cover, .book:active .cover, .book:hover .cover,
         .b-row:active .arr,
         .b-row:active, .mp-main:active .mp-art { transform: none; }
@@ -4654,7 +4666,7 @@
          also answers focus as one surface (soft accent ring on
          the card) on top of the field's own ring, and a freshly
          posted message scrolls clear of the tab bar / capsule. */
-      .board-note, .grouped { border-radius: var(--r-xl); }
+      .grouped { border-radius: var(--r-xl); }
       .composer { transition: box-shadow var(--dur-std) ease; }
       .composer:focus-within {
         box-shadow: var(--shadow-card), inset 0 0 0 1.5px var(--accent-soft);
@@ -4706,7 +4718,7 @@
       .lightbox.gesturing img { will-change: transform; }
       /* A long caption scrolls inside its own cap instead of
          squeezing the artwork off the top of the frame. */
-      .lightbox figcaption { max-height: 22dvh; overflow-y: auto; overscroll-behavior: contain; }
+      .lightbox figcaption { max-height: 22vh; max-height: 22dvh; overflow-y: auto; overscroll-behavior: contain; }
       /* While zoomed the artwork owns the frame; the caption
          returns when the scale rests back at 1. */
       .lightbox.zoomed figcaption { opacity: 0; pointer-events: none; }
@@ -4844,7 +4856,7 @@
         }
         h2, h3, .b-sec-head, .page-head { break-after: avoid; }
         a { color: inherit; text-decoration: none; }
-        .b-li a.lnk { text-decoration: none; }
+        .b-li .lnk { text-decoration: none; }
         /* Footer ink also morphs pale with scroll; pin it. */
         footer.site { color: var(--ink-3); padding-bottom: 24px; }
         /* Contact values are the point of the profile list on
@@ -5787,7 +5799,7 @@
       @media (max-width: 899px) {
         .qr-modal { place-items: end center; padding: 0; }
         .qr-card {
-          width: 100%; max-height: calc(100dvh - 28px);
+          width: 100%; max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px);
           border-radius: var(--r-xl) var(--r-xl) 0 0;
           padding: 26px 22px calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
           transform: translateY(105%);
@@ -6077,6 +6089,138 @@
         .album-grid.fx-focusing .album:not(.fx-focused),
         .book-grid.fx-focusing .book:not(.fx-focused) { filter: none; }
       }
+      /* ================= 手机端优化批（2026-12-23，Gemini 清单） =================
+         只动手机端与海报字色：底栏形态、毛玻璃参数、四卡同尺寸、
+         详情开380/关330、XIMON 大小位置全部不动。桌面除 I 字色外原样。 */
+      /* 1 触控热区 44×44：视觉不变，透明扩区。bgm 键 28px 盘
+         原扩区只有 34px 宽，现四边各扩 8px 补满 44×44（左扩盖住
+         不可点的封面盘、右扩探出胶囊 3px，都是透明区）；
+         光效/主题键 38px 盘四边各扩 3px 正好 44×44，两键间
+         原 8px 间隙扩后剩 2px，不互相抢点。 */
+      .bgm-btn::before { inset: -8px; }
+      #fx-btn-fab::before, #theme-btn-fab::before,
+      #fx-btn-top::before, #theme-btn-top::before { inset: -3px; }
+      /* 1b 手机隐藏右侧章节圆点：22px 宽的点列贴边易误触、
+         也挡卡片右缘；桌面保留。 */
+      @media (max-width: 899px) {
+        .chapter-rail { display: none !important; }
+      }
+      /* 4 XIMON 的 I：原纯白压在奶油斜带上近乎隐形。加深为
+         X 天蓝与 MON 深蓝之间的中蓝，斜带/冰场上都读得出，
+         大小位置不变（逐字拆分/合并共用同一 class）。 */
+      .n-t-in .c-white { color: #3f74a8; }
+      /* 5 深色模式海报暗色底板（手机）：海报底板三色整体压暗
+         成灰蓝，暗光下不再是一块高亮白板与近黑外层割裂；
+         角色与深蓝斜切不动，X/I/MON 与小字随底板同步加深保对比。 */
+      @media (max-width: 899px) and (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) .n-cover {
+          --warm: #c9d1df; --cream: #bcc6d8; --ice: #5b93c2;
+          --sky-txt: #3d8ac4;
+        }
+        :root:not([data-theme="light"]) .n-ice { background: #5b93c2; }
+        :root:not([data-theme="light"]) .n-ghost { color: rgba(205, 230, 248, 0.55); }
+        :root:not([data-theme="light"]) .n-sub {
+          color: #1f3257;
+          text-shadow: 0 1px 0 rgba(188, 198, 216, 0.9),
+            0 -1px 0 rgba(188, 198, 216, 0.9),
+            1px 0 0 rgba(188, 198, 216, 0.9),
+            -1px 0 0 rgba(188, 198, 216, 0.9),
+            0 0 7px rgba(188, 198, 216, 0.9);
+        }
+      }
+      @media (max-width: 899px) {
+        :root[data-theme="dark"] .n-cover {
+          --warm: #c9d1df; --cream: #bcc6d8; --ice: #5b93c2;
+          --sky-txt: #3d8ac4;
+        }
+        :root[data-theme="dark"] .n-ice { background: #5b93c2; }
+        :root[data-theme="dark"] .n-ghost { color: rgba(205, 230, 248, 0.55); }
+        :root[data-theme="dark"] .n-sub {
+          color: #1f3257;
+          text-shadow: 0 1px 0 rgba(188, 198, 216, 0.9),
+            0 -1px 0 rgba(188, 198, 216, 0.9),
+            1px 0 0 rgba(188, 198, 216, 0.9),
+            -1px 0 0 rgba(188, 198, 216, 0.9),
+            0 0 7px rgba(188, 198, 216, 0.9);
+        }
+      }
+      /* 3+8 深蓝章节顶部玻璃 + 主题过渡统一 230ms：滚进深蓝
+         章节（html.ground-deep）时，浅色模式的音乐胶囊与右上
+         两键从透白玻璃切深色玻璃态（底色不透明度 .47→.74、
+         字色转浅），不再透底发白。只改 background-color 一层，
+         斜射高光渐变与 blur(8px) 毛玻璃原样；进出深蓝与主题
+         切换共用同一条 230ms 过渡，图标转动同步（JS 240ms）。 */
+      .bgm-capsule {
+        transition: background-color 230ms ease, border-color 230ms ease,
+          color 230ms ease;
+      }
+      .theme-fab {
+        transition: transform var(--dur-touch) var(--ease-standard),
+          background-color 230ms ease, border-color 230ms ease,
+          color 230ms ease;
+      }
+      .fx-fab {
+        transition: transform var(--dur-touch) var(--ease-standard),
+          background-color 230ms ease, border-color 230ms ease,
+          color 230ms ease,
+          opacity 300ms ease, scale 400ms var(--ease-enter),
+          translate 400ms var(--ease-enter), visibility 0s;
+      }
+      html:not(.home-top) .fx-fab {
+        transition: transform var(--dur-touch) var(--ease-standard),
+          background-color 230ms ease, border-color 230ms ease,
+          color 230ms ease,
+          opacity 200ms ease, scale 300ms var(--ease-enter),
+          translate 300ms var(--ease-enter), visibility 0s 300ms;
+      }
+      @media (max-width: 899px) {
+        html.ground-deep .bgm-capsule,
+        html.ground-deep .theme-fab {
+          background-color: rgba(15, 21, 38, 0.74);
+          border-color: rgba(255, 255, 255, 0.3);
+          color: #eef3fa;
+          box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
+            inset 1px 0 0 rgba(255, 255, 255, 0.1),
+            inset -1px 0 0 rgba(255, 255, 255, 0.1),
+            inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+            0 2px 6px rgba(0, 0, 0, 0.25), 0 14px 32px rgba(0, 0, 0, 0.35);
+        }
+        html.ground-deep .bgm-btn {
+          color: #e8eff8;
+          background: rgba(255, 255, 255, 0.16);
+          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+            0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+        html.ground-deep .bgm-btn[aria-pressed="true"] {
+          color: #bcd9f5;
+          background: rgba(127, 178, 217, 0.3);
+          box-shadow: inset 0 0 0 1.5px rgba(159, 208, 245, 0.8),
+            0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+      }
+      /* 主题切换回退路径（无 View Transition 时）：顶部玻璃与
+         底栏的色过渡从 300/350ms 收齐到 230ms，与深蓝玻璃态
+         同一节拍；卡片等内容面保留原 300/350 分层。 */
+      html.theme-anim .bgm-capsule, html.theme-anim .theme-fab,
+      html.theme-anim .tabbar {
+        transition: background-color 230ms ease, color 230ms ease,
+          border-color 230ms ease;
+      }
+      html.theme-anim .theme-btn {
+        transition: transform var(--dur-touch) var(--ease-standard),
+          background-color 230ms ease, color 230ms ease,
+          border-color 230ms ease;
+      }
+      /* 9 减动效补齐：粒子/辉光/光球 JS 与 CSS 早已停，这里把
+         标题极光、边框光束、渐变边、音乐落点一并关停，
+         深蓝玻璃与主题色过渡也不再动画。 */
+      @media (prefers-reduced-motion: reduce) {
+        .n-t-in::after { display: none; }
+        .today-card::before, .b-card-profile::after { animation: none; }
+        .bgm-drops { display: none; }
+        .bgm-capsule, .theme-fab, .fx-fab,
+        html:not(.home-top) .fx-fab { transition: none; }
+      }
       @media print {
         .ground-base, .ground-deep-layer, .n-patch-deep { display: none !important; }
       }
@@ -6227,7 +6371,7 @@
         <section class="b-sec rv profile-entry-sec" aria-label="个人档案入口">
           <button class="b-contact-entry" type="button" id="contact-entry"
                   aria-label="个人档案与联系方式，跳到档案区">
-            <img src="assets/preview/avatar.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
+            <img src="assets/preview/avatar.webp" alt="" width="192" height="192" loading="lazy" decoding="async" fetchpriority="low" />
             <span class="b-ce-main">
               <span class="b-ce-title">玄暝 · 个人档案</span>
               <span class="b-ce-sub">QQ / X / 邮箱 / B站 / 抖音 / 网易云</span>
@@ -6250,10 +6394,10 @@
               <span class="arr" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4.5 12h13.5M12.75 5.25 19.5 12l-6.75 6.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
               <span class="t">音乐收藏</span>
               <span class="b-prev" data-preview="music" aria-hidden="true">
-                <img src="assets/preview/brat.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
-                <img src="assets/preview/nfr.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
-                <img src="assets/preview/dsotm.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
-                <img src="assets/preview/lux.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
+                <img src="assets/preview/brat.webp" alt="" width="320" height="320" loading="lazy" decoding="async" fetchpriority="low" />
+                <img src="assets/preview/nfr.webp" alt="" width="320" height="320" loading="lazy" decoding="async" fetchpriority="low" />
+                <img src="assets/preview/dsotm.webp" alt="" width="320" height="320" loading="lazy" decoding="async" fetchpriority="low" />
+                <img src="assets/preview/lux.webp" alt="" width="320" height="320" loading="lazy" decoding="async" fetchpriority="low" />
               </span>
             </a>
             <a class="b-row" href="#/gallery" data-ghost="02">
@@ -6261,10 +6405,10 @@
               <span class="arr" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4.5 12h13.5M12.75 5.25 19.5 12l-6.75 6.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
               <span class="t">图集</span>
               <span class="b-prev" data-preview="gallery" aria-hidden="true">
-                <img src="assets/preview/ref-chibi.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
-                <img src="assets/preview/ref-liquid.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
-                <img src="assets/preview/ref-cloak.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
-                <img src="assets/preview/ref-sheet.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
+                <img src="assets/preview/ref-chibi.webp" alt="" width="320" height="320" loading="lazy" decoding="async" fetchpriority="low" />
+                <img src="assets/preview/ref-liquid.webp" alt="" width="240" height="320" loading="lazy" decoding="async" fetchpriority="low" />
+                <img src="assets/preview/ref-cloak.webp" alt="" width="235" height="320" loading="lazy" decoding="async" fetchpriority="low" />
+                <img src="assets/preview/ref-sheet.webp" alt="" width="320" height="165" loading="lazy" decoding="async" fetchpriority="low" />
               </span>
             </a>
             <a class="b-row" href="#/docs" data-ghost="03">
@@ -6272,10 +6416,10 @@
               <span class="arr" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4.5 12h13.5M12.75 5.25 19.5 12l-6.75 6.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
               <span class="t">文档</span>
               <span class="b-prev" data-preview="docs" aria-hidden="true">
-                <img src="assets/preview/book-xiari.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
-                <img src="assets/preview/book-nverhong.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
-                <img src="assets/preview/book-ditan.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
-                <img src="assets/preview/book-xueguo.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
+                <img src="assets/preview/book-xiari.webp" alt="" width="300" height="400" loading="lazy" decoding="async" fetchpriority="low" />
+                <img src="assets/preview/book-nverhong.webp" alt="" width="320" height="427" loading="lazy" decoding="async" fetchpriority="low" />
+                <img src="assets/preview/book-ditan.webp" alt="" width="246" height="357" loading="lazy" decoding="async" fetchpriority="low" />
+                <img src="assets/preview/book-xueguo.webp" alt="" width="320" height="483" loading="lazy" decoding="async" fetchpriority="low" />
               </span>
             </a>
             <a class="b-row" href="#/board" data-ghost="04">
@@ -6345,8 +6489,10 @@
           </div>
         </section>
 
-        <!-- 档案与联系：QQ / X / 邮箱 / BiliBili / 抖音 / 网易云。账号文字本身可点跳转，
+        <!-- 档案与联系：QQ / X / 邮箱 / BiliBili / 抖音 / 网易云。账号文字本身可点，
              行尾不加装饰箭头；邮箱与抖音另有复制图标，网易云另有二维码图标（点开二级菜单）。
+             QQ 例外：号码文字与复制图标都只复制不跳转——临时会话链接会落到
+             “无法发起临时会话”的报错页，复制后在 QQ 搜索添加才走得通。
              No .rv here: contact links must stay reachable/visible
              without waiting for the scroll-reveal to fire. -->
         <section class="b-sec" data-chapter="档案" id="profile-sec">
@@ -6357,12 +6503,12 @@
           </div>
           <div class="b-card-profile">
           <div class="b-nameplate" aria-hidden="true">
-            <img src="assets/preview/avatar.webp" alt="" loading="lazy" decoding="async" fetchpriority="low" />
+            <img src="assets/preview/avatar.webp" alt="" width="192" height="192" loading="lazy" decoding="async" fetchpriority="low" />
             <span class="b-np-name">FurryXimon</span>
             <span class="b-np-sub">玄暝 · Ximon</span>
           </div>
           <div class="b-info-list">
-            <div class="b-li"><span class="k">QQ</span><a class="v lnk" href="https://wpa.qq.com/msgrd?v=3&amp;uin=3281292856&amp;site=qq&amp;menu=yes" target="_blank" rel="noopener" aria-label="QQ 3281292856，点击打开 QQ 交谈">3281292856</a></div>
+            <div class="b-li"><span class="k">QQ</span><button type="button" class="v lnk" id="copy-qq-value" aria-label="QQ 3281292856，点击复制 QQ 号" title="复制 QQ 号">3281292856</button><button type="button" class="icon-btn" id="copy-qq" aria-label="复制 QQ 号 3281292856" title="复制 QQ 号"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5v-2a2.5 2.5 0 0 0-2.5-2.5H6.5A2.5 2.5 0 0 0 4 6.5v6.5A2.5 2.5 0 0 0 6.5 15.5h2"/></svg></button></div>
             <div class="b-li"><span class="k">X</span><a class="v lnk" href="https://x.com/XuanMing0117" target="_blank" rel="noopener" aria-label="X 账号 XuanMing0117，点击打开主页">XuanMing0117</a></div>
             <div class="b-li"><span class="k">邮箱</span><a class="v lnk" href="mailto:Ximon07@163.com" aria-label="邮箱 Ximon07@163.com，点击写邮件">Ximon07@163.com</a><button type="button" class="icon-btn" id="copy-email" aria-label="复制邮箱 Ximon07@163.com" title="复制邮箱"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5v-2a2.5 2.5 0 0 0-2.5-2.5H6.5A2.5 2.5 0 0 0 4 6.5v6.5A2.5 2.5 0 0 0 6.5 15.5h2"/></svg></button></div>
             <div class="b-li"><span class="k">BiliBili</span><a class="v lnk" href="https://bili2233.cn/Wm1ww5b" target="_blank" rel="noopener" aria-label="BiliBili 玄暝Ximon，点击打开个人空间">玄暝Ximon</a></div>
@@ -6465,10 +6611,6 @@
             <p class="lede">收文档、随笔和文章的地方，还是手账的样子：日期、标题、正文慢慢攒。下面还留了一面小书架，收我喜欢的书。</p>
           </div>
 
-          <div class="board-note rv" id="docs-note" role="note" hidden>
-            <b>文档要在正式站点查看：</b>这个预览里没法读取文档。打开 <a href="https://furryximon.cv/#/docs" target="_blank" rel="noopener">furryximon.cv 的文档页</a>，就能翻开已经收录的每一篇。
-          </div>
-
           <div class="filter-row rv" id="doc-filter" role="group" aria-label="按分类筛选文档" hidden>
             <button class="fchip pressable" type="button" data-doc-filter="全部" aria-pressed="true">全部</button>
             <button class="fchip pressable" type="button" data-doc-filter="文档" aria-pressed="false">文档</button>
@@ -6508,10 +6650,6 @@
             <p class="pno">留言板 · GUESTBOOK</p>
             <h2>路过留句话</h2>
             <p class="lede">逛到这里了，留一句话再走吧。</p>
-          </div>
-
-          <div class="board-note rv" id="board-note" role="note" hidden>
-            <b>留言要在正式站点使用：</b>这个预览里没法读取和保存留言。打开 <a href="https://furryximon.cv/#/board" target="_blank" rel="noopener">furryximon.cv 的留言板</a>，就能看到大家的留言并留下你的。
           </div>
 
           <div class="card composer rv">
@@ -6564,7 +6702,7 @@
          survives page switches. -->
     <div class="miniplayer glass-clear" id="miniplayer" role="region" aria-label="迷你播放器" hidden>
       <button class="mp-main" id="mp-main" type="button" aria-label="回到音乐页并展开专辑">
-        <span class="mp-art" id="mp-art" aria-hidden="true"><img id="mp-art-img" alt="" decoding="async" /></span>
+        <span class="mp-art" id="mp-art" aria-hidden="true"></span>
         <span class="mp-text"><span class="mp-title" id="mp-title">—</span><span class="mp-sub" id="mp-sub">—</span></span>
       </button>
       <span class="mp-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -6602,7 +6740,6 @@
       </button>
       <figure>
         <span class="lb-stage">
-          <img id="lb-img" alt="" decoding="async" />
           <span class="lb-fallback" id="lb-fallback">这张图片暂时加载失败<br />检查一下网络，稍后再试</span>
         </span>
         <figcaption id="lb-cap"></figcaption>
@@ -7980,7 +8117,7 @@
               [{ transform: "rotate(0deg) scale(1)" },
                { transform: "rotate(180deg) scale(0.9)", offset: 0.5 },
                { transform: "rotate(360deg) scale(1)" }],
-              { duration: 350, easing: EASE_SPIN });
+              { duration: 240, easing: EASE_SPIN });
           }
           clearTimeout(themeAnimTimer);
           themeAnimTimer = setTimeout(function () {
@@ -8811,6 +8948,11 @@
       function fxAllowed() {
         return fxOn && fxCtx && !reducedMotion && !document.hidden &&
           !overlayFlight &&
+          /* 圣诞树全屏弹窗打开时背景粒子停转（弹窗自带雪花
+             canvas，两套粒子不叠跑）；切后台由 document.hidden
+             同路暂停，关闭/回前台由下方 class 观察者与
+             visibilitychange 恢复。 */
+          !document.documentElement.classList.contains("overlay-open") &&
           currentPage === "home" && fxStageVisible &&
           /* Paused while scrolling (settle re-syncs): a
              full-cover canvas clear+redraw per frame is pure
@@ -8958,6 +9100,20 @@
         }, { rootMargin: "0px" }).observe(stageEl);
       }
       document.addEventListener("visibilitychange", fxSync);
+      /* 圣诞弹窗开关只改 html.overlay-open（圣诞模块独立
+         IIFE，不回调主站）：观察 class 变化，开关瞬间同步
+         暂停/恢复背景粒子与辉光。回调只比对布尔值，滚动期
+         ground-deep 等 class 变化不触发重同步。 */
+      if ("MutationObserver" in window) {
+        var fxOverlayOpen = document.documentElement.classList.contains("overlay-open");
+        new MutationObserver(function () {
+          var open = document.documentElement.classList.contains("overlay-open");
+          if (open === fxOverlayOpen) return;
+          fxOverlayOpen = open;
+          fxSync();
+          if (typeof bgmDropsSync === "function") bgmDropsSync();
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+      }
       /* Height-only resizes (URL bar) are ignored inside
          fxResize; a width change re-sizes once, in this handler,
          never per scroll frame. */
@@ -9322,6 +9478,7 @@
       function bgmDropsWanted() {
         return !!(bgmAudio && !bgmAudio.paused && !bgmAudio.ended &&
           fxOn && !reducedMotion && !document.hidden && !overlayFlight &&
+          !document.documentElement.classList.contains("overlay-open") &&
           bgmDropsEl);
       }
       function bgmSpawnDrop() {
@@ -10264,9 +10421,18 @@
         io.observe(stats);
       })();
 
-      /* ================= Copy profile values (email / Douyin) ================= */
+      /* ================= Copy profile values (QQ / email / Douyin) =================
+         Icon-only buttons, no text labels: clipboard API first,
+         textarea fallback for in-app browsers (QQ/微信内置等
+         clipboard 受限环境), toast + check-glyph feedback. */
       (function () {
         var targets = [
+          { id: "#copy-qq", value: "3281292856",
+            ok: "QQ 号已复制：3281292856，可在 QQ 搜索添加",
+            fail: "复制失败，请长按 QQ 号手动复制" },
+          { id: "#copy-qq-value", value: "3281292856", swap: false,
+            ok: "QQ 号已复制：3281292856，可在 QQ 搜索添加",
+            fail: "复制失败，请长按 QQ 号手动复制" },
           { id: "#copy-email", value: "Ximon07@163.com",
             ok: "邮箱已复制：Ximon07@163.com",
             fail: "复制失败，请长按邮箱手动复制" },
@@ -10281,6 +10447,7 @@
           function done(ok) {
             if (ok) {
               toast(t.ok);
+              if (t.swap === false) return; /* QQ number text: toast only */
               btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg>';
               btn.classList.remove("copied");
               void btn.offsetWidth; /* restart the pop on a rapid re-tap */
@@ -11922,7 +12089,7 @@
           el.innerHTML =
             '<span class="cf-art"><img src="' + a.c + '" alt="" width="600" height="600" loading="lazy" decoding="async" draggable="false" />' +
             '<span class="cf-shade"></span></span>' +
-            '<span class="cf-reflect" aria-hidden="true"><img src="' + a.c + '" alt="" loading="lazy" decoding="async" draggable="false" /></span>';
+            '<span class="cf-reflect" aria-hidden="true"><img src="' + a.c + '" alt="" width="600" height="600" loading="lazy" decoding="async" draggable="false" /></span>';
           stage.appendChild(el);
           items.push(el);
         });
@@ -12495,10 +12662,16 @@
         return { src: p.src, alt: "摄影栏目素材示意：" + p.title,
                  cap: "<b>" + esc(p.title) + "</b><br />图库素材示意，非本人拍摄" };
       });
-      var lightbox = $("#lightbox"), lbImg = $("#lb-img"), lbCap = $("#lb-cap"),
+      var lightbox = $("#lightbox"), lbCap = $("#lb-cap"),
           lbCount = $("#lb-count"), lbFallback = $("#lb-fallback"),
           lbStage = lightbox.querySelector(".lb-stage"),
           lbFigure = lightbox.querySelector("figure");
+      /* 大图 img 由 JS 创建挂载：初始 DOM 不留无 src 的空
+         img（弱网/无 JS 时不出现破图占位），有图打开时才有
+         这个元素，之后与旧版一样常驻复用、只换 src。 */
+      var lbImg = document.createElement("img");
+      lbImg.id = "lb-img"; lbImg.alt = ""; lbImg.decoding = "async";
+      lbStage.insertBefore(lbImg, lbFallback);
       /* Gesture hints: shown on open, gone after a few seconds
          (and while zoomed, via CSS) so the artwork rests clean. */
       var lbHints = $("#lb-hints"), lbHintsTimer = null;
@@ -13451,8 +13624,9 @@
         });
       }
       if (!GB_ON_DOMAIN) {
-        var boardNote = $("#board-note");
-        if (boardNote) boardNote.hidden = false;
+        /* 预览提示条已清理（2026-12-23）：正式站不需要；
+           离域时只保留功能守卫——输入禁用、按钮改文案，
+           不假装能留言。 */
         [msgName, msgText, msgSend].forEach(function (el) {
           if (el) el.disabled = true;
         });
@@ -13584,7 +13758,7 @@
       var docShownCount = 24; /* render cap, see guestbook note */
       var docGrid = $("#doc-grid"), docFilterEl = $("#doc-filter"),
           docCountEl = $("#doc-count"), docsEmptyEl = $("#docs-empty"),
-          docsStateEl = $("#docs-state"), docsNoteEl = $("#docs-note");
+          docsStateEl = $("#docs-state");
 
       function docNormalize(d) {
         d = d || {};
@@ -13633,13 +13807,11 @@
         var docMoreEl = $("#doc-more");
         if (docMoreEl) docMoreEl.hidden = true;
         if (docsState === "offdomain") {
-          if (docsNoteEl) docsNoteEl.hidden = false;
           docFilterEl.hidden = true; docCountEl.hidden = true;
           docGrid.hidden = true; docsEmptyEl.hidden = true;
           docStateHTML("<p>文档列表要在 furryximon.cv 上才能看到。</p>");
           return;
         }
-        if (docsNoteEl) docsNoteEl.hidden = true;
         if (docsState === "loading" && !docsList.length) {
           docFilterEl.hidden = true; docCountEl.hidden = true;
           docGrid.hidden = true; docsEmptyEl.hidden = true;
@@ -14442,7 +14614,13 @@
       var audio = $("#player");
       var miniEl = $("#miniplayer"), mpPlay = $("#mp-play"), mpProgFill = $("#mp-prog-fill");
       var mpNext = $("#mp-next"), mpProg = $("#mp-prog");
-      var mpArtImg = $("#mp-art-img");
+      /* 封面 img 同样 JS 创建挂载（初始 DOM 无空 src img）；
+         创建后常驻复用，旋转动画与换 src 逻辑不变。 */
+      var mpArtImg = document.createElement("img");
+      mpArtImg.id = "mp-art-img"; mpArtImg.alt = "";
+      mpArtImg.width = 600; mpArtImg.height = 600;
+      mpArtImg.decoding = "async";
+      $("#mp-art").appendChild(mpArtImg);
       var currentAlbum = null, currentTrack = null, currentTrackIdx = -1;
       var mpCloseTimer = null, mpWcTimer = null;
       /* will-change only while the capsule is actually popping
@@ -15302,6 +15480,9 @@
           var img = document.createElement("img");
           img.src = r.url;
           img.alt = t || c || "图集图片";
+          /* Reserve a 4/3 box in the masonry until the file's
+             natural ratio replaces it — no zero-height jump. */
+          img.width = 4; img.height = 3;
           img.loading = "lazy";
           img.decoding = "async";
           btn.appendChild(img);
@@ -15701,6 +15882,7 @@
             var img = document.createElement("img");
             img.src = url;
             img.alt = "";
+            img.width = 1; img.height = 1;
             img.loading = "lazy";
             img.decoding = "async";
             b.appendChild(img);
@@ -15805,6 +15987,7 @@
             var img = document.createElement("img");
             img.src = it.url;
             img.alt = "";
+            img.width = 1; img.height = 1;
             img.loading = "lazy";
             img.decoding = "async";
             b.appendChild(img);
@@ -16032,6 +16215,7 @@
         prev.className = "admin-prev";
         var prevImg = document.createElement("img");
         prevImg.alt = "图片预览";
+        prevImg.width = 4; prevImg.height = 3;
         prevImg.loading = "lazy";
         prevImg.decoding = "async";
         var prevText = document.createElement("span");
@@ -17258,6 +17442,7 @@
             var im = document.createElement("img");
             im.className = "admin-xm-img";
             im.alt = (o.name || "匿名朋友") + "附在挂饰里的图片";
+            im.width = 4; im.height = 3;
             im.loading = "lazy";
             im.decoding = "async";
             im.src = o.img;
@@ -18684,7 +18869,7 @@
     transition:transform .18s var(--ease),box-shadow .18s}
 #xm-xmas .btn-primary::after{content:"";position:absolute;top:0;bottom:0;width:44%;left:0;
     background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);
-    transform:translateX(-170%) skewX(-18deg);animation:xm-shine 3.6s ease-in-out infinite;will-change:transform}
+    transform:translateX(-170%) skewX(-18deg);animation:xm-shine 3.6s ease-in-out infinite}
 @keyframes xm-shine{0%,55%{transform:translateX(-170%) skewX(-18deg)}85%,100%{transform:translateX(340%) skewX(-18deg)}}
 #xm-xmas .btn-primary:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 20px 42px rgba(255,201,94,.38)}
 #xm-xmas .btn-primary:active{transform:scale(.96)}
@@ -18768,7 +18953,7 @@
 #xm-xmas .stage .halo{position:absolute;left:50%;top:45%;width:min(660px,115vw);aspect-ratio:1;
     transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
     background:radial-gradient(closest-side,rgba(255,212,121,.17),rgba(93,178,255,.11) 55%,transparent 72%);
-    animation:xm-haloBreathe 5s ease-in-out infinite;will-change:opacity}
+    animation:xm-haloBreathe 5s ease-in-out infinite}
 @keyframes xm-haloBreathe{0%,100%{opacity:.72}50%{opacity:1}}
 #xm-xmas .overlay.revealed .stage .halo{
     background:radial-gradient(closest-side,rgba(255,212,121,.34),rgba(255,170,80,.16) 52%,transparent 72%)}
@@ -18784,11 +18969,11 @@
     filter:drop-shadow(0 22px 34px rgba(0,0,0,.5))}
 #xm-xmas .tree-bulb{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;
     z-index:3;pointer-events:none;box-shadow:0 0 8px 1px currentColor;
-    animation:xm-bulbBlink 2.4s ease-in-out infinite;will-change:opacity}
+    animation:xm-bulbBlink 2.4s ease-in-out infinite}
 #xm-xmas .tree-star-glow{position:absolute;left:50%;top:7.7%;width:104px;height:104px;z-index:2;
     margin:-52px 0 0 -52px;border-radius:50%;pointer-events:none;
     background:radial-gradient(closest-side,rgba(255,212,121,.5),rgba(255,212,121,.14) 55%,transparent 74%);
-    animation:xm-breathe 3.2s ease-in-out infinite;will-change:opacity}
+    animation:xm-breathe 3.2s ease-in-out infinite}
 #xm-xmas .ground{position:absolute;left:50%;bottom:1.6%;transform:translateX(-50%);width:92%;height:40px;
     border-radius:50%;pointer-events:none;
     background:radial-gradient(closest-side,rgba(255,246,227,.42),rgba(255,246,227,.08) 70%,transparent)}
@@ -18933,7 +19118,7 @@
     transition:transform .18s var(--ease),box-shadow .18s,opacity .2s}
 #xm-xmas .hang-btn::after{content:"";position:absolute;top:0;bottom:0;width:42%;left:0;
     background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);
-    transform:translateX(-170%) skewX(-18deg);animation:xm-shine 3.8s ease-in-out infinite;will-change:transform}
+    transform:translateX(-170%) skewX(-18deg);animation:xm-shine 3.8s ease-in-out infinite}
 #xm-xmas .hang-btn:hover{transform:translateY(-2px)}
 #xm-xmas .hang-btn:active{transform:scale(.97)}
 #xm-xmas .hang-btn:disabled{opacity:.45;box-shadow:none}
@@ -18944,7 +19129,7 @@
 #xm-xmas .sheet-back{position:fixed;inset:0;z-index:30;background:rgba(2,8,19,.66);display:none;
     align-items:flex-end;justify-content:center}
 #xm-xmas .sheet-back.open{display:flex;animation:xm-fadeIn .28s var(--ease)}
-#xm-xmas .sheet{width:min(570px,100vw);max-height:87svh;overflow-y:auto;border-radius:30px 30px 0 0;
+#xm-xmas .sheet{width:min(570px,100vw);max-height:87vh;max-height:87svh;overflow-y:auto;border-radius:30px 30px 0 0;
     background:
       radial-gradient(460px 240px at 50% -6%,rgba(255,212,121,.15),transparent 65%),
       linear-gradient(180deg,#122d52,#0a1e38);
@@ -18991,7 +19176,7 @@
     max-width:92vw;text-align:center}
 #xm-xmas .toast.show{opacity:1;transform:translate(-50%,0)}
 @media (max-width:920px){#xm-xmas .ov-body{grid-template-columns:1fr;overflow-y:auto;display:block}
-#xm-xmas .stage{height:63svh;min-height:450px}
+#xm-xmas .stage{height:63vh;height:63svh;min-height:450px}
 #xm-xmas .tree-box{height:100%}
 #xm-xmas .panel{border-left:0;border-top:1px solid rgba(168,208,248,.16);overflow:visible;box-shadow:none}
 #xm-xmas .ov-title small{display:none}
@@ -19060,7 +19245,7 @@ body.mini-on #xm-xmas .mini-tree-btn{
 #xm-xmas .entry-disc svg{
   position:absolute;left:50%;bottom:-3px;width:34px;height:43px;overflow:visible;
   transform:translateX(-50%);
-  animation:xm-entryBob 3.6s ease-in-out infinite;will-change:transform;
+  animation:xm-entryBob 3.6s ease-in-out infinite;
 }
 @keyframes xm-entryBob{0%,100%{transform:translateX(-50%) translateY(0)}
   50%{transform:translateX(-50%) translateY(-2px)}}
@@ -19122,6 +19307,31 @@ html.overlay-open .tabbar,html.overlay-open .bgm-capsule,
 html.overlay-open .theme-fab,html.overlay-open .topnav,
 html.overlay-open #xm-xmas .mini-tree-btn{visibility:hidden}
 html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!important}
+/* 手机端优化批（2026-12-23）：圣诞入口避让与收起。
+   位置原已在底栏上方 92px+安全区、迷你播放器出现时整颗藏起
+   （方案3），本批补：滚离首屏进深蓝章节后收起为纯图标圆钮，
+   不再挡档案区右侧按钮；深蓝章节里同步切深色玻璃态保可读；
+   底色/字色过渡与主站顶部玻璃统一 230ms。桌面原样。 */
+#xm-xmas .mini-tree-btn{
+  transition:transform var(--dur-touch) var(--ease-standard),
+    background-color 230ms ease,border-color 230ms ease,
+    padding 260ms var(--ease-enter),gap 260ms var(--ease-enter),
+    opacity 240ms ease 40ms,translate 320ms var(--ease-enter),
+    scale 320ms var(--ease-enter),visibility 0s}
+#xm-xmas .entry-txt{max-width:170px;overflow:hidden;white-space:nowrap;
+  transition:max-width 260ms var(--ease-enter),opacity 200ms ease,
+    color 230ms ease}
+@media(max-width:899px){
+  html.ground-deep #xm-xmas .mini-tree-btn{
+    padding:6px;gap:0;
+    background-color:rgba(15,21,38,.74);
+    border-color:rgba(255,255,255,.3)}
+  html.ground-deep #xm-xmas .entry-txt{max-width:0;opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+  #xm-xmas .mini-tree-btn{transition:opacity 160ms ease,visibility 0s}
+  #xm-xmas .entry-txt{transition:none}
+}
 
 /* overlay ground: two static layers, opacity-only entrance */
 #xm-xmas .overlay{
@@ -19379,7 +19589,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
 @media(max-width:920px){
   #xm-xmas .ov-body{display:block;overflow-y:auto;overscroll-behavior:contain;
     -webkit-overflow-scrolling:touch}
-  #xm-xmas .stage{height:calc(63svh + 56px);min-height:506px}
+  #xm-xmas .stage{height:calc(63vh + 56px);height:calc(63svh + 56px);min-height:506px}
   #xm-xmas .tree-box{height:100%}
   #xm-xmas .panel{position:relative;z-index:5;margin-top:-20px;
     border-left:0;border-top:1px solid var(--xm-line);
@@ -19798,7 +20008,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
         </button>
         <input type="file" id="xm-in-file" accept="image/*" hidden />
         <div class="img-preview" id="xm-img-preview">
-          <img id="xm-img-preview-el" alt="你附上的图片预览" />
+          <img id="xm-img-preview-el" alt="你附上的图片预览" width="4" height="3" decoding="async" />
           <button type="button" id="xm-img-remove">移除图片</button>
         </div>
 
@@ -20685,7 +20895,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     } else {
       var html = '<div class="body">';
       if (o.msg) html += '<div class="msg"></div>';
-      if (o.img) html += '<img class="msg-img" alt="" />';
+      if (o.img) html += '<img class="msg-img" alt="" width="4" height="3" loading="lazy" decoding="async" />';
       html += '</div>';
       body.innerHTML = html;
       if (o.msg) body.querySelector(".msg").textContent = o.msg;
