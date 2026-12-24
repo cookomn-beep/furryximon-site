@@ -6183,13 +6183,17 @@
       .msg-vreply .who { font-size: var(--fs-s); }
       .msg-vreply p { margin-top: 2px; font-size: var(--fs-s);
         white-space: pre-wrap; }
-      .msg-reply-btn { display: inline-flex; align-items: center; gap: 6px;
-        min-height: 44px; padding: 0 13px; border-radius: 999px;
+      .msg-reply-btn { position: relative;
+        display: inline-flex; align-items: center; gap: 6px;
+        min-height: 36px; padding: 0 13px; border-radius: 999px;
         background: var(--fill); color: var(--ink-2);
         font-size: var(--fs-s); font-weight: 600;
         -webkit-tap-highlight-color: transparent;
         transition: transform var(--dur-touch) var(--ease-standard),
           background var(--dur-fast) ease, color var(--dur-fast) ease; }
+      .msg-reply-btn::after {
+        content: ""; position: absolute; inset: -4px 0;
+      }
       .msg-reply-btn:active { transform: scale(var(--press-s)); }
       .msg-reply-btn svg { width: 16px; height: 16px; }
       .msg-vreply-form { margin: 10px 0 2px 14px; display: grid; gap: 8px; }
