@@ -20077,6 +20077,28 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
   #xm-xmas .orn-count{max-width:calc(100% - 20px)}}
 @media(prefers-reduced-motion:reduce){
   #xm-xmas .tree-box.xm-page-next,#xm-xmas .tree-box.xm-page-prev{animation:none}}
+
+/* tree meta lives at the top of the panel, in flow, so the count
+   and the pager never cover the ornaments on the tree */
+#xm-xmas .tree-meta{display:flex;align-items:center;flex-wrap:wrap;
+  gap:8px;margin:0 0 16px}
+#xm-xmas .tree-meta .orn-count{position:static;left:auto;bottom:auto;
+  flex:1 1 auto;min-width:0;max-width:none;padding:7px 11px;
+  border-radius:16px;font-size:12px;line-height:1.5;letter-spacing:.01em}
+#xm-xmas .tree-meta .orn-count b{font-size:13px}
+#xm-xmas .tree-meta .tree-pager{position:static;left:auto;bottom:auto;
+  transform:none;flex:none;height:34px;margin-left:auto;padding:3px 4px}
+#xm-xmas .tree-meta .pager-arrow{position:relative;width:26px;height:26px}
+#xm-xmas .tree-meta .pager-arrow::before{content:"";position:absolute;
+  inset:-9px -2px}
+#xm-xmas .tree-meta .pager-dot{width:15px;height:26px}
+/* the count pill already names the current tree, so the pager
+   label stays for screen readers only and the row fits one line */
+#xm-xmas .tree-meta .orn-count:empty{display:none}
+#xm-xmas .tree-meta:has(.orn-count:empty):has(.tree-pager[hidden]){display:none}
+#xm-xmas .tree-meta .pager-label{position:absolute;width:1px;height:1px;
+  margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);
+  white-space:nowrap;border:0}
 </style>
 <div id="xm-xmas"><svg class="svg-defs" aria-hidden="true" focusable="false"><defs>
   <linearGradient id="xm-pineGrad" x1="0" y1="0" x2="0" y2="1">
@@ -20399,20 +20421,22 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
           <use href="#xm-lantern" x="36" y="18" width="48" height="72"/>
         </svg>
         <canvas id="xm-stage-snow" aria-hidden="true"></canvas>
-        <div class="orn-count" id="xm-orn-count"></div>
-        <div class="tree-pager" id="xm-tree-pager" hidden>
-          <button class="pager-arrow" id="xm-pager-prev" type="button" aria-label="上一棵树">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 L8 12 L14.5 18.5"/></svg>
-          </button>
-          <div class="pager-dots" id="xm-pager-dots"></div>
-          <span class="pager-label" id="xm-pager-label" aria-live="polite"></span>
-          <button class="pager-arrow" id="xm-pager-next" type="button" aria-label="下一棵树">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5 L16 12 L9.5 18.5"/></svg>
-          </button>
-        </div>
       </div>
 
       <aside class="panel" aria-label="挂挂饰表单">
+        <div class="tree-meta">
+          <div class="orn-count" id="xm-orn-count"></div>
+          <div class="tree-pager" id="xm-tree-pager" hidden>
+            <button class="pager-arrow" id="xm-pager-prev" type="button" aria-label="上一棵树">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 L8 12 L14.5 18.5"/></svg>
+            </button>
+            <div class="pager-dots" id="xm-pager-dots"></div>
+            <span class="pager-label" id="xm-pager-label" aria-live="polite"></span>
+            <button class="pager-arrow" id="xm-pager-next" type="button" aria-label="下一棵树">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5 L16 12 L9.5 18.5"/></svg>
+            </button>
+          </div>
+        </div>
         <h2>挂一件你的挂饰</h2>
         <p class="sub">选好样子、写下留言，挂到树上。揭晓之前内容封存，12 月 25 日 00:00 一起揭晓。</p>
 
@@ -21208,9 +21232,9 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
         : "已有 <b>" + ornaments.length + "</b> 件挂饰 · 公开" + pub
           + " · 私密" + pri + " · " + revealTxt;
     } else {
-      $("orn-count").innerHTML = "第" + (state.tree + 1) + "棵 · 本棵 <b>"
+      $("orn-count").innerHTML = "第" + (state.tree + 1) + "棵·本棵<b>"
         + ornamentsOnTree(state.tree).length + "/" + SLOTS.length
-        + "</b> · 共" + ornaments.length + "件 · " + revealTxt;
+        + "</b>·共" + ornaments.length + "件·" + revealTxt;
     }
     renderPager(count);
     var hint = $("pos-hint");
