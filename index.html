@@ -3615,6 +3615,19 @@
       .admin-gb-meta .who { font-weight: 700; overflow-wrap: anywhere; }
       .admin-gb-meta .when { color: var(--ink-3); font-size: var(--fs-s); }
       .admin-gb-row p { margin: 6px 0 0; line-height: 1.6; overflow-wrap: anywhere; }
+      /* Block sits left of delete; delete gives up its auto margin. */
+      .admin-gb-meta .admin-del:not(.admin-block),
+      .admin-vreply .admin-del:not(.admin-block) { margin-left: 0; }
+      .admin-blocked-t { margin: 22px 0 10px; font-weight: 700; font-size: var(--fs-l); }
+      .admin-blocked-row { border: 1px solid var(--hairline); border-radius: var(--r-l);
+        background: var(--surface); padding: 10px 16px; margin-bottom: 10px;
+        display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+      .admin-blocked-row .who { font-weight: 700; overflow-wrap: anywhere; }
+      .admin-blocked-row .when { color: var(--ink-3); font-size: var(--fs-s); }
+      .admin-unblock { margin-left: auto; min-height: 44px; padding: 0 16px; border-radius: 999px;
+        background: var(--fill); color: var(--accent-ink); font-weight: 600; font-size: var(--fs-m);
+        -webkit-tap-highlight-color: transparent; }
+      .admin-unblock.confirm { background: var(--accent-soft); font-weight: 700; }
       .admin-xm-img { width: 100%; max-height: 220px; object-fit: cover;
         border-radius: var(--r-m); margin-top: 10px; background: var(--surface-2); }
       /* Document manager rows + form */
@@ -3667,6 +3680,45 @@
       .msg-reply .meta { align-items: center; }
       .msg-reply .who { color: var(--accent-ink); font-size: var(--fs-l); }
       .msg-reply p { margin-top: 4px; font-size: var(--fs-l); }
+      /* Private message (只给站主看): composer switch row, the
+         tinted row + lock badge on the board, admin badge.
+         Identity is the browser-remembered visitorId — no
+         token to copy; another phone / cleared storage simply
+         no longer matches, and the composer says so. */
+      .msg-private-row { display: flex; align-items: center; gap: 12px;
+        min-height: 44px; padding: 2px 2px 0; }
+      .msg-private-txt { flex: 1; min-width: 0; }
+      .msg-private-t { display: flex; align-items: center; gap: 6px;
+        font-weight: 700; font-size: var(--fs-l); }
+      .msg-private-t svg { width: 15px; height: 15px; flex: none;
+        color: var(--accent-ink); }
+      .msg-private-sub { margin: 2px 0 0; color: var(--ink-3);
+        font-size: var(--fs-s); line-height: 1.5; }
+      .msg-private-switch { position: relative; flex: none;
+        width: 51px; height: 31px; border-radius: 999px;
+        background: var(--fill-2);
+        transition: background var(--dur-fade) ease,
+          transform var(--dur-touch) var(--ease-standard);
+        -webkit-tap-highlight-color: transparent; }
+      .msg-private-switch::before { content: ""; position: absolute;
+        inset: -7px -4px; border-radius: 999px; }
+      .msg-private-switch i { position: absolute; top: 2px; left: 2px;
+        width: 27px; height: 27px; border-radius: 50%;
+        background: #fff; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.28);
+        transition: transform var(--dur-std) var(--ease-enter); }
+      .msg-private-switch[aria-checked="true"] { background: var(--accent); }
+      .msg-private-switch[aria-checked="true"] i { transform: translateX(20px); }
+      .msg-private-switch:active { transform: scale(var(--press-s)); }
+      .msg-private-switch:focus-visible { outline: none;
+        box-shadow: 0 0 0 3px var(--accent); }
+      .msg-private-switch[disabled] { opacity: 0.45; }
+      .msg.is-private { background: var(--accent-soft); }
+      .msg .badge .lk, .admin-gb-meta .badge .lk { width: 11px; height: 11px;
+        vertical-align: -1px; margin-right: 3px; }
+      @media (prefers-reduced-motion: reduce) {
+        .msg-private-switch, .msg-private-switch i { transition: none; }
+        .msg-private-switch:active { transform: none; }
+      }
       /* Admin reply editor inside each moderation row */
       .admin-gb-reply { margin-top: 12px; display: grid; gap: 8px; }
       .admin-gb-reply textarea.field { min-height: 64px; }
@@ -6655,6 +6707,13 @@
             <input class="field" id="msg-name" type="text" maxlength="20" placeholder="你的名字" aria-label="你的名字" autocomplete="name" autocapitalize="words" enterkeyhint="send" />
             <textarea class="field" id="msg-text" maxlength="200" placeholder="想说的话…" aria-label="留言内容"></textarea>
             <div class="field-count"><span id="msg-count">0</span> / 200</div>
+            <div class="msg-private-row">
+              <div class="msg-private-txt">
+                <span class="msg-private-t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>只给站主看</span>
+                <p class="msg-private-sub">打开后，这条留言和站主的回复只有你和站主能看到。靠这个浏览器记住你，换手机或清浏览器数据就看不到了。</p>
+              </div>
+              <button class="msg-private-switch" id="msg-private" type="button" role="switch" aria-checked="false" aria-label="只给站主看"><i aria-hidden="true"></i></button>
+            </div>
             <button class="btn primary pressable" id="msg-send" type="button">留下这句话</button>
           </div>
 
@@ -6896,14 +6955,15 @@
             </section>
             <section class="admin-sec" aria-label="留言管理">
               <h3>留言管理</h3>
-              <p class="admin-note" style="margin-bottom:14px">访客留言会公开显示在留言板上，访客也能互相回复。每条下面可以写站主回复（带「站主回复」标识），保存后访客刷新就能看到；清空回复再保存即撤下。访客回复不合适可以单独删除；删除留言会连同它下面的回复一起删，立即生效。</p>
+              <p class="admin-note" style="margin-bottom:14px">访客留言会公开显示在留言板上，访客也能互相回复；标着「私密」的是访客打开了「只给站主看」的留言，只有你和发的人（靠对方浏览器记住身份）能看到，你的回复也只有你们能看到。每条下面可以写站主回复（带「站主回复」标识），保存后对方刷新就能看到；清空回复再保存即撤下。访客回复不合适可以单独删除；删除留言会连同它下面的回复一起删，立即生效。恶意留言点「拉黑」会按对方的网络标识封禁、同时删掉这条——想拉黑就别先单独删除，删了就找不到人了。对方换网络或开 VPN 还能绕过；已拉黑名单在下方，可以解除。</p>
               <div id="admin-gb-rows"></div>
               <button class="btn ghost pressable admin-add" id="admin-gb-refresh" type="button">刷新留言列表</button>
               <p class="admin-status" id="admin-gb-status" aria-live="polite"></p>
+              <div id="admin-blocked-rows"></div>
             </section>
             <section class="admin-sec" aria-label="圣诞挂饰管理">
               <h3>圣诞挂饰</h3>
-              <p class="admin-note" style="margin-bottom:14px">玄暝的圣诞树上所有挂饰都在这里，公开和私密都能看（访客端永远看不到私密内容）。私密挂饰下面可以直接写站主回复，回复只挂在这件挂饰下、点开它才能看到，私密原文不会公开。删除后立即生效，访客刷新圣诞树就看不到了。</p>
+              <p class="admin-note" style="margin-bottom:14px">玄暝的圣诞树上所有挂饰都在这里，公开和私密都能看（访客端永远看不到私密内容）。私密挂饰下面可以直接写站主回复，回复只挂在这件挂饰下、点开它才能看到，私密原文不会公开。删除后立即生效，访客刷新圣诞树就看不到了。恶意挂饰或回复点「拉黑」会按对方的网络标识封禁、同时删掉这条——想拉黑就别先单独删除；已拉黑名单在上方留言管理里，可以解除。</p>
               <div id="admin-xm-rows"></div>
               <button class="btn ghost pressable admin-add" id="admin-xm-refresh" type="button">刷新挂饰列表</button>
               <p class="admin-status" id="admin-xm-status" aria-live="polite"></p>
@@ -13347,11 +13407,40 @@
 
       /* ================= Guestbook — live board =================
          Backed by the same-domain Worker endpoints:
-           GET  /api/guestbook        -> {ok, messages:[{id,name,message,ts,reply?,replyTs?}]}
-           POST /api/guestbook        -> {ok, message:{...}} / {ok:false,error}
+           GET  /api/guestbook        (header X-Visitor-Id: … when this
+                                         browser has one; never in the URL,
+                                         so it stays out of logs)
+                                      -> {ok, messages:[{id,name,message,ts,reply?,replyTs?,private?}]}
+                                         public messages plus the caller's
+                                         own private ones (matched by the
+                                         browser-remembered visitorId, no
+                                         token); other people's private
+                                         messages and their owner replies
+                                         are never sent to anyone else
+           POST /api/guestbook        {name, message, private, visibility,
+                                         visitorId} -> {ok, message:{...,
+                                         private}} / {ok:false,error};
+                                         private:true stores visitorId as
+                                         the only visitor who may read it
+                                         (and the owner reply under it)
+           POST /api/guestbook/admin  {password} -> {ok, messages:[...]}
+                                         every message incl. private ones,
+                                         for the admin panel only
            POST /api/guestbook/delete -> admin only (see admin panel)
            POST /api/guestbook/reply  -> admin only {id, reply, password};
                                          empty reply clears the owner's reply
+           POST /api/guestbook/block  -> admin only {password, id, kind:
+                                         "message"|"reply"|"ornament"|
+                                         "ornament-reply", tree?, slot?};
+                                         bans the poster's
+                                         IP hash AND deletes that entry in one
+                                         step (a deleted entry can no longer be
+                                         traced to a poster). {ok:true} only
+                                         when both happened; no traceable hash
+                                         -> {ok:false,error} and nothing deleted.
+           POST /api/guestbook/blocked   -> admin only {password}
+                                         -> {ok, blocked:[{hash,name,ts}]}
+           POST /api/guestbook/unblock   -> admin only {password, hash}
          Those routes exist only on furryximon.cv (and localhost
          for testing); anywhere else — the card preview — the
          board says so plainly and the form is disabled instead
@@ -13398,7 +13487,20 @@
       var gbLoadedAt = 0, gbLoadGen = 0, gbNewId = null;
       var msgList = $("#msg-list");
       var msgName = $("#msg-name"), msgText = $("#msg-text"),
-          msgCount = $("#msg-count"), msgSend = $("#msg-send");
+          msgCount = $("#msg-count"), msgSend = $("#msg-send"),
+          msgPrivate = $("#msg-private");
+      var gbPrivateOn = false;
+      function gbSetPrivate(on) {
+        gbPrivateOn = !!on;
+        if (msgPrivate)
+          msgPrivate.setAttribute("aria-checked",
+            gbPrivateOn ? "true" : "false");
+        if (msgSend && GB_ON_DOMAIN && !msgSending)
+          msgSend.textContent = gbPrivateOn ? "私密留下这句话" : "留下这句话";
+      }
+      if (msgPrivate) msgPrivate.addEventListener("click", function () {
+        gbSetPrivate(!gbPrivateOn);
+      });
 
       function gbFetch(url, options, ms) {
         options = options || {};
@@ -13425,6 +13527,8 @@
           message: m.message == null ? "" : String(m.message),
           ts: Number(m.ts) || 0,
           likes: Math.max(0, Math.floor(Number(m.likes) || 0)),
+          private: m.private === true || m.isPrivate === true ||
+            m.visibility === "private" || m.hidden === true,
           reply: m.reply == null ? "" : String(m.reply),
           replyTs: Number(m.replyTs) || 0,
           replies: (Array.isArray(m.replies) ? m.replies : []).map(function (r) {
@@ -13534,7 +13638,7 @@
               "</div></div></div>"
             : "";
           var liked = !!gbLiked[m.id];
-          var vreplies = (m.replies && m.replies.length)
+          var vreplies = (!m.private && m.replies && m.replies.length)
             ? '<div class="msg-vreplies">' + m.replies.map(function (r) {
                 return '<div class="msg-vreply"><div class="meta">' +
                   '<span class="who">' + esc(r.name || "匿名朋友") + '</span>' +
@@ -13544,7 +13648,7 @@
             : "";
           var vFormOpen = !!gbVReplyOpen[m.id];
           var vDraft = gbVReplyDrafts[m.id] || {};
-          var vForm = vFormOpen
+          var vForm = (vFormOpen && !m.private)
             ? '<form class="msg-vreply-form" data-vreply-form="' + esc(m.id) + '">' +
               '<input class="field" type="text" maxlength="20" autocomplete="off" ' +
               'placeholder="你的名字（可不填）" aria-label="回复名字" ' +
@@ -13561,7 +13665,9 @@
               String((vDraft.text || "").length) + "</span> / 200</span>" +
               "</div></form>"
             : "";
-          var acts = '<div class="msg-acts">' +
+          /* Private: no likes, no visitor replies — it is a
+             two-person thread (sender + owner reply only). */
+          var acts = m.private ? "" : '<div class="msg-acts">' +
             '<button type="button" class="msg-like-btn' + (liked ? " has" : "") +
             '" data-like-toggle="' + esc(m.id) + '" aria-pressed="' +
             (liked ? "true" : "false") + '" aria-label="' +
@@ -13573,9 +13679,13 @@
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17 4 12l5-5"/><path d="M4 12h9a7 7 0 0 1 7 7v1"/></svg>' +
             "<span>回复" + (m.replies && m.replies.length
               ? " " + m.replies.length : "") + "</span></button></div>";
-          return '<div class="msg' + (gbNewId && m.id === gbNewId ? " new" : "") +
+          return '<div class="msg' + (m.private ? " is-private" : "") +
+            (gbNewId && m.id === gbNewId ? " new" : "") +
             (enterStagger && mi < 6 ? " msg-enter" : "") + '" style="--i:' + mi + '">' +
             '<div class="meta"><span class="who">' + esc(m.name || "匿名朋友") + '</span>' +
+            (m.private
+              ? '<span class="badge blue"><svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>只给站主看</span>'
+              : "") +
             '<span class="when">' + esc(gbWhen(m.ts)) + "</span></div>" +
             gbLongHTML(m.id, "msg", m.message) + acts + reply +
             vreplies + vForm + "</div>";
@@ -13774,7 +13884,13 @@
             gbState === "ready") return Promise.resolve(true);
         var gen = ++gbLoadGen;
         if (!gbMsgs.length) { gbState = "loading"; renderMsgs(); }
-        return gbFetch("/api/guestbook", {}, 12000).then(function (out) {
+        /* Own private messages come back only when this browser
+           presents the visitorId it posted with; a fresh browser
+           (no stored id) asks for the public board alone and is
+           not minted an identity just for reading. */
+        var gbOpts = /^[a-zA-Z0-9-]{16,64}$/.test(gbVisitorId)
+          ? { headers: { "X-Visitor-Id": gbVisitorId } } : {};
+        return gbFetch("/api/guestbook", gbOpts, 12000).then(function (out) {
           if (gen !== gbLoadGen) return true; /* superseded */
           if (!out.data || out.data.ok !== true || !Array.isArray(out.data.messages)) {
             throw new Error("guestbook shape");
@@ -13808,7 +13924,7 @@
         /* 预览提示条已清理（2026-12-23）：正式站不需要；
            离域时只保留功能守卫——输入禁用、按钮改文案，
            不假装能留言。 */
-        [msgName, msgText, msgSend].forEach(function (el) {
+        [msgName, msgText, msgSend, msgPrivate].forEach(function (el) {
           if (el) el.disabled = true;
         });
         if (msgSend) msgSend.textContent = "在 furryximon.cv 留言";
@@ -13861,7 +13977,8 @@
            focused button drops keyboard focus to <body>. The
            msgSending flag is the real re-entry guard. */
         msgSending = true;
-        var sendLabel = "留下这句话";
+        var sendPrivate = gbPrivateOn;
+        var sendLabel = sendPrivate ? "私密留下这句话" : "留下这句话";
         msgSend.setAttribute("aria-disabled", "true");
         btnState(msgSend, "loading", "发送中…", sendLabel);
         function settle() {
@@ -13871,7 +13988,13 @@
         gbFetch("/api/guestbook", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: name.slice(0, 20), message: text.slice(0, 200) })
+          body: JSON.stringify({ name: name.slice(0, 20),
+            message: text.slice(0, 200),
+            private: sendPrivate,
+            visibility: sendPrivate ? "private" : "public",
+            visitorId: sendPrivate ? gbEnsureVisitorId()
+              : (/^[a-zA-Z0-9-]{16,64}$/.test(gbVisitorId)
+                  ? gbVisitorId : undefined) })
         }, 15000).then(function (out) {
           if (out.data && out.data.ok === true && out.data.message) {
             postTimes.push(Date.now());
@@ -13879,6 +14002,7 @@
             if (!saved.message) saved.message = text;
             if (!saved.name) saved.name = name;
             if (!saved.ts) saved.ts = Date.now();
+            if (sendPrivate) saved.private = true;
             gbMsgs = gbMsgs.filter(function (m) { return !saved.id || m.id !== saved.id; });
             gbMsgs.unshift(saved);
             gbMsgs.sort(function (a, b) { return b.ts - a.ts; });
@@ -13888,14 +14012,21 @@
             renderMsgs();
             if (typeof renderAdminGuestbook === "function") renderAdminGuestbook();
             msgText.value = ""; msgCount.textContent = "0";
+            /* One private message must not silently make the
+               next one private too. */
+            if (sendPrivate) gbSetPrivate(false);
             msgCount.parentElement.classList.remove("near");
             msgSending = false;
-            btnState(msgSend, "success", "已留下，谢谢你", sendLabel);
+            btnState(msgSend, "success",
+              sendPrivate ? "已私密留下" : "已留下，谢谢你",
+              gbPrivateOn ? "私密留下这句话" : "留下这句话");
             setTimeout(function () {
               settle();
               gbNewId = null;
             }, 1600);
-            toast("留言已留下，谢谢你路过");
+            toast(sendPrivate
+              ? "已私密留下，只有你和站主能看到"
+              : "留言已留下，谢谢你路过");
             var firstMsg = $(".msg", msgList);
             if (firstMsg && firstMsg.getBoundingClientRect().top >
                 window.innerHeight * 0.72) {
@@ -16985,6 +17116,8 @@
           refreshAdminCopy();
           if (typeof loadAdminStats === "function") loadAdminStats();
             if (typeof loadAdminXmas === "function") loadAdminXmas();
+            if (typeof loadAdminBlocked === "function") loadAdminBlocked();
+            if (typeof loadAdminGuestbook === "function") loadAdminGuestbook();
         }
       }
       function closeAdmin(force) {
@@ -17063,6 +17196,8 @@
             refreshAdminCopy();
             if (typeof loadAdminStats === "function") loadAdminStats();
             if (typeof loadAdminXmas === "function") loadAdminXmas();
+            if (typeof loadAdminBlocked === "function") loadAdminBlocked();
+            if (typeof loadAdminGuestbook === "function") loadAdminGuestbook();
             /* Focus lands in the editor instead of dropping to
                <body> with the hidden lock form. On touch, the
                close button takes it so no keyboard pops up. */
@@ -17292,6 +17427,253 @@
          POST /api/guestbook/delete {password, id}; only an
          {ok:true} removes the row here and on the board. */
       var adminGbReplyDrafts = {};
+      /* Admin list is a superset of the board list: it also
+         carries other people's private messages, which the
+         public GET never sends to this browser. Loaded from
+         POST /api/guestbook/admin {password}; until it lands
+         (or if that route is missing) the panel falls back to
+         the board list and says private ones may be absent. */
+      var gbAdminMsgs = null, gbAdminLoading = false, gbAdminFailed = false;
+      function gbAdminSource() { return gbAdminMsgs || gbMsgs; }
+      function gbRemoveEverywhere(id) {
+        gbMsgs = gbMsgs.filter(function (x) { return x.id !== id; });
+        if (gbAdminMsgs)
+          gbAdminMsgs = gbAdminMsgs.filter(function (x) { return x.id !== id; });
+      }
+      function gbEachEverywhere(id, fn) {
+        gbMsgs.forEach(function (x) { if (x.id === id) fn(x); });
+        if (gbAdminMsgs)
+          gbAdminMsgs.forEach(function (x) { if (x.id === id) fn(x); });
+      }
+      function loadAdminGuestbook() {
+        if (!GB_ON_DOMAIN || adminPw == null || gbAdminLoading)
+          return Promise.resolve(false);
+        gbAdminLoading = true;
+        return gbFetch("/api/guestbook/admin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: adminPw })
+        }, 15000).then(function (out) {
+          gbAdminLoading = false;
+          var list = out.data && (out.data.messages || out.data.items);
+          if (!out.data || out.data.ok !== true || !Array.isArray(list)) {
+            gbAdminFailed = true;
+            renderAdminGuestbook();
+            return false;
+          }
+          gbAdminFailed = false;
+          gbAdminMsgs = list.map(gbNormalize)
+            .filter(function (m) { return m.message.trim(); })
+            .sort(function (a, b) { return b.ts - a.ts; });
+          renderAdminGuestbook();
+          return true;
+        }).catch(function () {
+          gbAdminLoading = false;
+          gbAdminFailed = true;
+          renderAdminGuestbook();
+          return false;
+        });
+      }
+      /* Block-and-delete button for one message / visitor reply.
+         Two-step confirm like delete. Only an {ok:true} from
+         POST /api/guestbook/block removes the row — a missing
+         backend or an untraceable poster says so and keeps the
+         entry, so the owner can still delete it by hand. */
+      function makeAdminBlockBtn(kind, id, name, onBlocked, opts) {
+        opts = opts || {};
+        var statusId = opts.statusId || "#admin-gb-status";
+        var noun = opts.noun ||
+          (kind === "reply" ? "回复" : "留言");
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "admin-del admin-block pressable";
+        btn.textContent = "拉黑";
+        btn.setAttribute("aria-label",
+          "拉黑" + (name || "匿名朋友") + "并删除这" +
+          (kind === "ornament" ? "件" : "条") + noun);
+        var armTimer = null, blocking = false;
+        function disarm() {
+          clearTimeout(armTimer);
+          btn.classList.remove("confirm");
+          btn.textContent = "拉黑";
+        }
+        btn.addEventListener("click", function () {
+          if (blocking) return;
+          if (!btn.classList.contains("confirm")) {
+            btn.classList.add("confirm");
+            btn.textContent = "确认拉黑并删除？";
+            clearTimeout(armTimer);
+            armTimer = setTimeout(disarm, 3000);
+            return;
+          }
+          clearTimeout(armTimer);
+          blocking = true;
+          btn.textContent = "拉黑中…";
+          setBusy(btn, true);
+          var payload = { password: adminPw, id: id, kind: kind };
+          if (opts.extra) {
+            Object.keys(opts.extra).forEach(function (k) {
+              payload[k] = opts.extra[k];
+            });
+          }
+          gbFetch("/api/guestbook/block", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }, 15000).then(function (out) {
+            if (out.data && out.data.ok === true) {
+              onBlocked();
+              if (!opts.custom) {
+                renderMsgs();
+                renderAdminGuestbook();
+              }
+              loadAdminBlocked();
+              adminStatus(statusId,
+                "已拉黑并删除这" + (kind === "ornament" ? "件" : "条") +
+                noun + "，对方用同一个网络再发留言、回复或挂饰都会被拦下。换网络或开 VPN 还能绕过；" +
+                (opts.custom
+                  ? "名单在上方留言管理里，可以解除。"
+                  : "名单在下方，可以解除。"),
+                "ok");
+              toast("已拉黑");
+              return;
+            }
+            blocking = false;
+            setBusy(btn, false);
+            disarm();
+            var errText = out.data && (out.data.error || out.data.message);
+            adminStatus(statusId,
+              errText ? "没拉黑成：" + String(errText) + "这条还没删。"
+                : (out.res && (out.res.status === 404 || out.res.status === 405)
+                  ? "拉黑接口尚未开通，这条还没删。"
+                  : "没拉黑成，稍后再试，这条还没删。"), "err");
+          }).catch(function () {
+            blocking = false;
+            setBusy(btn, false);
+            disarm();
+            adminStatus(statusId,
+              "网络不通，没拉黑成，这条还没删。", "err");
+          });
+        });
+        return btn;
+      }
+      /* Blocked list under the guestbook rows, with unblock.
+         Loaded on unlock, on refresh, and after block/unblock.
+         A missing backend leaves one honest line instead of an
+         empty list pretending nobody is blocked. */
+      var adminBlockedLoading = false;
+      function loadAdminBlocked() {
+        var box = $("#admin-blocked-rows");
+        if (!box || adminBlockedLoading) return;
+        if (!GB_ON_DOMAIN || adminPw == null) { box.textContent = ""; return; }
+        adminBlockedLoading = true;
+        gbFetch("/api/guestbook/blocked", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: adminPw })
+        }, 15000).then(function (out) {
+          adminBlockedLoading = false;
+          box.textContent = "";
+          var list = out.data && (out.data.blocked || out.data.items);
+          if (!out.data || out.data.ok !== true || !Array.isArray(list)) {
+            var note = document.createElement("p");
+            note.className = "admin-empty";
+            note.textContent = out.res &&
+              (out.res.status === 404 || out.res.status === 405)
+              ? "拉黑名单接口尚未开通。"
+              : "拉黑名单没加载出来，点上面「刷新留言列表」再试。";
+            box.appendChild(note);
+            return;
+          }
+          var head = document.createElement("p");
+          head.className = "admin-blocked-t";
+          head.textContent = "已拉黑（" + list.length + "）";
+          box.appendChild(head);
+          if (!list.length) {
+            var empty = document.createElement("p");
+            empty.className = "admin-empty";
+            empty.textContent = "还没有拉黑任何人。";
+            box.appendChild(empty);
+            return;
+          }
+          list.forEach(function (b) {
+            b = b || {};
+            var hash = String(b.hash || b.id || "");
+            var row = document.createElement("div");
+            row.className = "admin-blocked-row";
+            var who = document.createElement("span");
+            who.className = "who";
+            who.textContent = b.name || "匿名朋友";
+            var when = document.createElement("span");
+            when.className = "when";
+            when.textContent = b.ts ? gbWhen(b.ts) + "拉黑" : "";
+            var un = document.createElement("button");
+            un.type = "button";
+            un.className = "admin-unblock pressable";
+            un.textContent = "解除拉黑";
+            un.setAttribute("aria-label",
+              "解除拉黑" + (b.name || "匿名朋友"));
+            var armTimer = null, unblocking = false;
+            un.addEventListener("click", function () {
+              if (unblocking || !hash) return;
+              if (!un.classList.contains("confirm")) {
+                un.classList.add("confirm");
+                un.textContent = "确认解除？";
+                clearTimeout(armTimer);
+                armTimer = setTimeout(function () {
+                  un.classList.remove("confirm");
+                  un.textContent = "解除拉黑";
+                }, 3000);
+                return;
+              }
+              clearTimeout(armTimer);
+              unblocking = true;
+              un.textContent = "解除中…";
+              setBusy(un, true);
+              gbFetch("/api/guestbook/unblock", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password: adminPw, hash: hash })
+              }, 15000).then(function (out2) {
+                if (out2.data && out2.data.ok === true) {
+                  adminStatus("#admin-gb-status",
+                    "已解除拉黑，对方可以再留言了。", "ok");
+                  toast("已解除拉黑");
+                  loadAdminBlocked();
+                  return;
+                }
+                unblocking = false;
+                setBusy(un, false);
+                un.classList.remove("confirm");
+                un.textContent = "解除拉黑";
+                var errText = out2.data &&
+                  (out2.data.error || out2.data.message);
+                adminStatus("#admin-gb-status",
+                  errText ? "没解除成：" + String(errText)
+                    : "没解除成，稍后再试。", "err");
+              }).catch(function () {
+                unblocking = false;
+                setBusy(un, false);
+                un.classList.remove("confirm");
+                un.textContent = "解除拉黑";
+                adminStatus("#admin-gb-status",
+                  "网络不通，没解除成。", "err");
+              });
+            });
+            row.appendChild(who);
+            row.appendChild(when);
+            row.appendChild(un);
+            box.appendChild(row);
+          });
+        }).catch(function () {
+          adminBlockedLoading = false;
+          box.textContent = "";
+          var note = document.createElement("p");
+          note.className = "admin-empty";
+          note.textContent = "拉黑名单没加载出来，点上面「刷新留言列表」再试。";
+          box.appendChild(note);
+        });
+      }
       function renderAdminGuestbook() {
         var box = $("#admin-gb-rows");
         if (!box) return;
@@ -17303,28 +17685,35 @@
           box.appendChild(off);
           return;
         }
-        if (gbState === "loading" && !gbMsgs.length) {
+        var adminMsgs = gbAdminSource();
+        if (!gbAdminMsgs && gbState === "loading" && !gbMsgs.length) {
           var loading = document.createElement("p");
           loading.className = "admin-empty";
           loading.textContent = "正在加载留言…";
           box.appendChild(loading);
           return;
         }
-        if (gbState === "error" && !gbMsgs.length) {
+        if (!gbAdminMsgs && gbState === "error" && !gbMsgs.length) {
           var err = document.createElement("p");
           err.className = "admin-empty";
           err.textContent = "留言没加载出来，点下面「刷新留言列表」再试。";
           box.appendChild(err);
           return;
         }
-        if (!gbMsgs.length) {
+        if (gbAdminFailed && !gbAdminMsgs) {
+          var warn = document.createElement("p");
+          warn.className = "admin-empty";
+          warn.textContent = "私密留言没加载出来，下面只有公开留言；点「刷新留言列表」再试。";
+          box.appendChild(warn);
+        }
+        if (!adminMsgs.length) {
           var empty = document.createElement("p");
           empty.className = "admin-empty";
           empty.textContent = "还没有访客留言。";
           box.appendChild(empty);
           return;
         }
-        gbMsgs.forEach(function (m) {
+        adminMsgs.forEach(function (m) {
           var row = document.createElement("div");
           row.className = "admin-gb-row";
           var meta = document.createElement("div");
@@ -17363,10 +17752,10 @@
               body: JSON.stringify({ password: adminPw, id: m.id })
             }, 15000).then(function (out) {
               if (out.data && out.data.ok === true) {
-                gbMsgs = gbMsgs.filter(function (x) { return x.id !== m.id; });
+                gbRemoveEverywhere(m.id);
                 renderMsgs();
                 renderAdminGuestbook();
-                adminStatus("#admin-gb-status", "已删除这条留言，访客刷新后就看不到了。", "ok");
+                adminStatus("#admin-gb-status", "已删除这条留言，对方刷新后就看不到了。", "ok");
                 toast("留言已删除");
                 return;
               }
@@ -17386,7 +17775,15 @@
             });
           });
           meta.appendChild(who);
+          if (m.private) {
+            var priv = document.createElement("span");
+            priv.className = "badge blue";
+            priv.innerHTML = '<svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>私密 · 只有你们能看到';
+            meta.appendChild(priv);
+          }
           meta.appendChild(when);
+          meta.appendChild(makeAdminBlockBtn("message", m.id, m.name,
+            function () { gbRemoveEverywhere(m.id); }));
           meta.appendChild(del);
           var body = document.createElement("p");
           body.textContent = m.message;
@@ -17403,7 +17800,9 @@
           var replyInput = document.createElement("textarea");
           replyInput.className = "field";
           replyInput.maxLength = 200;
-          replyInput.placeholder = "写一句站主回复，访客会在这条留言下看到";
+          replyInput.placeholder = m.private
+            ? "写一句站主回复，只有你和发的人能看到"
+            : "写一句站主回复，访客会在这条留言下看到";
           replyInput.setAttribute("aria-label",
             "回复" + (m.name || "匿名朋友") + "的留言");
           replyInput.value = Object.prototype.hasOwnProperty.call(
@@ -17419,7 +17818,8 @@
           replySave.textContent = m.reply && m.reply.trim() ? "更新回复" : "发表回复";
           var repliedTag = document.createElement("span");
           repliedTag.className = "admin-gb-replied";
-          repliedTag.textContent = m.reply && m.reply.trim() ? "已回复，访客可见" : "";
+          repliedTag.textContent = m.reply && m.reply.trim()
+            ? (m.private ? "已回复，只有你们能看到" : "已回复，访客可见") : "";
           var replySaving = false;
           replySave.addEventListener("click", function () {
             if (replySaving) return;
@@ -17436,8 +17836,7 @@
               if (out.data && out.data.ok === true) {
                 var saved = out.data.message
                   ? gbNormalize(out.data.message) : null;
-                gbMsgs.forEach(function (x) {
-                  if (x.id !== m.id) return;
+                gbEachEverywhere(m.id, function (x) {
                   x.reply = saved && saved.reply ? saved.reply : text;
                   x.replyTs = saved && saved.replyTs ? saved.replyTs
                     : (text ? Date.now() : 0);
@@ -17446,8 +17845,10 @@
                 renderMsgs();
                 renderAdminGuestbook();
                 adminStatus("#admin-gb-status",
-                  text ? "回复已保存，访客刷新留言板就能看到。"
-                       : "回复已撤下，访客刷新后就看不到了。", "ok");
+                  text ? (m.private
+                           ? "回复已保存，只有你和发的人能看到，对方刷新留言板就能看到。"
+                           : "回复已保存，访客刷新留言板就能看到。")
+                       : "回复已撤下，对方刷新后就看不到了。", "ok");
                 toast(text ? "回复已发表" : "回复已撤下");
                 return;
               }
@@ -17527,10 +17928,9 @@
                   body: JSON.stringify({ password: adminPw, id: r.id })
                 }, 15000).then(function (out) {
                   if (out.data && out.data.ok === true) {
-                    gbMsgs.forEach(function (x) {
-                      if (x.id === m.id)
-                        x.replies = (x.replies || []).filter(
-                          function (y) { return y.id !== r.id; });
+                    gbEachEverywhere(m.id, function (x) {
+                      x.replies = (x.replies || []).filter(
+                        function (y) { return y.id !== r.id; });
                     });
                     renderMsgs();
                     renderAdminGuestbook();
@@ -17557,6 +17957,13 @@
                 });
               });
               vRow.appendChild(vTxt);
+              vRow.appendChild(makeAdminBlockBtn("reply", r.id, r.name,
+                function () {
+                  gbEachEverywhere(m.id, function (x) {
+                    x.replies = (x.replies || []).filter(
+                      function (y) { return y.id !== r.id; });
+                  });
+                }));
               vRow.appendChild(vDel);
               vBox.appendChild(vRow);
             });
@@ -17569,6 +17976,8 @@
       if (adminGbRefresh) {
         adminGbRefresh.addEventListener("click", function () {
           adminStatus("#admin-gb-status", "正在刷新留言…");
+          loadAdminBlocked();
+          loadAdminGuestbook();
           loadGuestbook(true).then(function (ok) {
             renderAdminGuestbook();
             adminStatus("#admin-gb-status",
@@ -17703,6 +18112,15 @@
           meta.appendChild(treeTag);
           meta.appendChild(kind);
           if (when.textContent) meta.appendChild(when);
+          meta.appendChild(makeAdminBlockBtn("ornament", o.id, o.name,
+            function () {
+              if (typeof window.__xmReloadOrnaments === "function")
+                window.__xmReloadOrnaments();
+              loadAdminXmas();
+            }, { custom: true, statusId: "#admin-xm-status",
+              noun: "挂饰",
+              extra: { tree: typeof o.tree === "number" ? o.tree : 1,
+                slot: typeof o.slot === "number" ? o.slot : null } }));
           meta.appendChild(del);
           row.appendChild(meta);
           if (o.msg) {
@@ -17788,6 +18206,16 @@
                 });
               });
               xvRow.appendChild(xvTxt);
+              if (!r.owner) {
+                xvRow.appendChild(makeAdminBlockBtn(
+                  "ornament-reply", r.id, r.name,
+                  function () {
+                    if (typeof window.__xmReloadOrnaments === "function")
+                      window.__xmReloadOrnaments();
+                    loadAdminXmas();
+                  }, { custom: true, statusId: "#admin-xm-status",
+                    noun: "挂饰回复" }));
+              }
               xvRow.appendChild(xvDel);
               xvBox.appendChild(xvRow);
             });
