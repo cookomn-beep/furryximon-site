@@ -2611,6 +2611,53 @@
       }
       .b-prev-lines i.w72 { width: 72%; }
       .b-prev-lines i.w46 { width: 46%; }
+      /* Once real messages land, the skeleton lines give way
+         to the two newest public ones, same strip height so
+         the four directory cards stay one set. */
+      .b-prev-lines.has-msgs { max-width: none; gap: 7px; }
+      .gb-prev-line {
+        display: flex; align-items: baseline; gap: 8px;
+        min-width: 0; white-space: nowrap;
+        font-size: 0.84rem; line-height: 1.35; color: var(--h-ink-2);
+      }
+      .gb-prev-line b {
+        flex: none; max-width: 6em; overflow: hidden;
+        text-overflow: ellipsis; font-weight: 600; color: var(--h-ink);
+      }
+      .gb-prev-line span { overflow: hidden; text-overflow: ellipsis; }
+      .gb-prev-line time {
+        flex: none; margin-left: auto;
+        font-size: 0.72rem; color: var(--h-ink-3);
+      }
+      /* Random rotation (every 5s): opacity + a 4px settle
+         only, so a switch never reflows the card or fights
+         the scroll. Out is quicker than in, second line
+         trails by a beat. */
+      .gb-prev-line {
+        transition: opacity 340ms var(--ease-enter),
+          transform 340ms var(--ease-enter);
+      }
+      .gb-prev-line:nth-child(2) { transition-delay: 55ms; }
+      .b-prev-lines.gb-fading .gb-prev-line {
+        opacity: 0; transform: translateY(4px);
+        transition-duration: 220ms; transition-delay: 0s;
+        transition-timing-function: var(--ease-exit);
+      }
+      /* Skeleton breathes while messages load, so the strip
+         reads as loading rather than an empty board. */
+      .b-prev-lines:not(.has-msgs) i {
+        animation: gb-skel 1.6s ease-in-out infinite;
+      }
+      .b-prev-lines:not(.has-msgs) i.w72 { animation-delay: 0.15s; }
+      .b-prev-lines:not(.has-msgs) i.w46 { animation-delay: 0.3s; }
+      @keyframes gb-skel {
+        0%, 100% { opacity: 0.5; }
+        50% { opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .gb-prev-line { transition: none; }
+        .b-prev-lines:not(.has-msgs) i { animation: none; }
+      }
       @media (max-width: 560px) {
         .b-row { padding: 18px 18px 16px; gap: 0; }
         .b-row .en { display: block; }
@@ -6508,7 +6555,7 @@
               <span class="b-card-top"><span class="no">04</span><span class="en" aria-hidden="true">GUESTBOOK</span>
               <span class="arr" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4.5 12h13.5M12.75 5.25 19.5 12l-6.75 6.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
               <span class="t">留言板</span>
-              <span class="b-prev b-prev-lines" aria-hidden="true"><i></i><i class="w72"></i><i class="w46"></i></span>
+              <span class="b-prev b-prev-lines" id="home-gb-prev" aria-hidden="true"><i></i><i class="w72"></i><i class="w46"></i></span>
             </a>
           </nav>
         </section>
@@ -6935,7 +6982,7 @@
             </section>
             <section class="admin-sec" data-admin-sec="preview" aria-label="目录预览图编辑">
               <h3>目录预览图</h3>
-              <p class="admin-note" style="margin-bottom:14px">主页目录卡（音乐收藏 / 图集 / 文档）每张有 4 个预览位。点一个位置，从专辑封面、书封面、角色图、图库里选，或从手机上传；选完主页立刻换上，点「保存预览图」后访客刷新也能看到。留言板卡是线条样式，没有预览图。保存与上传要在 furryximon.cv 上使用。</p>
+              <p class="admin-note" style="margin-bottom:14px">主页目录卡（音乐收藏 / 图集 / 文档）每张有 4 个预览位。点一个位置，从专辑封面、书封面、角色图、图库里选，或从手机上传；选完主页立刻换上，点「保存预览图」后访客刷新也能看到。留言板卡会先显示最新两条公开留言，之后每 5 秒随机轮播，不用选图。保存与上传要在 furryximon.cv 上使用。</p>
               <div id="admin-preview-rows"></div>
               <div id="admin-preview-picker" hidden></div>
               <input type="file" id="admin-preview-file" accept="image/*" hidden />
@@ -13604,6 +13651,7 @@
       var gbState = GB_ON_DOMAIN ? "loading" : "offdomain";
       var gbLoadedAt = 0, gbLoadGen = 0, gbNewId = null;
       var msgList = $("#msg-list");
+      var homeGbPrev = $("#home-gb-prev"), homeGbPrevHTML = "";
       var msgName = $("#msg-name"), msgText = $("#msg-text"),
           msgCount = $("#msg-count"), msgSend = $("#msg-send"),
           msgPrivate = $("#msg-private");
@@ -13674,6 +13722,190 @@
         return d.getFullYear() === now.getFullYear()
           ? base : d.getFullYear() + "年" + base;
       }
+      /* Homepage directory card: public messages replace the
+         skeleton lines, so the card never reads as an empty
+         board. It opens on the two newest, then randomly
+         rotates pairs every 5 seconds (shuffle bag, so every
+         message gets its turn and a pair never repeats back
+         to back). Private and masked messages stay out;
+         loading keeps the breathing lines, and empty /
+         failed / off-domain say so in words. Rotation only
+         runs while the card is on screen on the home page,
+         pauses under the reader's finger or cursor, and
+         stays still under reduced motion — the switch itself
+         is opacity + 4px, nothing that can jank a scroll. */
+      var gbPrevPool = [], gbPrevBag = [], gbPrevShown = [],
+          gbPrevSig = "", gbPrevTimer = null, gbPrevFadeTimer = null,
+          gbPrevSlowTimer = null, gbPrevVisible = false,
+          gbPrevHeld = false;
+      function gbPrevPublic() {
+        return gbMsgs.filter(function (m) {
+          return !m.private && !m.masked && m.message.trim();
+        });
+      }
+      function gbPrevLineHTML(m) {
+        return '<span class="gb-prev-line"><b>' +
+          esc(m.name || "匿名朋友") + "</b><span>" +
+          esc(m.message.replace(/\s+/g, " ").trim()) + "</span>" +
+          (m.ts ? "<time>" + esc(gbWhen(m.ts)) + "</time>" : "") +
+          "</span>";
+      }
+      function gbPrevSetHTML(html) {
+        if (!homeGbPrev || html === homeGbPrevHTML) return;
+        homeGbPrevHTML = html;
+        homeGbPrev.classList.add("has-msgs");
+        homeGbPrev.innerHTML = html;
+      }
+      function gbPrevCanRotate() {
+        return gbPrevPool.length > 2 && gbPrevVisible && !gbPrevHeld &&
+          !document.hidden && !reducedMotion &&
+          (currentPage === "home" || !currentPage);
+      }
+      function gbPrevSchedule() {
+        if (gbPrevTimer) { clearTimeout(gbPrevTimer); gbPrevTimer = null; }
+        if (!gbPrevCanRotate()) return;
+        gbPrevTimer = setTimeout(gbPrevRotate, 5000);
+      }
+      function gbPrevResume() {
+        if (!gbPrevTimer && !gbPrevFadeTimer) gbPrevSchedule();
+      }
+      function gbPrevStop() {
+        if (gbPrevTimer) { clearTimeout(gbPrevTimer); gbPrevTimer = null; }
+        if (gbPrevFadeTimer) {
+          clearTimeout(gbPrevFadeTimer); gbPrevFadeTimer = null;
+        }
+        if (homeGbPrev) homeGbPrev.classList.remove("gb-fading");
+      }
+      function gbPrevDraw() {
+        if (gbPrevBag.length < 2) {
+          gbPrevBag = gbPrevPool.map(function (_, i) { return i; });
+          for (var i = gbPrevBag.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = gbPrevBag[i]; gbPrevBag[i] = gbPrevBag[j];
+            gbPrevBag[j] = t;
+          }
+        }
+        var a = gbPrevPool[gbPrevBag.pop()],
+            b = gbPrevPool[gbPrevBag.pop()];
+        /* Never deal the pair already on screen when a third
+           message exists to swap in. */
+        if (gbPrevPool.length > 2 && gbPrevBag.length &&
+            gbPrevShown.indexOf(a.id) >= 0 &&
+            gbPrevShown.indexOf(b.id) >= 0) {
+          var swap = gbPrevPool[gbPrevBag.pop()];
+          gbPrevBag.push(gbPrevPool.indexOf(b));
+          b = swap;
+        }
+        return [a, b];
+      }
+      function gbPrevRotate() {
+        gbPrevTimer = null;
+        if (!gbPrevCanRotate()) return;
+        var pair = gbPrevDraw();
+        gbPrevShown = [pair[0].id, pair[1].id];
+        homeGbPrev.classList.add("gb-fading");
+        gbPrevFadeTimer = setTimeout(function () {
+          gbPrevFadeTimer = null;
+          gbPrevSetHTML(pair.map(gbPrevLineHTML).join(""));
+          /* New lines are born in the faded state; one frame
+             later they settle in, second line trailing. */
+          requestAnimationFrame(function () {
+            void homeGbPrev.offsetHeight;
+            homeGbPrev.classList.remove("gb-fading");
+          });
+        }, 230);
+        gbPrevSchedule(); /* next switch 5s after this one */
+      }
+      function renderHomeGbPreview() {
+        if (!homeGbPrev) return;
+        if (gbState === "offdomain") {
+          gbPrevStop(); gbPrevPool = []; gbPrevSig = "";
+          gbPrevSetHTML('<span class="gb-prev-line"><span>在 furryximon.cv 看大家的留言</span></span>');
+          return;
+        }
+        if (gbState === "loading" && !gbMsgs.length) {
+          /* Skeleton lines stay, but a load that drags past
+             6s says so in words instead of looking empty. */
+          if (!gbPrevSlowTimer && !homeGbPrevHTML) {
+            gbPrevSlowTimer = setTimeout(function () {
+              gbPrevSlowTimer = null;
+              if (gbState === "loading" && !gbMsgs.length)
+                gbPrevSetHTML('<span class="gb-prev-line"><span>正在加载留言，点开看看</span></span>');
+            }, 6000);
+          }
+          return;
+        }
+        if (gbPrevSlowTimer) {
+          clearTimeout(gbPrevSlowTimer); gbPrevSlowTimer = null;
+        }
+        if (gbState === "error" && !gbMsgs.length) {
+          gbPrevStop(); gbPrevPool = []; gbPrevSig = "";
+          gbPrevSetHTML('<span class="gb-prev-line"><span>留言没加载出来，点开看看</span></span>');
+          return;
+        }
+        var pub = gbPrevPublic();
+        var sig = pub.map(function (m) { return m.id; }).join(",");
+        gbPrevPool = pub;
+        if (sig === gbPrevSig) { gbPrevResume(); return; }
+        gbPrevSig = sig; gbPrevBag = [];
+        if (!pub.length) {
+          gbPrevStop(); gbPrevShown = [];
+          gbPrevSetHTML('<span class="gb-prev-line"><span>' +
+            (gbMsgs.length ? "点开看看留言板" : "还没有留言，来留第一句吧") +
+            "</span></span>");
+          return;
+        }
+        /* Fresh data (first load, a new message, a mask or a
+           delete) lands on the two newest; rotation carries
+           on from there. A mid-fade swap is cancelled so a
+           stale pair can never land over the fresh one. */
+        if (gbPrevFadeTimer) {
+          clearTimeout(gbPrevFadeTimer); gbPrevFadeTimer = null;
+          homeGbPrev.classList.remove("gb-fading");
+        }
+        var first = pub.slice(0, 2);
+        gbPrevShown = first.map(function (m) { return m.id; });
+        gbPrevSetHTML(first.map(gbPrevLineHTML).join(""));
+        gbPrevSchedule();
+      }
+      /* Rotation gates: on screen, tab visible, not held. */
+      if (homeGbPrev && "IntersectionObserver" in window) {
+        new IntersectionObserver(function (entries) {
+          gbPrevVisible = entries.some(function (e) {
+            return e.isIntersecting;
+          });
+          if (gbPrevVisible) gbPrevResume();
+          else if (gbPrevTimer) {
+            clearTimeout(gbPrevTimer); gbPrevTimer = null;
+          }
+        }, { threshold: 0.25 }).observe(homeGbPrev);
+      } else {
+        gbPrevVisible = true;
+      }
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+          if (gbPrevTimer) { clearTimeout(gbPrevTimer); gbPrevTimer = null; }
+        } else gbPrevResume();
+      });
+      var gbPrevCard = homeGbPrev && homeGbPrev.closest
+        ? homeGbPrev.closest("a") : null;
+      if (gbPrevCard) {
+        var gbPrevHold = function () {
+          gbPrevHeld = true;
+          if (gbPrevTimer) { clearTimeout(gbPrevTimer); gbPrevTimer = null; }
+        };
+        var gbPrevRelease = function () {
+          gbPrevHeld = false;
+          gbPrevResume();
+        };
+        gbPrevCard.addEventListener("mouseenter", gbPrevHold);
+        gbPrevCard.addEventListener("mouseleave", gbPrevRelease);
+        gbPrevCard.addEventListener("focusin", gbPrevHold);
+        gbPrevCard.addEventListener("focusout", gbPrevRelease);
+        gbPrevCard.addEventListener("pointerdown", gbPrevHold);
+        gbPrevCard.addEventListener("pointerup", gbPrevRelease);
+        gbPrevCard.addEventListener("pointercancel", gbPrevRelease);
+      }
       /* break-ui worst case: a very long message or reply
          folds to six lines with an expand button, so one
          wall of text can never bury the rest of the board.
@@ -13711,6 +13943,7 @@
       }
       function renderMsgs() {
         progressDirty = true;
+        renderHomeGbPreview();
         if (gbState === "offdomain") {
           msgList.innerHTML = '<div class="msg-state"><p>留言列表要在 furryximon.cv 上才能看到。</p></div>';
           return;
@@ -14062,19 +14295,28 @@
       }
       renderMsgs();
       /* Load when the board first comes into view (it starts
-         display:none on other pages), and refresh on later
-         visits once the list is a minute old or failed. */
+         display:none on other pages) or when the homepage
+         guestbook card does — its preview needs the same
+         data — and refresh on later visits once the list is
+         a minute old or failed. An idle-time load backs the
+         observer up: the card once sat on its skeleton lines
+         looking empty because the observer alone never
+         fired, and one small JSON at idle costs the hero
+         nothing (the in-flight dedupe keeps it to one). */
       if (GB_ON_DOMAIN) {
-        if ("IntersectionObserver" in window && msgList) {
+        if ("IntersectionObserver" in window && (msgList || homeGbPrev)) {
           var gbIO = new IntersectionObserver(function (entries) {
             if (entries.some(function (e) { return e.isIntersecting; })) {
               loadGuestbook(false);
             }
           }, { rootMargin: "480px 0px" });
-          gbIO.observe(msgList);
-        } else {
-          setTimeout(function () { loadGuestbook(false); }, 800);
+          if (msgList) gbIO.observe(msgList);
+          if (homeGbPrev) gbIO.observe(homeGbPrev);
         }
+        var gbIdleLoad = function () { loadGuestbook(false); };
+        if ("requestIdleCallback" in window)
+          requestIdleCallback(gbIdleLoad, { timeout: 2500 });
+        else setTimeout(gbIdleLoad, 1400);
         window.addEventListener("online", function () {
           if (gbState === "error") loadGuestbook(true);
         });
