@@ -1162,6 +1162,10 @@
          a screen) plus every card held large textures resident
          through the scroll that triggered them. */
       html.js .rv.rv-done { transition: none; }
+      /* Keyboard focus landing inside a not-yet-revealed block
+         reveals it at once — a focused control is never left
+         invisible below the fold. */
+      html.js .rv:focus-within { opacity: 1; transform: none; }
       /* Done means landed, guaranteed: once JS marks a block
          done (after the longest child tail), its staggered
          children rest at final state with no entrance
@@ -3713,6 +3717,17 @@
         box-shadow: 0 0 0 3px var(--accent); }
       .msg-private-switch[disabled] { opacity: 0.45; }
       .msg.is-private { background: var(--accent-soft); }
+      /* Masked message (站主屏蔽): the board never receives the
+         name or body (the Worker withholds them), so this box
+         is all that stands where the content was — sending
+         time above it and every reply below it stay visible. */
+      .msg.is-masked .who { color: var(--ink-3); }
+      .msg-mask-box { margin-top: 10px; padding: 13px 16px;
+        border-radius: var(--r-s); background: var(--fill);
+        color: var(--ink-2); display: flex; align-items: center;
+        gap: 10px; font-size: var(--fs-m); line-height: 1.55; }
+      .msg-mask-box svg { width: 19px; height: 19px; flex: none;
+        color: var(--ink-3); }
       .msg .badge .lk, .admin-gb-meta .badge .lk { width: 11px; height: 11px;
         vertical-align: -1px; margin-right: 3px; }
       @media (prefers-reduced-motion: reduce) {
@@ -4218,6 +4233,16 @@
       }
       :root[data-theme="dark"] .admin-status.err, :root[data-theme="dark"] .admin-del { color: #ff8a8a; }
       :root[data-theme="light"] .admin-status.err, :root[data-theme="light"] .admin-del { color: #c93a3a; }
+      /* Mask toggle sits left of 拉黑/删除 and takes over the
+         auto margin that pushes the group right; reversible,
+         so it stays neutral instead of delete-red, and reads
+         as on (accent) while the message is masked. */
+      .admin-gb-meta .admin-del.admin-mask { margin-left: auto;
+        color: var(--ink-2); }
+      .admin-gb-meta .admin-mask ~ .admin-del { margin-left: 0; }
+      .admin-gb-meta .admin-del.admin-mask.on {
+        background: var(--accent-soft); color: var(--accent-ink);
+        font-weight: 700; }
       .admin-prev {
         position: relative; aspect-ratio: 4 / 3; border-radius: var(--r-m);
         background: var(--surface-2); overflow: hidden; margin-bottom: 14px;
@@ -5584,6 +5609,10 @@
          batches, directory rows, album/book/gallery walls).
          The 收藏轮换 trio joins in when its section reveals —
          and again on each shuffle re-render. --- */
+      /* The today section itself rests visible (its cover and
+         buttons are controls, never held at opacity 0 below
+         the fold); only the 收藏轮换 trio staggers in. */
+      html.js #today-sec.rv { opacity: 1; }
       html.js #today-sec.rv.in .today-recent-item {
         /* backwards fill only: a forwards fill would keep
            overriding the press dip after the entrance lands. */
@@ -6300,8 +6329,10 @@
 
     <!-- Music capsule, alone at the top-left on every page:
          circular cover disc (spins while playing, freezes
-         on pause) + the play/pause key, the only control.
-         Nothing autoplays; only the key starts the music. -->
+         on pause) + the play/pause key. Music autoplays on
+         entry where the browser allows it, otherwise the
+         first tap anywhere starts it; the key pauses and
+         resumes, and a manual pause is never overridden. -->
     <div class="bgm-capsule glass-clear" id="bgm-capsule">
       <span class="bgm-cover" id="bgm-cover" aria-hidden="true"><img id="bgm-cover-img" src="assets/bgm-cover.webp" alt="" width="28" height="28" decoding="async" /></span>
       <button class="bgm-btn" id="bgm-btn" type="button" aria-label="播放音乐" aria-pressed="false" title="音乐">
@@ -6778,8 +6809,8 @@
     </div>
     <audio id="player" preload="none"></audio>
     <!-- Music library player; src is chosen from HOME_TRACKS
-         in the script only when the visitor taps the music
-         button. No autoplay, no preload. -->
+         in the script, which tries to autoplay it on entry
+         and otherwise starts it on the first tap anywhere. -->
     <audio id="bgm" preload="none"></audio>
     <div class="bgm-drops" id="bgm-drops" aria-hidden="true"></div>
 
@@ -6955,7 +6986,7 @@
             </section>
             <section class="admin-sec" aria-label="留言管理">
               <h3>留言管理</h3>
-              <p class="admin-note" style="margin-bottom:14px">访客留言会公开显示在留言板上，访客也能互相回复；标着「私密」的是访客打开了「只给站主看」的留言，只有你和发的人（靠对方浏览器记住身份）能看到，你的回复也只有你们能看到。每条下面可以写站主回复（带「站主回复」标识），保存后对方刷新就能看到；清空回复再保存即撤下。访客回复不合适可以单独删除；删除留言会连同它下面的回复一起删，立即生效。恶意留言点「拉黑」会按对方的网络标识封禁、同时删掉这条——想拉黑就别先单独删除，删了就找不到人了。对方换网络或开 VPN 还能绕过；已拉黑名单在下方，可以解除。</p>
+              <p class="admin-note" style="margin-bottom:14px">访客留言会公开显示在留言板上，访客也能互相回复；标着「私密」的是访客打开了「只给站主看」的留言，只有你和发的人（靠对方浏览器记住身份）能看到，你的回复也只有你们能看到。每条下面可以写站主回复（带「站主回复」标识），保存后对方刷新就能看到；清空回复再保存即撤下。访客回复不合适可以单独删除；删除留言会连同它下面的回复一起删，立即生效。不想删、又不想让别人看到内容的，点「屏蔽」：访客只能看到发送时间和下面的回复，昵称和内容都藏起来，你在管理端还能看原文，随时能解除屏蔽。恶意留言点「拉黑」会按对方的网络标识封禁、同时删掉这条——想拉黑就别先单独删除，删了就找不到人了。对方换网络或开 VPN 还能绕过；已拉黑名单在下方，可以解除。</p>
               <div id="admin-gb-rows"></div>
               <button class="btn ghost pressable admin-add" id="admin-gb-refresh" type="button">刷新留言列表</button>
               <p class="admin-status" id="admin-gb-status" aria-live="polite"></p>
@@ -9218,12 +9249,15 @@
       /* ================= Music library =================
          The top-left music capsule (every page, alone in
          its corner; only the light switch is home-only)
-         plays from a small track library: nothing plays on
-         entry, on a first tap elsewhere, or on scroll —
-         only tapping the button starts a track (one at
-         random, never the same as last visit when the pool
-         has more than one), tapping it again pauses, a
-         finished track rolls into another random pick. The
+         plays from a small track library: it tries to
+         autoplay on entry, and where the browser blocks
+         audible autoplay the first tap, click, or key press
+         anywhere starts it instead (one track at random,
+         never the same as last visit when the pool has more
+         than one). Tapping the button pauses, tapping it
+         again resumes, a finished track rolls into another
+         random pick, and a manual pause is never overridden
+         by later taps. The
          capsule's circular cover is the current track's
          cover, spinning while it plays and frozen on pause;
          no titles are shown.
@@ -9254,7 +9288,7 @@
          Nothing is mapped yet; every album track still
          resolves to its preview. */
       var HOME_TRACKS = [
-        { src: "assets/bgm.m4a", cover: "assets/bgm-cover.webp" }
+        { src: "assets/bgm.m4a?v=20261225a", cover: "assets/bgm-cover.webp" }
       ];
       var BGM_DEFAULT_COVER = "assets/bgm-cover.webp";
       /* Per-album overrides, keyed album k -> track title
@@ -9408,12 +9442,53 @@
           catch (e) { /* older engine */ }
         }
       }
-      /* Manual play only: the music button (and the
-         lock-screen play control resuming it). Nothing
-         calls this on entry, on a tap elsewhere, or on
-         scroll. A rejection that is not an interruption
-         skips to the next track via bgmTrackFailed. */
-      function bgmPlay() {
+      /* Autoplay on entry, as far as the browser allows:
+         bgmPlay(true) runs once at init below. Browsers
+         block audible autoplay without a prior interaction
+         on most visits, so a blocked attempt arms a
+         first-gesture starter instead — the first tap,
+         click, or key press anywhere (the capsule key keeps
+         its own meaning) starts the music. Once the music
+         actually plays, or the visitor uses the capsule key
+         themselves, the starter disarms for good: a manual
+         pause is respected and later taps never restart it.
+         While the Christmas layer is open or an album
+         preview is sounding, the starter waits rather than
+         interrupting either. */
+      var bgmAutoArm = null; /* first-gesture starter while blocked */
+      function bgmDisarmAuto() {
+        if (!bgmAutoArm) return;
+        document.removeEventListener("pointerdown", bgmAutoArm, true);
+        document.removeEventListener("click", bgmAutoArm, true);
+        document.removeEventListener("keydown", bgmAutoArm, true);
+        bgmAutoArm = null;
+      }
+      function bgmArmAuto() {
+        if (bgmAutoArm || !HOME_TRACKS.length || !bgmAudio) return;
+        bgmAutoArm = function (e) {
+          if (e.key === "Escape" || e.key === "Shift" ||
+              e.key === "Control" || e.key === "Alt" ||
+              e.key === "Meta") return;
+          var t = e.target;
+          if (t && t.closest && t.closest("#bgm-btn")) return;
+          if (!bgmAudio.paused && !bgmAudio.ended) {
+            bgmDisarmAuto(); return;
+          }
+          if (document.querySelector("#xm-xmas .overlay.open")) return;
+          if (typeof audio !== "undefined" && audio && !audio.paused) return;
+          bgmPlay(false);
+        };
+        document.addEventListener("pointerdown", bgmAutoArm, true);
+        document.addEventListener("click", bgmAutoArm, true);
+        document.addEventListener("keydown", bgmAutoArm, true);
+      }
+      /* Called by the entry autoplay attempt (auto), the
+         armed first-gesture starter, the music button, and
+         the lock-screen play control. A manual rejection
+         that is not an interruption skips to the next track
+         via bgmTrackFailed; an autoplay rejection just arms
+         the starter, with no toast on entry. */
+      function bgmPlay(auto) {
         if (!HOME_TRACKS.length || !bgmAudio) return;
         /* One sound at a time: starting the home music
            pauses any album preview and the Christmas-tree
@@ -9434,7 +9509,16 @@
         }
         var p = bgmAudio.play();
         if (p && p.catch) p.catch(function (err) {
-          if (err && err.name === "AbortError") { bgmReflect(); return; }
+          if (auto) {
+            /* Blocked by the autoplay policy (or the file
+               hiccuped) before any interaction: stay quiet
+               and let the first gesture retry. */
+            bgmArmAuto();
+            bgmReflect();
+            return;
+          }
+          if (err && (err.name === "AbortError" ||
+              err.name === "NotAllowedError")) { bgmReflect(); return; }
           bgmTrackFailed();
         });
         bgmReflect();
@@ -9457,10 +9541,19 @@
         var p = bgmAudio.play();
         if (p && p.catch) p.catch(function (err) {
           if (err && err.name === "AbortError") { bgmReflect(); return; }
+          if (err && err.name === "NotAllowedError") {
+            /* The gesture that started this has expired;
+               the next tap anywhere retries. */
+            bgmArmAuto();
+            bgmReflect();
+            return;
+          }
           bgmTrackFailed();
         });
       }
       function bgmToggle() {
+        /* The visitor is driving now; no auto-start later. */
+        bgmDisarmAuto();
         bgmPausedByPreview = false;
         if (!bgmAudio.paused && !bgmAudio.ended) {
           bgmAudio.pause();
@@ -9492,6 +9585,7 @@
       if (bgmAudio) {
         bgmAudio.addEventListener("play", function () {
           bgmFailStreak = 0;
+          bgmDisarmAuto();
           bgmReflect();
         });
         bgmAudio.addEventListener("pause", bgmReflect);
@@ -9587,17 +9681,19 @@
       fxBtns.forEach(function (b) {
         b.addEventListener("click", bgmDropsSync);
       });
-      /* No autoplay: entering the site, tapping anywhere
-         else, and scrolling all leave the music silent.
-         The audio is not assigned or preloaded until the
-         visitor taps the capsule's play key; until then the
-         disc shows the track that key will play, still, and
-         the key rests in its play state. */
+      /* Autoplay on entry: pick the track, show its cover,
+         then try to play right away. Where the browser
+         blocks audible autoplay, bgmPlay(true) arms the
+         first-gesture starter instead (see bgmArmAuto), so
+         the first tap or key press anywhere starts it. A
+         background tab never starts sound on its own; it
+         arms the starter for when the visitor arrives. */
       if (HOME_TRACKS.length) {
         bgmIdx = bgmInitialPick();
         bgmSetCover(bgmIdx);
       }
       bgmReflect();
+      if (document.hidden) bgmArmAuto(); else bgmPlay(true);
 
       /* --- Layered parallax (pointer / tilt, restrained) ---
          Target from mouse position over the stage or device
@@ -13441,6 +13537,28 @@
            POST /api/guestbook/blocked   -> admin only {password}
                                          -> {ok, blocked:[{hash,name,ts}]}
            POST /api/guestbook/unblock   -> admin only {password, hash}
+           POST /api/guestbook/mask      -> admin only {password, id,
+                                         masked:boolean} -> {ok:true,
+                                         masked}. Masking a public
+                                         message hides its name and
+                                         body from every visitor
+                                         (sender included): the public
+                                         GET then returns that row as
+                                         {id, masked:true, ts, likes,
+                                         reply?, replyTs?, replies}
+                                         with name/message withheld
+                                         entirely (never send them and
+                                         rely on the client to hide),
+                                         while time, likes, the owner
+                                         reply and visitor replies
+                                         stay visible and replyable.
+                                         The admin list still returns
+                                         the full name/message plus
+                                         masked:true. Unmasking
+                                         restores the public row.
+                                         (Do not encode this as
+                                         hidden:true — the client
+                                         reads that as private.)
          Those routes exist only on furryximon.cv (and localhost
          for testing); anywhere else — the card preview — the
          board says so plainly and the form is disabled instead
@@ -13529,6 +13647,8 @@
           likes: Math.max(0, Math.floor(Number(m.likes) || 0)),
           private: m.private === true || m.isPrivate === true ||
             m.visibility === "private" || m.hidden === true,
+          masked: m.masked === true || m.isMasked === true ||
+            m.masked === 1,
           reply: m.reply == null ? "" : String(m.reply),
           replyTs: Number(m.replyTs) || 0,
           replies: (Array.isArray(m.replies) ? m.replies : []).map(function (r) {
@@ -13654,7 +13774,8 @@
               'placeholder="你的名字（可不填）" aria-label="回复名字" ' +
               'data-vreply-name value="' + esc(vDraft.name || "") + '" />' +
               '<textarea class="field" maxlength="200" rows="2" ' +
-              'placeholder="回复' + esc(m.name || "匿名朋友") + '…" ' +
+              'placeholder="' + (m.masked ? "回复这条留言…"
+                : "回复" + esc(m.name || "匿名朋友") + "…") + '" ' +
               'aria-label="回复内容" data-vreply-text>' +
               esc(vDraft.text || "") + "</textarea>" +
               '<div class="msg-vreply-actions">' +
@@ -13675,19 +13796,28 @@
             "<span>点赞" + (m.likes ? " " + m.likes : "") + "</span></button>" +
             '<button type="button" class="msg-reply-btn" data-vreply-toggle="' +
             esc(m.id) + '" aria-expanded="' + (vFormOpen ? "true" : "false") +
-            '" aria-label="回复' + esc(m.name || "匿名朋友") + '的留言">' +
+            '" aria-label="' + (m.masked ? "回复这条已屏蔽的留言"
+              : "回复" + esc(m.name || "匿名朋友") + "的留言") + '">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17 4 12l5-5"/><path d="M4 12h9a7 7 0 0 1 7 7v1"/></svg>' +
             "<span>回复" + (m.replies && m.replies.length
               ? " " + m.replies.length : "") + "</span></button></div>";
+          var maskBox = m.masked
+            ? '<div class="msg-mask-box">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.7 3.2 10 7a12.6 12.6 0 0 1-3.2 3.9M6.6 6.9A12.4 12.4 0 0 0 2 12c1.3 3.8 5 7 10 7 1.5 0 2.9-.3 4.1-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>' +
+              "<span>这条留言的内容已被站主屏蔽。</span></div>"
+            : "";
           return '<div class="msg' + (m.private ? " is-private" : "") +
+            (m.masked ? " is-masked" : "") +
             (gbNewId && m.id === gbNewId ? " new" : "") +
             (enterStagger && mi < 6 ? " msg-enter" : "") + '" style="--i:' + mi + '">' +
-            '<div class="meta"><span class="who">' + esc(m.name || "匿名朋友") + '</span>' +
+            '<div class="meta"><span class="who">' +
+            esc(m.masked ? "已屏蔽的留言" : (m.name || "匿名朋友")) + '</span>' +
             (m.private
               ? '<span class="badge blue"><svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>只给站主看</span>'
               : "") +
             '<span class="when">' + esc(gbWhen(m.ts)) + "</span></div>" +
-            gbLongHTML(m.id, "msg", m.message) + acts + reply +
+            (m.masked ? maskBox : gbLongHTML(m.id, "msg", m.message)) +
+            acts + reply +
             vreplies + vForm + "</div>";
         }).join("") + (gbMsgs.length > gbShownCount
           ? '<button type="button" class="list-more" id="msg-more">显示更多留言（还有 ' +
@@ -13899,7 +14029,8 @@
           gbMsgs.forEach(function (m) { prevIds[m.id] = true; });
           var hadLoaded = gbLoadedAt > 0;
           gbMsgs = out.data.messages.map(gbNormalize)
-            .filter(function (m) { return m.message.trim(); })
+            .filter(function (m) {
+              return m.message.trim() || m.masked; })
             .sort(function (a, b) { return b.ts - a.ts; });
           if (hadLoaded) {
             var fresh = gbMsgs.filter(function (m) { return m.id && !prevIds[m.id]; })[0];
@@ -17463,7 +17594,8 @@
           }
           gbAdminFailed = false;
           gbAdminMsgs = list.map(gbNormalize)
-            .filter(function (m) { return m.message.trim(); })
+            .filter(function (m) {
+              return m.message.trim() || m.masked; })
             .sort(function (a, b) { return b.ts - a.ts; });
           renderAdminGuestbook();
           return true;
@@ -17553,6 +17685,76 @@
             disarm();
             adminStatus(statusId,
               "网络不通，没拉黑成，这条还没删。", "err");
+          });
+        });
+        return btn;
+      }
+      /* Mask / unmask one public message. Reversible, so a
+         single tap (no two-step confirm like delete/block).
+         Only an {ok:true} from POST /api/guestbook/mask flips
+         the state here; a missing backend says so and nothing
+         changes. Masking also drops the name/body from the
+         board copy in memory, and the board reloads either way
+         so unmasking brings the content back from the server. */
+      function makeAdminMaskBtn(m) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "admin-del admin-mask pressable" +
+          (m.masked ? " on" : "");
+        btn.textContent = m.masked ? "解除屏蔽" : "屏蔽";
+        btn.setAttribute("aria-pressed", m.masked ? "true" : "false");
+        btn.setAttribute("aria-label",
+          (m.masked ? "解除屏蔽" : "屏蔽") +
+          (m.name || "匿名朋友") + "的留言");
+        var masking = false;
+        btn.addEventListener("click", function () {
+          if (masking) return;
+          var target = !m.masked;
+          masking = true;
+          btn.textContent = target ? "屏蔽中…" : "解除中…";
+          setBusy(btn, true);
+          gbFetch("/api/guestbook/mask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(
+              { password: adminPw, id: m.id, masked: target })
+          }, 15000).then(function (out) {
+            if (out.data && out.data.ok === true) {
+              gbEachEverywhere(m.id, function (x) {
+                x.masked = target;
+              });
+              if (target) {
+                gbMsgs.forEach(function (x) {
+                  if (x.id === m.id) { x.name = ""; x.message = ""; }
+                });
+              }
+              renderMsgs();
+              renderAdminGuestbook();
+              loadGuestbook(true);
+              adminStatus("#admin-gb-status",
+                target
+                  ? "已屏蔽这条留言：访客只能看到发送时间和下面的回复，昵称和内容都看不到了。你在管理端还能看原文，随时能解除。"
+                  : "已解除屏蔽，访客刷新留言板就能看到内容了。",
+                "ok");
+              toast(target ? "已屏蔽" : "已解除屏蔽");
+              return;
+            }
+            masking = false;
+            setBusy(btn, false);
+            btn.textContent = m.masked ? "解除屏蔽" : "屏蔽";
+            var errText = out.data && (out.data.error || out.data.message);
+            adminStatus("#admin-gb-status",
+              errText ? "没屏蔽成：" + String(errText)
+                : (out.res && (out.res.status === 404 || out.res.status === 405)
+                  ? "屏蔽接口尚未开通，这条还没" +
+                    (target ? "屏蔽。" : "解除屏蔽。")
+                  : "没操作成，稍后再试。"), "err");
+          }).catch(function () {
+            masking = false;
+            setBusy(btn, false);
+            btn.textContent = m.masked ? "解除屏蔽" : "屏蔽";
+            adminStatus("#admin-gb-status",
+              "网络不通，没操作成。", "err");
           });
         });
         return btn;
@@ -17781,12 +17983,20 @@
             priv.innerHTML = '<svg class="lk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>私密 · 只有你们能看到';
             meta.appendChild(priv);
           }
+          if (m.masked) {
+            var maskedTag = document.createElement("span");
+            maskedTag.className = "badge";
+            maskedTag.textContent = "已屏蔽 · 访客看不到内容";
+            meta.appendChild(maskedTag);
+          }
           meta.appendChild(when);
+          if (!m.private) meta.appendChild(makeAdminMaskBtn(m));
           meta.appendChild(makeAdminBlockBtn("message", m.id, m.name,
             function () { gbRemoveEverywhere(m.id); }));
           meta.appendChild(del);
           var body = document.createElement("p");
-          body.textContent = m.message;
+          body.textContent = m.message.trim() ? m.message
+            : "（内容已屏蔽，点「刷新留言列表」可看原文）";
           row.appendChild(meta);
           row.appendChild(body);
           /* Owner reply editor: prefilled with the live reply
