@@ -6903,7 +6903,7 @@
             </section>
             <section class="admin-sec" aria-label="圣诞挂饰管理">
               <h3>圣诞挂饰</h3>
-              <p class="admin-note" style="margin-bottom:14px">玄暝的圣诞树上所有挂饰都在这里，公开和私密都能看（访客端永远看不到私密内容）。删除后立即生效，访客刷新圣诞树就看不到了。</p>
+              <p class="admin-note" style="margin-bottom:14px">玄暝的圣诞树上所有挂饰都在这里，公开和私密都能看（访客端永远看不到私密内容）。私密挂饰下面可以直接写站主回复，回复只挂在这件挂饰下、点开它才能看到，私密原文不会公开。删除后立即生效，访客刷新圣诞树就看不到了。</p>
               <div id="admin-xm-rows"></div>
               <button class="btn ghost pressable admin-add" id="admin-xm-refresh" type="button">刷新挂饰列表</button>
               <p class="admin-status" id="admin-xm-status" aria-live="polite"></p>
@@ -17589,6 +17589,10 @@
                    without tree read as 第1棵, slot>=15 derives it.
             POST /api/xmas/ornaments/delete {password,id,tree,slot}
              -> {ok:true}
+           POST /api/xmas/ornaments/replies/admin {password,id,message}
+             -> {ok:true, reply}  owner reply, private ornaments;
+                shown only inside that ornament, private
+                name/msg/img are never exposed to visitors
          Password travels in the POST body only, never a URL.
          A missing backend says so honestly instead of
          pretending the list is empty. */
@@ -17710,7 +17714,8 @@
             var xvBox = document.createElement("div");
             xvBox.className = "admin-vreplies";
             var xvHead = document.createElement("h4");
-            xvHead.textContent = "访客回复（" + o.replies.length + "）";
+            xvHead.textContent = (o.visibility === "private"
+              ? "站主回复（" : "回复（") + o.replies.length + "）";
             xvBox.appendChild(xvHead);
             o.replies.forEach(function (r) {
               var xvRow = document.createElement("div");
@@ -17758,7 +17763,7 @@
                 }, 15000).then(function (out) {
                   if (out.data && out.data.ok === true) {
                     adminStatus("#admin-xm-status",
-                      "已删除这条访客回复。", "ok");
+                      "已删除这条回复。", "ok");
                     toast("回复已删除");
                     if (typeof window.__xmReloadOrnaments === "function")
                       window.__xmReloadOrnaments();
@@ -17797,6 +17802,82 @@
             im.decoding = "async";
             im.src = o.img;
             row.appendChild(im);
+          }
+          /* Owner reply for private ornaments: the visitor side
+             never receives the private name/msg/img, only this
+             reply inside that one ornament, so the person who
+             hung it can come back and read the answer. */
+          if (o.visibility === "private") {
+            var xmReplyBox = document.createElement("div");
+            xmReplyBox.className = "admin-gb-reply";
+            var xmReplyInput = document.createElement("textarea");
+            xmReplyInput.className = "field";
+            xmReplyInput.maxLength = 200;
+            xmReplyInput.placeholder =
+              "回复这件私密挂饰，点开它的人能看到你的回复，原文仍只有你能看";
+            xmReplyInput.setAttribute("aria-label",
+              "回复" + (o.name || "匿名朋友") + "的私密挂饰");
+            var xmReplyActions = document.createElement("div");
+            xmReplyActions.className = "admin-gb-reply-actions";
+            var xmReplySave = document.createElement("button");
+            xmReplySave.type = "button";
+            xmReplySave.className = "admin-gb-reply-save pressable";
+            xmReplySave.textContent = "发送回复";
+            var xmRepliedTag = document.createElement("span");
+            xmRepliedTag.className = "admin-gb-replied";
+            xmRepliedTag.textContent = (o.replies && o.replies.length)
+              ? "已回复 " + o.replies.length + " 条" : "";
+            var xmReplySaving = false;
+            xmReplySave.addEventListener("click", function () {
+              if (xmReplySaving) return;
+              var text = xmReplyInput.value.trim().slice(0, 200);
+              if (!text) {
+                adminStatus("#admin-xm-status",
+                  "先写点内容再回复。", "err");
+                xmReplyInput.focus();
+                return;
+              }
+              xmReplySaving = true;
+              setBusy(xmReplySave, true);
+              btnState(xmReplySave, "loading", "发送中…");
+              adminStatus("#admin-xm-status", "正在发送回复…");
+              gbFetch("/api/xmas/ornaments/replies/admin", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password: adminPw,
+                  id: o.id, message: text })
+              }, 15000).then(function (out) {
+                if (out.data && out.data.ok === true) {
+                  adminStatus("#admin-xm-status",
+                    "回复已发送，点开这件挂饰就能看到，私密原文没有公开。", "ok");
+                  toast("回复已发送");
+                  if (typeof window.__xmReloadOrnaments === "function")
+                    window.__xmReloadOrnaments();
+                  loadAdminXmas();
+                  return;
+                }
+                xmReplySaving = false;
+                setBusy(xmReplySave, false);
+                btnState(xmReplySave, "error", "没发出去，再试", "发送回复");
+                var errText = out.data && (out.data.error || out.data.message);
+                adminStatus("#admin-xm-status",
+                  errText ? "回复没发出去：" + String(errText)
+                    : (out.res && (out.res.status === 404 || out.res.status === 405)
+                      ? "站主回复接口尚未开通，回复还没发出去，文字还留着。"
+                      : "回复没发出去，稍后再试，文字还留着。"), "err");
+              }).catch(function () {
+                xmReplySaving = false;
+                setBusy(xmReplySave, false);
+                btnState(xmReplySave, "error", "没发出去，再试", "发送回复");
+                adminStatus("#admin-xm-status",
+                  "网络不通，回复还没发出去，文字还留着。", "err");
+              });
+            });
+            xmReplyActions.appendChild(xmReplySave);
+            xmReplyActions.appendChild(xmRepliedTag);
+            xmReplyBox.appendChild(xmReplyInput);
+            xmReplyBox.appendChild(xmReplyActions);
+            row.appendChild(xmReplyBox);
           }
           box.appendChild(row);
         });
@@ -17851,6 +17932,7 @@
                     return { id: r.id == null ? "" : String(r.id),
                       name: r.name == null ? "" : String(r.name),
                       message: r.message == null ? "" : String(r.message),
+                      owner: r.owner === true,
                       ts: Number(r.ts) || 0 };
                   }).filter(function (r) { return r.message.trim(); })
               };
@@ -21229,15 +21311,19 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     var d = new Date(ts);
     return (d.getMonth() + 1) + "月" + d.getDate() + "日";
   }
-  function renderSheetReplies(o){
+  function renderSheetReplies(o, opts){
     var box = $("sheet-replies");
     if (!box) return;
     box.textContent = "";
+    var readOnly = !!(opts && opts.readOnly);
     var list = Array.isArray(o.replies) ? o.replies : [];
+    if (readOnly)
+      list = list.filter(function(r){ return r.owner === true; });
     var head = document.createElement("h4");
-    head.textContent = "回复" + (list.length ? "（" + list.length + "）" : "");
+    head.textContent = (readOnly ? "玄暝的回复" : "回复")
+      + (list.length ? "（" + list.length + "）" : "");
     box.appendChild(head);
-    if (!list.length){
+    if (!list.length && !readOnly){
       var empty = document.createElement("p");
       empty.className = "xm-reply-empty";
       empty.textContent = "还没有回复，来回一句吧。";
@@ -21259,6 +21345,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
       item.appendChild(txt);
       box.appendChild(item);
     });
+    if (readOnly) return;
     if (!XM_ON_DOMAIN || !o.id){
       var note = document.createElement("p");
       note.className = "xm-reply-empty";
@@ -21366,7 +21453,9 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
         + '</div>';
     } else if (!canSee){
       body.innerHTML = '<div class="sealed-box">' + sealHTML() + '<b>私密挂饰</b><br/>'
-        + '已经揭晓了，但这件只给玄暝看。</div>';
+        + '已经揭晓了，但这件只给玄暝看。</div>'
+        + '<div class="xm-replies" id="xm-sheet-replies"></div>';
+      renderSheetReplies(o, { readOnly: true });
     } else {
       var html = '<div class="body">';
       if (o.msg) html += '<div class="msg"></div>';
@@ -21473,14 +21562,18 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
             name: readable && o.name ? String(o.name) : "",
             msg: readable && o.msg ? String(o.msg) : "",
             img: readable && o.img ? String(o.img) : null,
-            replies: readable && Array.isArray(o.replies)
+            replies: state.revealed && Array.isArray(o.replies)
               ? o.replies.map(function(r){
                   r = r || {};
                   return { id: r.id != null ? String(r.id) : "",
                     name: r.name != null ? String(r.name) : "",
                     message: r.message != null ? String(r.message) : "",
+                    owner: r.owner === true,
                     ts: Number(r.ts) || 0 };
-                }).filter(function(r){ return r.message.trim(); })
+                }).filter(function(r){
+                  return r.message.trim()
+                    && (vis === "public" || r.owner === true);
+                })
               : []
           });
         });
