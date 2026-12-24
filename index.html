@@ -18740,7 +18740,7 @@
 
     </script>
   
-<!-- xm-xmas:start 圣诞特别活动（入口毛玻璃胶囊融入主站；大树薄荷绿绘本原色；平安夜12月24日20:00揭晓，私密仅管理端；每棵15位、挂满自动开新棵翻页；圣诞音乐只在圣诞页打开自动播放、关闭停止、与主站音乐互斥；后端 /api/xmas/ornaments，挂饰带 tree 树号） -->
+<!-- xm-xmas:start 圣诞特别活动（入口毛玻璃胶囊融入主站；大树薄荷绿绘本原色；圣诞节12月25日00:00揭晓，私密仅管理端；每棵15位、挂满自动开新棵翻页；圣诞音乐只在圣诞页打开自动播放、关闭停止、与主站音乐互斥；后端 /api/xmas/ornaments，挂饰带 tree 树号） -->
 <style id="xm-xmas-style">#xm-xmas{
     --bg:#0a1f3f; --ink:#fff8ea; --muted:#c9d9ec; --faint:#93aed0;
     --line:rgba(207,230,255,.2); --line-strong:rgba(255,243,214,.4);
@@ -19671,7 +19671,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
                 fill="#ffd479" stroke="#ffbe4d" stroke-width="1.5" stroke-linejoin="round"/>
             </svg>
             </span>
-            <span class="entry-txt"><b>挂个挂饰</b><small>圣诞树 · 平安夜 20:00 揭晓</small></span>
+            <span class="entry-txt"><b>挂个挂饰</b><small>圣诞树 · 圣诞节 00:00 揭晓</small></span>
           </button>
 <div class="overlay" id="xm-overlay" role="dialog" aria-modal="true" aria-label="大圣诞树，挂一件挂饰">
   <div class="overlay-inner">
@@ -19701,7 +19701,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
           </svg>
         </span>
         <span class="ov-title-txt">玄暝的圣诞树</span>
-        <small id="xm-ov-sub">平安夜 20:00 揭晓</small>
+        <small id="xm-ov-sub">圣诞节 00:00 揭晓</small>
       </div>
       <button class="icon-btn" id="xm-close-overlay" type="button" aria-label="关闭大圣诞树">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5 L19 19 M19 5 L5 19"/></svg>
@@ -19908,7 +19908,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
 
       <aside class="panel" aria-label="挂挂饰表单">
         <h2>挂一件你的挂饰</h2>
-        <p class="sub">选好样子、写下留言，挂到树上。平安夜之前内容封存，12 月 24 日 20:00 一起揭晓。</p>
+        <p class="sub">选好样子、写下留言，挂到树上。揭晓之前内容封存，12 月 25 日 00:00 一起揭晓。</p>
 
         <div class="preview-card" aria-label="你正在选的挂饰预览">
           <div class="preview-stage"><div class="pv-orn" id="xm-preview-orn"></div></div>
@@ -19930,7 +19930,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
         <div class="field-label"><span class="step-no">贰</span>留言与图片</div>
         <input class="text-in" id="xm-in-name" type="text" maxlength="20" placeholder="你的名字（可不填，显示为匿名朋友）" autocomplete="off" />
         <div style="height:11px"></div>
-        <textarea class="msg-in" id="xm-in-msg" maxlength="200" placeholder="想对玄暝说什么？写在这里，平安夜揭晓……"></textarea>
+        <textarea class="msg-in" id="xm-in-msg" maxlength="200" placeholder="想对玄暝说什么？写在这里，圣诞节 00:00 揭晓……"></textarea>
         <div class="char-count"><span id="xm-char-n">0</span> / 200</div>
         <button class="upload" id="xm-upload-btn" type="button">
           <span class="up-ico" aria-hidden="true">
@@ -19966,7 +19966,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
 
         <button class="hang-btn" id="xm-hang-btn" type="button">挂上圣诞树</button>
         <div class="form-err" id="xm-form-err" role="alert"></div>
-        <p class="panel-note">平安夜 12 月 24 日 20:00 揭晓前，所有挂饰封存；
+        <p class="panel-note">圣诞节 12 月 25 日 00:00 揭晓前，所有挂饰封存；
           公开的揭晓后所有人可看，私密的只有玄暝能看。</p>
       </aside>
     </div>
@@ -20078,11 +20078,11 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
   }
 
   /* ---------- formal logic ----------
-     Reveal at Christmas Eve Dec 24 20:00 (Asia/Shanghai = 12:00 UTC):
+     Reveal at Christmas Dec 25 00:00 (Asia/Shanghai = Dec 24 16:00 UTC):
      before that every ornament is sealed; after that visitors can open
      public ornaments only. Private content is never shown on the visitor
      side -- it is readable only from the admin side / backend. */
-  var REVEAL_AT = Date.UTC(2026, 11, 24, 12, 0, 0);
+  var REVEAL_AT = Date.UTC(2026, 11, 24, 16, 0, 0);
   var state = {
     shape:"ball", color:"#e5484d", visibility:"public",
     selectedSlot:null, selectedTree:0, tree:0,
@@ -20479,7 +20479,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     }
     overlay.classList.toggle("revealed", state.revealed);
     var sub = $("ov-sub");
-    if (sub) sub.textContent = state.revealed ? "已揭晓 · 圣诞快乐" : "平安夜 20:00 揭晓";
+    if (sub) sub.textContent = state.revealed ? "已揭晓 · 圣诞快乐" : "圣诞节 00:00 揭晓";
   }
   (function armReveal(){
     var wait = REVEAL_AT - Date.now();
@@ -20488,7 +20488,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
       if (Date.now() >= REVEAL_AT){
         syncReveal(); renderTree();
         if (overlay.classList.contains("open"))
-          toast("平安夜 20:00 揭晓：整棵树亮起来，公开挂饰可以打开了");
+          toast("圣诞节 00:00 揭晓：整棵树亮起来，公开挂饰可以打开了");
       } else armReveal();
     }, Math.min(wait, 2147483647));
   })();
@@ -20695,7 +20695,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     });
     var pub = ornaments.filter(function(o){return o.visibility==="public";}).length;
     var pri = ornaments.length - pub;
-    var revealTxt = state.revealed ? "已揭晓" : "平安夜揭晓";
+    var revealTxt = state.revealed ? "已揭晓" : "圣诞节 00:00 揭晓";
     if (count <= 1){
       $("orn-count").innerHTML = ornaments.length === 0
         ? "还没有挂饰，来挂第一件 · " + revealTxt
@@ -20783,7 +20783,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     } else {
       toast(state.visibility === "private"
         ? "挂好了 · 私密挂饰，平安夜只有玄暝能看"
-        : "挂好了 · 平安夜 20:00 揭晓，所有人都能看");
+        : "挂好了 · 圣诞节 00:00 揭晓，所有人都能看");
     }
     if (window.innerWidth <= 920){
       document.querySelector("#xm-xmas .ov-body").scrollTo({top: 0, behavior: reduced ? "auto" : "smooth"});
@@ -20810,7 +20810,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
       : '<span class="badge gold">公开 · 揭晓后所有人可看</span>';
     badges += state.revealed
       ? '<span class="badge">已揭晓</span>'
-      : '<span class="badge">封存中 · 平安夜20:00揭晓</span>';
+      : '<span class="badge">封存中 · 圣诞节00:00揭晓</span>';
     if (treeCount() > 1 || ornTree(o) > 0)
       badges += '<span class="badge">第' + (ornTree(o) + 1) + '棵树</span>';
     $("sheet-badges").innerHTML = badges;
@@ -20820,8 +20820,8 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
       body.innerHTML = '<div class="sealed-box">' + sealHTML() + '<b>内容封存中</b><br/>'
         + "这件" + kind + "挂饰已经挂好啦，留言和图片先封存着。<br/>"
         + (o.visibility === "private"
-            ? "平安夜 12 月 24 日 20:00 揭晓后，也只有玄暝能打开它。"
-            : "平安夜 12 月 24 日 20:00 揭晓后，所有人都能打开它看留言和图片。")
+            ? "圣诞节 12 月 25 日 00:00 揭晓后，也只有玄暝能打开它。"
+            : "圣诞节 12 月 25 日 00:00 揭晓后，所有人都能打开它看留言和图片。")
         + '</div>';
     } else if (!canSee){
       body.innerHTML = '<div class="sealed-box">' + sealHTML() + '<b>私密挂饰</b><br/>'
