@@ -6173,6 +6173,81 @@
         .gal-skel { display: none !important; }
       </style>
     </noscript>
+    <style id="visitor-replies-style">
+      /* Visitor replies (2026-12-24): guestbook + xmas ornaments.
+         Owner reply keeps its ice 站主回复 block; visitor replies
+         sit quieter underneath with a plain name, no badge. */
+      .msg-vreplies { margin: 10px 0 2px 14px; padding-left: 14px;
+        border-left: 2px solid var(--hairline); display: grid; gap: 10px; }
+      .msg-vreply .meta { align-items: baseline; }
+      .msg-vreply .who { font-size: var(--fs-s); }
+      .msg-vreply p { margin-top: 2px; font-size: var(--fs-s);
+        white-space: pre-wrap; }
+      .msg-reply-btn { display: inline-flex; align-items: center; gap: 6px;
+        min-height: 44px; padding: 0 13px; border-radius: 999px;
+        background: var(--fill); color: var(--ink-2);
+        font-size: var(--fs-s); font-weight: 600;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform var(--dur-touch) var(--ease-standard),
+          background var(--dur-fast) ease, color var(--dur-fast) ease; }
+      .msg-reply-btn:active { transform: scale(var(--press-s)); }
+      .msg-reply-btn svg { width: 16px; height: 16px; }
+      .msg-vreply-form { margin: 10px 0 2px 14px; display: grid; gap: 8px; }
+      .msg-vreply-form .field { min-height: 44px; }
+      .msg-vreply-form textarea.field { min-height: 64px; }
+      .msg-vreply-actions { display: flex; gap: 8px; align-items: center;
+        flex-wrap: wrap; }
+      .msg-vreply-send { min-height: 44px; padding: 0 18px;
+        border-radius: 999px; background: var(--accent-soft);
+        color: var(--accent-ink); font-weight: 700;
+        -webkit-tap-highlight-color: transparent; }
+      .msg-vreply-send:active { transform: scale(var(--press-s)); }
+      .msg-vreply-send[aria-disabled="true"] { opacity: 0.55; }
+      .msg-vreply-cancel { min-height: 44px; padding: 0 14px;
+        border-radius: 999px; color: var(--ink-3); font-weight: 600; }
+      .msg-vreply-count { color: var(--ink-3); font-size: var(--fs-xs);
+        margin-left: auto; font-variant-numeric: tabular-nums; }
+      .admin-vreplies { margin-top: 12px; display: grid; gap: 8px; }
+      .admin-vreplies h4 { margin: 0; font-size: var(--fs-s);
+        color: var(--ink-3); font-weight: 700; }
+      .admin-vreply { display: flex; gap: 8px; align-items: flex-start;
+        padding: 8px 10px; border-radius: 8px; background: var(--fill); }
+      .admin-vreply .txt { flex: 1; min-width: 0; }
+      .admin-vreply .txt p { margin: 2px 0 0; white-space: pre-wrap;
+        overflow-wrap: anywhere; }
+      /* xmas sheet replies, in the sheet's own night tokens */
+      #xm-xmas .xm-replies { margin-top: 20px; }
+      #xm-xmas .xm-replies h4 { margin: 0 0 10px; font-size: 15px;
+        color: var(--xm-cream); letter-spacing: .04em; }
+      #xm-xmas .xm-reply { padding: 10px 13px; margin-bottom: 8px;
+        border: 1px solid var(--xm-line); border-radius: var(--r-m);
+        background: var(--xm-fill); }
+      #xm-xmas .xm-reply .who { font-weight: 700; font-size: 13.5px;
+        color: var(--xm-ice); }
+      #xm-xmas .xm-reply .when { font-size: 12px; color: var(--xm-faint);
+        margin-left: 8px; }
+      #xm-xmas .xm-reply p { margin: 3px 0 0; line-height: 1.7;
+        font-size: 14.5px; color: var(--xm-cream);
+        white-space: pre-wrap; overflow-wrap: anywhere; }
+      #xm-xmas .xm-reply-empty { color: var(--xm-faint); font-size: 13.5px;
+        margin: 0 0 10px; }
+      #xm-xmas .xm-reply-form { display: grid; gap: 8px; margin-top: 12px; }
+      #xm-xmas .xm-reply-form .text-in,
+      #xm-xmas .xm-reply-form .msg-in { min-height: 44px; }
+      #xm-xmas .xm-reply-form .msg-in { min-height: 72px; }
+      #xm-xmas .xm-reply-send { min-height: 48px; border: 0;
+        border-radius: 999px; padding: 0 22px; font-weight: 700;
+        font-size: 15px; color: #0b1522; background: #8fc1e9;
+        -webkit-tap-highlight-color: transparent; }
+      #xm-xmas .xm-reply-send:active { transform: scale(var(--press-s)); }
+      #xm-xmas .xm-reply-send[aria-disabled="true"] { opacity: 0.55; }
+      #xm-xmas .xm-reply-err { color: #ffb3a3; font-size: 13px;
+        min-height: 0; }
+      @media (prefers-reduced-motion: reduce) {
+        .msg-reply-btn, .msg-vreply-send,
+        #xm-xmas .xm-reply-send { transition: none; }
+      }
+    </style>
   </head>
 
   <body>
@@ -6831,7 +6906,7 @@
             </section>
             <section class="admin-sec" aria-label="留言管理">
               <h3>留言管理</h3>
-              <p class="admin-note" style="margin-bottom:14px">访客留言会公开显示在留言板上。每条下面可以写站主回复，保存后访客刷新就能在留言下看到；清空回复再保存即撤下。删除不合适的留言后立即生效，访客刷新就看不到了。</p>
+              <p class="admin-note" style="margin-bottom:14px">访客留言会公开显示在留言板上，访客也能互相回复。每条下面可以写站主回复（带「站主回复」标识），保存后访客刷新就能看到；清空回复再保存即撤下。访客回复不合适可以单独删除；删除留言会连同它下面的回复一起删，立即生效。</p>
               <div id="admin-gb-rows"></div>
               <button class="btn ghost pressable admin-add" id="admin-gb-refresh" type="button">刷新留言列表</button>
               <p class="admin-status" id="admin-gb-status" aria-live="polite"></p>
@@ -13307,6 +13382,8 @@
       var gbLongOpen = {}; /* "id:msg"|"id:reply" -> true once expanded (break-ui) */
       var gbReactions = {}; /* message id -> own reaction kind (session only; no backend endpoint yet) */
       var gbReactOpen = {}; /* message id -> reaction bar open */
+      var gbVReplyOpen = {}; /* message id -> visitor reply form open */
+      var gbVReplyDrafts = {}; /* message id -> {name, text} unsent draft */
       var gbEnterOnce = false; /* first ready render staggers in (Animated List) */
       var gbState = GB_ON_DOMAIN ? "loading" : "offdomain";
       var gbLoadedAt = 0, gbLoadGen = 0, gbNewId = null;
@@ -13339,7 +13416,17 @@
           message: m.message == null ? "" : String(m.message),
           ts: Number(m.ts) || 0,
           reply: m.reply == null ? "" : String(m.reply),
-          replyTs: Number(m.replyTs) || 0
+          replyTs: Number(m.replyTs) || 0,
+          replies: (Array.isArray(m.replies) ? m.replies : []).map(function (r) {
+            r = r || {};
+            return {
+              id: r.id == null ? "" : String(r.id),
+              name: r.name == null ? "" : String(r.name),
+              message: r.message == null ? "" : String(r.message),
+              ts: Number(r.ts) || 0
+            };
+          }).filter(function (r) { return r.message.trim(); })
+            .sort(function (a, b) { return a.ts - b.ts; })
         };
       }
       function gbWhen(ts) {
@@ -13431,18 +13518,52 @@
               '" aria-label="反应：' + o[1] + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
               o[2] + "</svg>" + o[1] + "</button>";
           }).join("");
+          var vreplies = (m.replies && m.replies.length)
+            ? '<div class="msg-vreplies">' + m.replies.map(function (r) {
+                return '<div class="msg-vreply"><div class="meta">' +
+                  '<span class="who">' + esc(r.name || "匿名朋友") + '</span>' +
+                  (r.ts ? '<span class="when">' + esc(gbWhen(r.ts)) + "</span>" : "") +
+                  "</div><p>" + esc(r.message) + "</p></div>";
+              }).join("") + "</div>"
+            : "";
+          var vFormOpen = !!gbVReplyOpen[m.id];
+          var vDraft = gbVReplyDrafts[m.id] || {};
+          var vForm = vFormOpen
+            ? '<form class="msg-vreply-form" data-vreply-form="' + esc(m.id) + '">' +
+              '<input class="field" type="text" maxlength="20" autocomplete="off" ' +
+              'placeholder="你的名字（可不填）" aria-label="回复名字" ' +
+              'data-vreply-name value="' + esc(vDraft.name || "") + '" />' +
+              '<textarea class="field" maxlength="200" rows="2" ' +
+              'placeholder="回复' + esc(m.name || "匿名朋友") + '…" ' +
+              'aria-label="回复内容" data-vreply-text>' +
+              esc(vDraft.text || "") + "</textarea>" +
+              '<div class="msg-vreply-actions">' +
+              '<button type="submit" class="msg-vreply-send pressable" data-vreply-send>发送回复</button>' +
+              '<button type="button" class="msg-vreply-cancel" data-vreply-cancel="' +
+              esc(m.id) + '">取消</button>' +
+              '<span class="msg-vreply-count"><span data-vreply-count>' +
+              String((vDraft.text || "").length) + "</span> / 200</span>" +
+              "</div></form>"
+            : "";
           var acts = '<div class="msg-acts">' +
             '<button type="button" class="msg-react-btn' + (reactKind ? " has" : "") +
             '" data-react-toggle="' + esc(m.id) + '" aria-expanded="' + (reactOpen ? "true" : "false") +
             '" aria-label="给这条留言一个反应"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.3 4.7 13a4.6 4.6 0 0 1 0-6.5 4.7 4.7 0 0 1 6.6 0l.7.7.7-.7a4.7 4.7 0 0 1 6.6 0 4.6 4.6 0 0 1 0 6.5Z"/></svg>' +
             "<span>" + (reactKind ? reactLabel : "反应") + "</span></button>" +
             '<span class="msg-react-bar" role="group" aria-label="选择反应"' + (reactOpen ? "" : " hidden") + ">" +
-            reactBar + "</span></div>";
+            reactBar + "</span>" +
+            '<button type="button" class="msg-reply-btn" data-vreply-toggle="' +
+            esc(m.id) + '" aria-expanded="' + (vFormOpen ? "true" : "false") +
+            '" aria-label="回复' + esc(m.name || "匿名朋友") + '的留言">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17 4 12l5-5"/><path d="M4 12h9a7 7 0 0 1 7 7v1"/></svg>' +
+            "<span>回复" + (m.replies && m.replies.length
+              ? " " + m.replies.length : "") + "</span></button></div>";
           return '<div class="msg' + (gbNewId && m.id === gbNewId ? " new" : "") +
             (enterStagger && mi < 6 ? " msg-enter" : "") + '" style="--i:' + mi + '">' +
             '<div class="meta"><span class="who">' + esc(m.name || "匿名朋友") + '</span>' +
             '<span class="when">' + esc(gbWhen(m.ts)) + "</span></div>" +
-            gbLongHTML(m.id, "msg", m.message) + acts + reply + "</div>";
+            gbLongHTML(m.id, "msg", m.message) + acts + reply +
+            vreplies + vForm + "</div>";
         }).join("") + (gbMsgs.length > gbShownCount
           ? '<button type="button" class="list-more" id="msg-more">显示更多留言（还有 ' +
             (gbMsgs.length - gbShownCount) + " 条）</button>"
@@ -13490,6 +13611,28 @@
             if (sel) sel.focus({ preventScroll: true });
             return;
           }
+          var vc = e.target.closest ? e.target.closest("[data-vreply-cancel]") : null;
+          if (vc) {
+            gbVReplyOpen[vc.getAttribute("data-vreply-cancel")] = false;
+            renderMsgs();
+            return;
+          }
+          var vt = e.target.closest ? e.target.closest("[data-vreply-toggle]") : null;
+          if (vt) {
+            var vid = vt.getAttribute("data-vreply-toggle");
+            gbVReplyOpen[vid] = !gbVReplyOpen[vid];
+            if (gbVReplyOpen[vid] && !gbVReplyDrafts[vid]) {
+              gbVReplyDrafts[vid] = {
+                name: msgName ? msgName.value.trim() : "", text: "" };
+            }
+            renderMsgs();
+            if (gbVReplyOpen[vid]) {
+              var ta = msgList.querySelector(
+                '[data-vreply-form="' + vid + '"] [data-vreply-text]');
+              if (ta) ta.focus({ preventScroll: false });
+            }
+            return;
+          }
           var t = e.target.closest ? e.target.closest("[data-reply-toggle]") : null;
           if (!t) return;
           var box = t.closest(".msg-reply");
@@ -13499,6 +13642,76 @@
           t.setAttribute("aria-expanded", open ? "true" : "false");
           t.setAttribute("aria-label", open ? "收起站主回复" : "展开站主回复");
           gbReplyOpen[t.getAttribute("data-reply-toggle")] = open;
+        });
+      }
+      if (msgList) {
+        msgList.addEventListener("input", function (e) {
+          var form = e.target.closest
+            ? e.target.closest("[data-vreply-form]") : null;
+          if (!form) return;
+          var mid = form.getAttribute("data-vreply-form");
+          var nameEl = form.querySelector("[data-vreply-name]");
+          var textEl = form.querySelector("[data-vreply-text]");
+          gbVReplyDrafts[mid] = {
+            name: nameEl ? nameEl.value : "",
+            text: textEl ? textEl.value : "" };
+          var cnt = form.querySelector("[data-vreply-count]");
+          if (cnt && textEl) cnt.textContent = String(textEl.value.length);
+        });
+        msgList.addEventListener("submit", function (e) {
+          var form = e.target.closest
+            ? e.target.closest("[data-vreply-form]") : null;
+          if (!form) return;
+          e.preventDefault();
+          var mid = form.getAttribute("data-vreply-form");
+          var nameEl = form.querySelector("[data-vreply-name]");
+          var textEl = form.querySelector("[data-vreply-text]");
+          var sendBtn = form.querySelector("[data-vreply-send]");
+          var name = (nameEl ? nameEl.value.trim() : "") || "匿名朋友";
+          var text = textEl ? textEl.value.trim() : "";
+          if (!text) { toast("先写点内容再回复"); if (textEl) textEl.focus(); return; }
+          if (sendBtn && sendBtn.getAttribute("aria-disabled") === "true") return;
+          if (sendBtn) {
+            sendBtn.setAttribute("aria-disabled", "true");
+            sendBtn.textContent = "发送中…";
+          }
+          gbFetch("/api/guestbook/replies", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ parentId: mid, name: name.slice(0, 20),
+              message: text.slice(0, 200) })
+          }, 15000).then(function (out) {
+            if (out.data && out.data.ok === true && out.data.reply) {
+              var r = out.data.reply;
+              gbMsgs.forEach(function (x) {
+                if (x.id !== mid) return;
+                x.replies = x.replies || [];
+                x.replies.push({
+                  id: String(r.id || ""), name: String(r.name || name),
+                  message: String(r.message || text),
+                  ts: Number(r.ts) || Date.now() });
+              });
+              delete gbVReplyDrafts[mid];
+              gbVReplyOpen[mid] = false;
+              renderMsgs();
+              if (typeof renderAdminGuestbook === "function")
+                renderAdminGuestbook();
+              toast("回复已发送");
+              return;
+            }
+            if (sendBtn) {
+              sendBtn.removeAttribute("aria-disabled");
+              sendBtn.textContent = "发送回复";
+            }
+            var errText = out.data && (out.data.error || out.data.message);
+            toast(errText ? String(errText) : "回复没发出去，文字还留着");
+          }).catch(function () {
+            if (sendBtn) {
+              sendBtn.removeAttribute("aria-disabled");
+              sendBtn.textContent = "发送回复";
+            }
+            toast("网络不通，回复还没发出去，文字还留着");
+          });
         });
       }
       /* In-flight dedupe: the idle load, the intersection
@@ -17228,6 +17441,93 @@
           replyBox.appendChild(replyInput);
           replyBox.appendChild(replyActions);
           row.appendChild(replyBox);
+          /* Visitor replies under this message, each deletable */
+          if (m.replies && m.replies.length) {
+            var vBox = document.createElement("div");
+            vBox.className = "admin-vreplies";
+            var vHead = document.createElement("h4");
+            vHead.textContent = "访客回复（" + m.replies.length + "）";
+            vBox.appendChild(vHead);
+            m.replies.forEach(function (r) {
+              var vRow = document.createElement("div");
+              vRow.className = "admin-vreply";
+              var vTxt = document.createElement("div");
+              vTxt.className = "txt";
+              var vWho = document.createElement("span");
+              vWho.className = "who";
+              vWho.textContent = r.name || "匿名朋友";
+              var vWhen = document.createElement("span");
+              vWhen.className = "when";
+              vWhen.textContent = r.ts ? " " + gbWhen(r.ts) : "";
+              var vBody = document.createElement("p");
+              vBody.textContent = r.message;
+              vTxt.appendChild(vWho);
+              vTxt.appendChild(vWhen);
+              vTxt.appendChild(vBody);
+              var vDel = document.createElement("button");
+              vDel.type = "button";
+              vDel.className = "admin-del pressable";
+              vDel.textContent = "删除";
+              vDel.setAttribute("aria-label",
+                "删除" + (r.name || "匿名朋友") + "的回复");
+              var vArm = null, vDeleting = false;
+              vDel.addEventListener("click", function () {
+                if (vDeleting) return;
+                if (!vDel.classList.contains("confirm")) {
+                  vDel.classList.add("confirm");
+                  vDel.textContent = "确认删除？";
+                  clearTimeout(vArm);
+                  vArm = setTimeout(function () {
+                    vDel.classList.remove("confirm");
+                    vDel.textContent = "删除";
+                  }, 3000);
+                  return;
+                }
+                clearTimeout(vArm);
+                vDeleting = true;
+                vDel.textContent = "删除中…";
+                setBusy(vDel, true);
+                gbFetch("/api/guestbook/replies/delete", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ password: adminPw, id: r.id })
+                }, 15000).then(function (out) {
+                  if (out.data && out.data.ok === true) {
+                    gbMsgs.forEach(function (x) {
+                      if (x.id === m.id)
+                        x.replies = (x.replies || []).filter(
+                          function (y) { return y.id !== r.id; });
+                    });
+                    renderMsgs();
+                    renderAdminGuestbook();
+                    adminStatus("#admin-gb-status",
+                      "已删除这条访客回复。", "ok");
+                    toast("回复已删除");
+                    return;
+                  }
+                  vDeleting = false;
+                  setBusy(vDel, false);
+                  vDel.classList.remove("confirm");
+                  vDel.textContent = "删除";
+                  var errText = out.data && (out.data.error || out.data.message);
+                  adminStatus("#admin-gb-status",
+                    errText ? "删除失败：" + String(errText)
+                      : "删除失败，稍后再试。", "err");
+                }).catch(function () {
+                  vDeleting = false;
+                  setBusy(vDel, false);
+                  vDel.classList.remove("confirm");
+                  vDel.textContent = "删除";
+                  adminStatus("#admin-gb-status",
+                    "网络不通，回复还没删掉。", "err");
+                });
+              });
+              vRow.appendChild(vTxt);
+              vRow.appendChild(vDel);
+              vBox.appendChild(vRow);
+            });
+            row.appendChild(vBox);
+          }
           box.appendChild(row);
         });
       }
@@ -17372,6 +17672,88 @@
             body.textContent = o.msg;
             row.appendChild(body);
           }
+          if (o.replies && o.replies.length) {
+            var xvBox = document.createElement("div");
+            xvBox.className = "admin-vreplies";
+            var xvHead = document.createElement("h4");
+            xvHead.textContent = "访客回复（" + o.replies.length + "）";
+            xvBox.appendChild(xvHead);
+            o.replies.forEach(function (r) {
+              var xvRow = document.createElement("div");
+              xvRow.className = "admin-vreply";
+              var xvTxt = document.createElement("div");
+              xvTxt.className = "txt";
+              var xvWho = document.createElement("span");
+              xvWho.className = "who";
+              xvWho.textContent = r.name || "匿名朋友";
+              var xvWhen = document.createElement("span");
+              xvWhen.className = "when";
+              xvWhen.textContent = r.ts ? " " + gbWhen(r.ts) : "";
+              var xvBody = document.createElement("p");
+              xvBody.textContent = r.message;
+              xvTxt.appendChild(xvWho);
+              xvTxt.appendChild(xvWhen);
+              xvTxt.appendChild(xvBody);
+              var xvDel = document.createElement("button");
+              xvDel.type = "button";
+              xvDel.className = "admin-del pressable";
+              xvDel.textContent = "删除";
+              xvDel.setAttribute("aria-label",
+                "删除" + (r.name || "匿名朋友") + "的回复");
+              var xvArm = null, xvDeleting = false;
+              xvDel.addEventListener("click", function () {
+                if (xvDeleting) return;
+                if (!xvDel.classList.contains("confirm")) {
+                  xvDel.classList.add("confirm");
+                  xvDel.textContent = "确认删除？";
+                  clearTimeout(xvArm);
+                  xvArm = setTimeout(function () {
+                    xvDel.classList.remove("confirm");
+                    xvDel.textContent = "删除";
+                  }, 3000);
+                  return;
+                }
+                clearTimeout(xvArm);
+                xvDeleting = true;
+                xvDel.textContent = "删除中…";
+                setBusy(xvDel, true);
+                gbFetch("/api/xmas/ornaments/replies/delete", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ password: adminPw, id: r.id })
+                }, 15000).then(function (out) {
+                  if (out.data && out.data.ok === true) {
+                    adminStatus("#admin-xm-status",
+                      "已删除这条访客回复。", "ok");
+                    toast("回复已删除");
+                    if (typeof window.__xmReloadOrnaments === "function")
+                      window.__xmReloadOrnaments();
+                    loadAdminXmas();
+                    return;
+                  }
+                  xvDeleting = false;
+                  setBusy(xvDel, false);
+                  xvDel.classList.remove("confirm");
+                  xvDel.textContent = "删除";
+                  var errText = out.data && (out.data.error || out.data.message);
+                  adminStatus("#admin-xm-status",
+                    errText ? "删除失败：" + String(errText)
+                      : "删除失败，稍后再试。", "err");
+                }).catch(function () {
+                  xvDeleting = false;
+                  setBusy(xvDel, false);
+                  xvDel.classList.remove("confirm");
+                  xvDel.textContent = "删除";
+                  adminStatus("#admin-xm-status",
+                    "网络不通，回复还没删掉。", "err");
+                });
+              });
+              xvRow.appendChild(xvTxt);
+              xvRow.appendChild(xvDel);
+              xvBox.appendChild(xvRow);
+            });
+            row.appendChild(xvBox);
+          }
           if (o.img) {
             var im = document.createElement("img");
             im.className = "admin-xm-img";
@@ -17428,7 +17810,15 @@
                 name: o.name ? String(o.name) : "",
                 msg: o.msg ? String(o.msg) : "",
                 img: o.img || o.image || o.imageUrl || null,
-                ts: o.ts || o.createdAt || 0
+                ts: o.ts || o.createdAt || 0,
+                replies: (Array.isArray(o.replies) ? o.replies : [])
+                  .map(function (r) {
+                    r = r || {};
+                    return { id: r.id == null ? "" : String(r.id),
+                      name: r.name == null ? "" : String(r.name),
+                      message: r.message == null ? "" : String(r.message),
+                      ts: Number(r.ts) || 0 };
+                  }).filter(function (r) { return r.message.trim(); })
               };
             }));
             var treeTotal = list.reduce(function (m, o) {
@@ -20796,6 +21186,123 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     return '<span class="seal" aria-hidden="true">'
       + '<svg width="21" height="21" viewBox="0 0 24 24" fill="#ffe2d9"><path d="M12 2.6 L14 8.8 L20.6 9.2 L15.4 13.3 L17.1 19.6 L12 16 L6.9 19.6 L8.6 13.3 L3.4 9.2 L10 8.8 Z"/></svg></span>';
   }
+  function xmWhen(ts){
+    if (!ts) return "";
+    var diff = Date.now() - ts;
+    if (diff < 60000) return "刚刚";
+    if (diff < 3600000) return Math.floor(diff / 60000) + " 分钟前";
+    if (diff < 86400000) return Math.floor(diff / 3600000) + " 小时前";
+    var d = new Date(ts);
+    return (d.getMonth() + 1) + "月" + d.getDate() + "日";
+  }
+  function renderSheetReplies(o){
+    var box = $("sheet-replies");
+    if (!box) return;
+    box.textContent = "";
+    var list = Array.isArray(o.replies) ? o.replies : [];
+    var head = document.createElement("h4");
+    head.textContent = "回复" + (list.length ? "（" + list.length + "）" : "");
+    box.appendChild(head);
+    if (!list.length){
+      var empty = document.createElement("p");
+      empty.className = "xm-reply-empty";
+      empty.textContent = "还没有回复，来回一句吧。";
+      box.appendChild(empty);
+    }
+    list.forEach(function(r){
+      var item = document.createElement("div");
+      item.className = "xm-reply";
+      var who = document.createElement("span");
+      who.className = "who";
+      who.textContent = r.name || "匿名朋友";
+      var when = document.createElement("span");
+      when.className = "when";
+      when.textContent = xmWhen(r.ts);
+      var txt = document.createElement("p");
+      txt.textContent = r.message;
+      item.appendChild(who);
+      item.appendChild(when);
+      item.appendChild(txt);
+      box.appendChild(item);
+    });
+    if (!XM_ON_DOMAIN || !o.id){
+      var note = document.createElement("p");
+      note.className = "xm-reply-empty";
+      note.textContent = XM_ON_DOMAIN
+        ? "这件刚挂上，刷新一下就能回复啦。"
+        : "回复要在 furryximon.cv 上才能发。";
+      box.appendChild(note);
+      return;
+    }
+    var form = document.createElement("form");
+    form.className = "xm-reply-form";
+    var nameIn = document.createElement("input");
+    nameIn.className = "text-in";
+    nameIn.type = "text";
+    nameIn.maxLength = 20;
+    nameIn.autocomplete = "off";
+    nameIn.placeholder = "你的名字（可不填）";
+    nameIn.setAttribute("aria-label", "回复名字");
+    var hangName = $("in-name");
+    if (hangName && hangName.value.trim()) nameIn.value = hangName.value.trim();
+    var textIn = document.createElement("textarea");
+    textIn.className = "msg-in";
+    textIn.maxLength = 200;
+    textIn.rows = 2;
+    textIn.placeholder = "回复" + (o.name || "匿名朋友") + "…";
+    textIn.setAttribute("aria-label", "回复内容");
+    var err = document.createElement("div");
+    err.className = "xm-reply-err";
+    err.setAttribute("role", "alert");
+    var send = document.createElement("button");
+    send.type = "submit";
+    send.className = "xm-reply-send";
+    send.textContent = "发送回复";
+    form.appendChild(nameIn);
+    form.appendChild(textIn);
+    form.appendChild(err);
+    form.appendChild(send);
+    form.addEventListener("submit", function(e){
+      e.preventDefault();
+      var name = nameIn.value.trim() || "匿名朋友";
+      var text = textIn.value.trim();
+      err.textContent = "";
+      if (!text){ err.textContent = "先写点内容再回复。"; textIn.focus(); return; }
+      if (send.getAttribute("aria-disabled") === "true") return;
+      send.setAttribute("aria-disabled", "true");
+      send.textContent = "发送中…";
+      fetch("/api/xmas/ornaments/replies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: o.id, name: name.slice(0, 20),
+          message: text.slice(0, 200) })
+      }).then(function(r){
+        return r.json().catch(function(){ return null; })
+          .then(function(data){ return { ok: r.ok, data: data }; });
+      }).then(function(out){
+        if (out.ok && out.data && out.data.ok === true && out.data.reply){
+          var r = out.data.reply;
+          if (!Array.isArray(o.replies)) o.replies = [];
+          o.replies.push({ id: String(r.id || ""),
+            name: String(r.name || name),
+            message: String(r.message || text),
+            ts: Number(r.ts) || Date.now() });
+          renderSheetReplies(o);
+          toast("回复已发送");
+          return;
+        }
+        send.removeAttribute("aria-disabled");
+        send.textContent = "发送回复";
+        err.textContent = (out.data && out.data.error)
+          ? String(out.data.error) : "回复没发出去，文字还留着，再试一次。";
+      }).catch(function(){
+        send.removeAttribute("aria-disabled");
+        send.textContent = "发送回复";
+        err.textContent = "网络不通，回复还没发出去，文字还留着。";
+      });
+    });
+    box.appendChild(form);
+  }
   function openSheet(o){
     state.currentOrn = o;
     $("sheet-orn").innerHTML = shapeSVG(o.shape, o.color);
@@ -20830,7 +21337,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
       var html = '<div class="body">';
       if (o.msg) html += '<div class="msg"></div>';
       if (o.img) html += '<img class="msg-img" alt="" width="4" height="3" loading="lazy" decoding="async" />';
-      html += '</div>';
+      html += '</div><div class="xm-replies" id="xm-sheet-replies"></div>';
       body.innerHTML = html;
       if (o.msg) body.querySelector(".msg").textContent = o.msg;
       if (o.img){
@@ -20838,6 +21345,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
         im.alt = o.name + " 附在挂饰里的图片";
         im.src = o.img;
       }
+      renderSheetReplies(o);
     }
     $("sheet-delete").style.display = o.mine ? "" : "none";
     sheetBack.classList.add("open");
@@ -20926,10 +21434,20 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
           var readable = state.revealed && vis === "public";
           takenSlots[tree + ":" + slot] = true;
           clean.push({
+            id: o.id != null ? String(o.id) : "",
             tree:tree, slot:slot, shape:shape, color:color, visibility:vis, mine:false,
             name: readable && o.name ? String(o.name) : "",
             msg: readable && o.msg ? String(o.msg) : "",
-            img: readable && o.img ? String(o.img) : null
+            img: readable && o.img ? String(o.img) : null,
+            replies: readable && Array.isArray(o.replies)
+              ? o.replies.map(function(r){
+                  r = r || {};
+                  return { id: r.id != null ? String(r.id) : "",
+                    name: r.name != null ? String(r.name) : "",
+                    message: r.message != null ? String(r.message) : "",
+                    ts: Number(r.ts) || 0 };
+                }).filter(function(r){ return r.message.trim(); })
+              : []
           });
         });
         ornaments = clean.concat(mine);
@@ -20951,7 +21469,11 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
       fetch("/api/xmas/ornaments", {method:"POST", body:fd})
         .then(function(r){
           return r.json().catch(function(){ return null; }).then(function(data){
-            if (r.ok && data && data.ok) return;
+            if (r.ok && data && data.ok) {
+              if (data.ornament && data.ornament.id) o.id = String(data.ornament.id);
+              if (!Array.isArray(o.replies)) o.replies = [];
+              return;
+            }
             throw new Error((data && data.error) || "保存失败");
           });
         })
