@@ -114,13 +114,13 @@
         html.booting[data-boot-page="home"] .n-sub { opacity: 0; }
       }
     </style>
-    <meta name="description" content="FurryXimon（Ximon）的个人网站：音乐收藏、图集、文档与留言，蓝白龙狼的冰蓝小站。" />
+    <meta name="description" content="FurryXimon（Ximon）的个人网站：音乐收藏、收藏（图集与小说）、文档（随笔与往期活动）与留言，蓝白龙狼的冰蓝小站。" />
     <link rel="canonical" href="https://furryximon.cv/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="FurryXimon 个人网站" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:title" content="FurryXimon 个人网站" />
-    <meta property="og:description" content="音乐收藏、图集、文档与留言 — 蓝白龙狼 Ximon 的冰蓝小站。" />
+    <meta property="og:description" content="音乐收藏、收藏（图集与小说）、文档（随笔与往期活动）与留言 — 蓝白龙狼 Ximon 的冰蓝小站。" />
     <meta property="og:url" content="https://furryximon.cv/" />
     <meta property="og:image" content="https://furryximon.cv/assets/og-share.png" />
     <meta property="og:image:type" content="image/png" />
@@ -129,7 +129,7 @@
     <meta property="og:image:alt" content="XIMON 分享卡：蓝白龙狼立于冰蓝斜切的深蓝底上，下方写着 furryximon.cv" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="FurryXimon 个人网站" />
-    <meta name="twitter:description" content="音乐收藏、图集、文档与留言 — 蓝白龙狼 Ximon 的冰蓝小站。" />
+    <meta name="twitter:description" content="音乐收藏、收藏（图集与小说）、文档（随笔与往期活动）与留言 — 蓝白龙狼 Ximon 的冰蓝小站。" />
     <meta name="twitter:image" content="https://furryximon.cv/assets/og-share.png" />
     <meta name="twitter:image:alt" content="XIMON 分享卡：蓝白龙狼立于冰蓝斜切的深蓝底上，下方写着 furryximon.cv" />
     <link rel="icon" type="image/webp" href="assets/favicon.webp" />
@@ -473,11 +473,11 @@
          the circle in engines that ignore border-radius on
          outlines. Tap focus shows nothing (the :focus rule);
          keyboard focus keeps a clear ring. */
-      .theme-btn:focus, .bgm-btn:focus, .mp-play:focus, .mp-next:focus, .mp-close:focus,
+      .theme-btn:focus, .bgm-cover:focus, .bgm-btn:focus, .bgm-list-btn:focus, .mp-play:focus, .mp-next:focus, .mp-close:focus,
       .trk-play:focus, .lb-close:focus, .lb-nav:focus,
       .sheet .close-x:focus, .admin-close:focus,
       .tab:focus, .navlink:focus { outline: none; }
-      .theme-btn:focus-visible, .bgm-btn:focus-visible, .mp-play:focus-visible, .mp-next:focus-visible,
+      .theme-btn:focus-visible, .bgm-cover:focus-visible, .bgm-btn:focus-visible, .bgm-list-btn:focus-visible, .mp-play:focus-visible, .mp-next:focus-visible,
       .mp-close:focus-visible, .trk-play:focus-visible,
       .lb-close:focus-visible, .lb-nav:focus-visible,
       .sheet .close-x:focus-visible, .admin-close:focus-visible {
@@ -1102,7 +1102,10 @@
         .page.active, .page.active.entering .branch > * { animation: none; }
       }
 
-      .branch { padding: 30px 0 10px; }
+      /* Phones/tablets: 64px top padding clears the fixed
+         38px music capsule (top 12px, bottom 50px) so the
+         eyebrow line never slides under its glass. */
+      .branch { padding: 64px 0 10px; }
       @media (min-width: 900px) { .branch { padding: 122px 0 14px; } }
 
       /* Branch page header — big serif title + ghost numeral */
@@ -1719,14 +1722,18 @@
       .n-sub .ln { display: block; }
       .n-sub .sep { display: none; }
       @media (min-width: 900px) { .n-sub { left: 5cqw; } }
-      /* The top-left music capsule (ends 84px from the
-         viewport edge, 50px down) would sit on these
-         lines; below wide-desktop widths, where the cover
-         still starts near the edge, the tagline steps right
-         of the capsule instead. Wide screens keep the
-         owner-approved spot untouched. */
+      /* The top-left music capsule (cover + play + list,
+         ends 118px from the viewport edge, 50px down) would
+         sit on these lines; below wide-desktop widths, where
+         the cover still starts near the edge, the tagline
+         steps right of the capsule instead. Wide screens
+         keep the owner-approved spot untouched (the hero
+         starts below the capsule there). */
       @media (max-width: 1199px) {
         .n-sub { left: max(5cqw, 92px); }
+      }
+      @media (max-width: 899px) {
+        .n-sub { left: max(5cqw, 126px); }
       }
       /* Phone widths: the tagline block centres on the music
          capsule's centre line (capsule top + 19px), so the
@@ -2300,18 +2307,28 @@
       }
 
       /* --- music capsule (site-wide, top-left alone) ---
-         A small glass capsule in the site's own material:
-         left a circular cover disc, right the play/pause
-         key — the key is the only control; the capsule
-         body and cover do nothing when tapped. The cover
-         is spun by one persistent WAAPI animation, play()ed
+         The cover disc and the play/pause key always
+         show (owner, 2026-12-26: the three-disc capsule
+         read too big, but hiding play/pause too put the
+         pause a tap too far — BGM must stop the moment
+         it is tapped). Only the playlist key folds away:
+         tapping the cover expands the capsule to reveal
+         it at the right end, the way music players lay
+         it out; tapping the cover again, tapping
+         anywhere else, or five idle seconds (playlist
+         closed) folds it back. The list still opens
+         from its own key, never from the cover. A bare
+         chevron sits in the capsule's trailing glass —
+         no badge disc of its own — pointing the way the
+         capsule grows, and folds away into the very slot
+         the list key unfolds into. The cover is
+         spun by one persistent WAAPI animation, play()ed
          / pause()d with the audio, so pausing freezes the
          exact angle and resuming continues it. Concentric
-         radii: capsule 999, cover and key fully round,
-         4px of glass showing around both. The two discs
-         share one diameter (28px) on one centre line, with
-         symmetric 4px padding either side, so neither side
-         reads bigger than the other. */
+         radii: capsule 999, every disc fully round, 4px
+         of glass showing around them. All three discs
+         share one diameter (28px) on one centre line, so
+         no part reads bigger than another. */
       .bgm-capsule {
         position: fixed; z-index: 60;
         top: max(12px, env(safe-area-inset-top, 0px));
@@ -2326,13 +2343,55 @@
         user-select: none; -webkit-user-select: none;
         -webkit-touch-callout: none;
       }
+      /* Collapsed, the 38px-tall capsule still takes a
+         44px tap: the transparent ring belongs to the
+         capsule, and a tap on its glass expands (JS) —
+         the cover and play key keep their own taps.
+         Expanded, the ring goes away so it never steals
+         a neighbouring tap. */
+      .bgm-capsule:not(.expanded)::before {
+        content: ""; position: absolute; inset: -3px;
+        border-radius: 999px;
+      }
       .bgm-cover {
         position: relative; z-index: 1; flex: none;
-        width: 28px; height: 28px; border-radius: 50%;
+        width: 28px; height: 28px; padding: 0; border-radius: 50%;
         overflow: hidden; background: var(--accent-soft);
         box-shadow: inset 0 0 0 1px var(--cover-ring),
           0 1px 3px rgba(23, 34, 52, 0.18);
+      }
+      .bgm-cover img { pointer-events: none; }
+      /* Trailing chevron, etched into the capsule's own
+         end-cap glass on the discs' centre line — no
+         badge, no disc, no shadow, just the glyph in the
+         same ink as the keys, a step quieter. It lives
+         in the flex flow in the slot the list key will
+         unfold into, so expanding reads as the chevron
+         opening into that key: the chevron folds its
+         width away (same 40ms beat as the list key's
+         unfold) while the disc grows in its place, and
+         the cover and play key never move. Collapsed the
+         capsule is 84px, expanded 104px as before. A tap
+         on the chevron lands on the capsule glass and
+         expands, like any tap on the folded glass. */
+      .bgm-hint {
+        position: relative; z-index: 1; flex: none;
+        width: 10px; min-width: 0; height: 28px;
+        margin-left: -2px;
+        display: grid; place-items: center;
+        color: var(--ink-2); opacity: 0.66;
         pointer-events: none;
+        transition: width 340ms var(--ease-enter),
+          margin-left 340ms var(--ease-enter),
+          opacity 200ms ease;
+      }
+      .bgm-hint svg {
+        width: 14px; height: 14px; display: block;
+        overflow: visible;
+      }
+      .bgm-capsule.expanded .bgm-hint {
+        width: 0; margin-left: -6px; opacity: 0;
+        transition-delay: 40ms, 40ms, 40ms;
       }
       .bgm-cover img {
         display: block; width: 100%; height: 100%;
@@ -2359,26 +2418,55 @@
          smaller than the artwork disc opposite it, though
          both measure 28px. The ring is a touch stronger
          than the cover's for the same reason. */
-      .bgm-btn {
+      .bgm-btn, .bgm-list-btn {
         position: relative; z-index: 1; flex: none;
-        width: 28px; height: 28px; border-radius: 50%;
+        /* min-width 0 or the flex item refuses to fold
+           below its glyph and the capsule stays wide. */
+        width: 28px; min-width: 0; height: 28px; padding: 0;
+        border-radius: 50%;
         display: grid; place-items: center; color: var(--ink-2);
         background: var(--fill-2);
         box-shadow: inset 0 0 0 1px var(--hairline),
           0 1px 3px rgba(23, 34, 52, 0.18);
         box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink-2) 22%, transparent),
           0 1px 3px rgba(23, 34, 52, 0.18);
+        /* Unfolding rides width + the gap-compensating
+           margin, so the capsule glass itself grows and
+           shrinks around the keys; transform stays the
+           quick press dip only. */
         transition: transform var(--dur-touch) var(--ease-standard),
-          color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+          color var(--dur-fast) ease, background-color var(--dur-fast) ease,
+          width 340ms var(--ease-enter), margin-left 340ms var(--ease-enter),
+          opacity 220ms ease, visibility 0s;
       }
-      /* 28px visual disc, 44px-tall hit area. */
-      .bgm-btn::before {
+      /* The list key trails the play key by a beat on the
+         way out; both fold together on the way back. */
+      .bgm-list-btn {
+        transition-delay: 0s, 0s, 0s, 40ms, 40ms, 40ms, 0s;
+      }
+      /* Only the playlist key folds away; play/pause
+         never hides, so the BGM stops in one tap. */
+      .bgm-capsule:not(.expanded) .bgm-list-btn {
+        width: 0; margin-left: -6px; opacity: 0;
+        visibility: hidden; pointer-events: none;
+        transition: transform var(--dur-touch) var(--ease-standard),
+          color var(--dur-fast) ease, background-color var(--dur-fast) ease,
+          width 300ms var(--ease-enter), margin-left 300ms var(--ease-enter),
+          opacity 160ms ease, visibility 0s linear 300ms;
+      }
+      .bgm-capsule:not(.expanded) .bgm-list-btn::before {
+        display: none;
+      }
+      /* 28px visual disc, 44px-tall hit area. The sideways
+         reach stops at the 6px gap's midpoint (-3px) so the
+         two keys never steal each other's taps. */
+      .bgm-btn::before, .bgm-list-btn::before {
         content: ""; position: absolute; inset: -8px -3px;
         border-radius: 999px;
       }
-      .bgm-btn:active { transform: scale(var(--press-s)); }
+      .bgm-btn:active, .bgm-list-btn:active { transform: scale(var(--press-s)); }
       @media (hover: hover) {
-        .bgm-btn:hover { background: var(--accent-soft); color: var(--accent-ink); }
+        .bgm-btn:hover, .bgm-list-btn:hover { background: var(--accent-soft); color: var(--accent-ink); }
       }
       .bgm-btn .bgm-glyph {
         position: relative; display: grid; place-items: center;
@@ -2393,6 +2481,153 @@
       }
       .bgm-btn[aria-pressed="true"] .ic-pause { display: block; }
       .bgm-btn[aria-pressed="true"] .ic-play { display: none; }
+
+      /* Playlist key: a full 28px disc like the play key,
+         list glyph at the same optical size as the play
+         triangle. While the list is open it takes the same
+         accent state as the pressed play key, so the two
+         keys always speak the same language. */
+      .bgm-list-btn svg {
+        width: 16px; height: 16px; display: block;
+        pointer-events: none;
+      }
+      .bgm-capsule.list-open .bgm-list-btn {
+        color: var(--accent-ink); background: var(--accent-soft);
+        box-shadow: inset 0 0 0 1.5px var(--accent),
+          0 1px 3px rgba(23, 34, 52, 0.18);
+      }
+      /* The panel drops from under the capsule in the same
+         clear glass; only transform + opacity move. */
+      .bgm-playlist {
+        position: fixed; z-index: 61;
+        top: calc(max(12px, env(safe-area-inset-top, 0px)) + 46px);
+        left: 12px; width: min(336px, calc(100vw - 24px));
+        padding: 14px 12px 10px; border-radius: 24px;
+        color: var(--ink);
+        /* A touch more solid than the capsule glass: rows of
+           text sit over the poster character. */
+        background: var(--glass);
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 52%),
+          color-mix(in srgb, var(--surface) 82%, transparent);
+        opacity: 0; visibility: hidden; pointer-events: none;
+        transform: translateY(-6px) scale(0.98);
+        transform-origin: 87px 0;
+        transition: opacity 200ms ease, transform 240ms var(--ease-enter),
+          visibility 0s linear 240ms;
+      }
+      .bgm-playlist.open {
+        opacity: 1; visibility: visible; pointer-events: auto;
+        transform: none;
+        transition: opacity 200ms ease, transform 260ms var(--ease-enter),
+          visibility 0s;
+      }
+      html.overlay-open .bgm-playlist { z-index: 97; }
+      .bgm-playlist > * { position: relative; z-index: 1; }
+      .bpl-head {
+        display: flex; align-items: baseline; gap: 8px;
+        padding: 0 6px 2px;
+      }
+      .bpl-head h2 {
+        margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.01em;
+      }
+      .bpl-head .bpl-count {
+        font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums;
+      }
+      .bpl-now {
+        padding: 0 6px; font-size: 12.5px; color: var(--ink-2);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .bpl-prog {
+        height: 3.5px; margin: 9px 6px 3px; border-radius: 999px;
+        background: var(--fill-2); overflow: hidden;
+      }
+      .bpl-prog i {
+        display: block; height: 100%; border-radius: inherit;
+        background: var(--accent); transform: scaleX(0);
+        transform-origin: 0 50%;
+      }
+      .bpl-times {
+        display: flex; justify-content: space-between; padding: 0 6px;
+        font-size: 11px; color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+      .bpl-rows { display: grid; gap: 2px; margin-top: 8px; }
+      .bpl-row {
+        display: flex; align-items: center; gap: 11px; width: 100%;
+        min-height: 56px; padding: 7px 8px; border-radius: 16px;
+        text-align: left; color: var(--ink);
+        transition: background-color var(--dur-fast) ease,
+          transform var(--dur-touch) var(--ease-standard);
+      }
+      .bpl-row:active { transform: scale(var(--press-l)); }
+      @media (hover: hover) {
+        .bpl-row:hover { background: var(--fill); }
+      }
+      .bpl-row.current { background: var(--accent-soft); }
+      .bpl-thumb {
+        flex: none; width: 42px; height: 42px; border-radius: 12px;
+        object-fit: cover; display: block;
+        box-shadow: inset 0 0 0 1px var(--cover-ring),
+          0 1px 3px rgba(23, 34, 52, 0.18);
+      }
+      .bpl-main { flex: 1; min-width: 0; display: grid; gap: 1px; }
+      .bpl-title {
+        font-size: 14px; font-weight: 600; line-height: 1.35;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .bpl-row.current .bpl-title { color: var(--accent-ink); }
+      .bpl-sub {
+        font-size: 12px; line-height: 1.35; color: var(--ink-3);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .bpl-state {
+        flex: none; width: 30px; height: 30px; border-radius: 50%;
+        display: grid; place-items: center; color: var(--ink-2);
+        background: var(--fill-2);
+        box-shadow: inset 0 0 0 1px var(--hairline);
+      }
+      .bpl-row.current .bpl-state {
+        color: var(--accent-ink); background: var(--surface);
+        box-shadow: inset 0 0 0 1.5px var(--accent);
+      }
+      .bpl-state svg { width: 14px; height: 14px; display: block; }
+      .bpl-eq { display: none; align-items: flex-end; gap: 2.5px; height: 14px; }
+      .bpl-eq i {
+        width: 3px; border-radius: 999px; background: var(--accent-ink);
+        height: 14px; transform: scaleY(0.36); transform-origin: 50% 100%;
+      }
+      .bpl-row.playing .bpl-eq { display: flex; }
+      .bpl-row.playing .bpl-state svg { display: none; }
+      .bpl-row.playing .bpl-eq i { animation: eq-bounce 0.85s ease-in-out infinite alternate; }
+      .bpl-row.playing .bpl-eq i:nth-child(2) { animation-delay: 0.24s; animation-duration: 0.7s; }
+      .bpl-row.playing .bpl-eq i:nth-child(3) { animation-delay: 0.1s; animation-duration: 1s; }
+      .bpl-foot {
+        display: flex; justify-content: center; gap: 10px;
+        padding-top: 8px; margin-top: 6px;
+        border-top: 1px solid var(--hairline);
+      }
+      .bpl-step {
+        display: inline-flex; align-items: center; gap: 6px;
+        min-height: 40px; padding: 8px 16px; border-radius: 999px;
+        font-size: 13px; font-weight: 600; color: var(--ink-2);
+        background: var(--fill);
+        transition: transform var(--dur-touch) var(--ease-standard),
+          color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+      }
+      .bpl-step:active { transform: scale(var(--press-s)); }
+      @media (hover: hover) {
+        .bpl-step:hover { background: var(--accent-soft); color: var(--accent-ink); }
+      }
+      .bpl-step svg { width: 15px; height: 15px; display: block; }
+      @media (prefers-reduced-motion: reduce) {
+        .bgm-playlist, .bgm-playlist.open { transition: opacity 160ms ease, visibility 0s; transform: none; }
+        .bgm-btn, .bgm-list-btn, .bgm-hint,
+        .bgm-capsule:not(.expanded) .bgm-list-btn {
+          transition: opacity 160ms ease, visibility 0s; transition-delay: 0s;
+        }
+        .bpl-row.playing .bpl-eq i { animation: none; transform: scaleY(0.64); }
+        .bpl-row, .bpl-step { transition: none; }
+      }
 
       /* Faint falling motes while the music plays: tiny
          ice sparkles / notes drifting down from the disc,
@@ -4546,6 +4781,121 @@
       #gallery-empty { padding-top: 52px; padding-bottom: 52px; }
       #gallery-empty p { max-width: 16.5em; }
 
+      /* ================= 分区头 + 往期活动归档 =================
+         收藏 = 图集 + 小说，文档 = 随笔 + 往期活动
+         (2026-12-26, owner's allocation). The Christmas tree
+         left the homepage (no floating entry) and lives on
+         the docs page as a read-only archive card; opening
+         it reuses the tree layer with hanging/replying off. */
+      .coll-sec-head {
+        display: flex; align-items: baseline; gap: 12px;
+        margin: 0 2px 14px;
+      }
+      .coll-sec-head h3 {
+        margin: 0; font-family: var(--serif); font-weight: 700;
+        font-size: 1.35rem; letter-spacing: 0.02em; line-height: 1.25;
+      }
+      .coll-sec-head span {
+        color: var(--ink-3); font-size: var(--fs-xs);
+        letter-spacing: 0.22em; font-weight: 600;
+      }
+      .archive-sec, .novel-sec { margin-top: 38px; }
+      .archive-card {
+        display: flex; align-items: center; gap: 16px; width: 100%;
+        text-align: left; padding: 18px;
+        background: var(--surface); border-radius: var(--r-xl);
+        box-shadow: var(--shadow-card);
+        transition: transform var(--dur-touch) var(--ease-standard);
+        -webkit-tap-highlight-color: transparent;
+      }
+      .archive-card:active { transform: scale(var(--press-l)); }
+      .archive-art {
+        flex: none; width: 72px; height: 72px; border-radius: var(--r-l);
+        display: grid; place-items: center; overflow: hidden;
+        background: linear-gradient(165deg, #1b2c55, #0d1b38 72%);
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+      }
+      .archive-art svg { width: 46px; height: 58px; display: block; }
+      .archive-main { flex: 1; min-width: 0; display: block; }
+      .archive-top {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+        margin-bottom: 5px;
+      }
+      .archive-tag {
+        font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.06em;
+        color: var(--accent-ink); background: var(--accent-soft);
+        padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+      }
+      .archive-date { color: var(--ink-3); font-size: var(--fs-s); white-space: nowrap; }
+      .archive-title {
+        display: block; font-family: var(--serif); font-weight: 700;
+        font-size: 1.3rem; line-height: 1.3; letter-spacing: 0.02em;
+      }
+      .archive-desc {
+        display: block; margin-top: 4px; color: var(--ink-2);
+        font-size: var(--fs-m); line-height: 1.65; text-wrap: pretty;
+      }
+      .archive-arr {
+        flex: none; width: 38px; height: 38px; border-radius: 50%;
+        display: grid; place-items: center; color: var(--ink-2);
+        border: 1px solid var(--hairline);
+      }
+      @media (max-width: 420px) {
+        .archive-card { gap: 13px; padding: 15px; }
+        .archive-art { width: 60px; height: 60px; border-radius: var(--r-m); }
+        .archive-art svg { width: 38px; height: 48px; }
+        .archive-arr { display: none; }
+      }
+      /* Christmas archive mode: the hang form stays in the DOM
+         (the module wires it at init) but never shows; the
+         panel becomes the archive note + ornament list. */
+      #xm-xmas .panel .preview-card,
+      #xm-xmas .panel .field-label,
+      #xm-xmas .panel .shape-row,
+      #xm-xmas .panel .color-row,
+      #xm-xmas .panel > .text-in,
+      #xm-xmas .panel > .msg-in,
+      #xm-xmas .panel > div[style],
+      #xm-xmas .panel .char-count,
+      #xm-xmas .panel .upload,
+      #xm-xmas .panel .img-preview,
+      #xm-xmas .panel .vis-row,
+      #xm-xmas .panel .hang-btn,
+      #xm-xmas .panel .form-err,
+      #xm-xmas .panel .panel-note { display: none !important; }
+      #xm-xmas .archive-list { display: grid; gap: 9px; margin-top: 18px; }
+      #xm-xmas .archive-list-head {
+        margin: 0 0 2px; font-size: 15px; font-weight: 700;
+        color: var(--xm-cream, #f4f8ff); letter-spacing: .04em;
+      }
+      #xm-xmas .archive-item {
+        display: flex; align-items: center; gap: 12px; width: 100%;
+        text-align: left; padding: 10px 13px; border-radius: var(--r-m);
+        border: 1px solid var(--xm-line, rgba(168,208,248,.22));
+        background: var(--xm-fill, rgba(127,178,217,.08));
+        transition: transform var(--dur-touch) var(--ease-standard);
+        -webkit-tap-highlight-color: transparent;
+      }
+      #xm-xmas .archive-item:active { transform: scale(var(--press-l)); }
+      #xm-xmas .archive-item .ai-orn { flex: none; width: 34px; height: 34px; }
+      #xm-xmas .archive-item .ai-orn svg { width: 100%; height: 100%; overflow: visible; }
+      #xm-xmas .archive-item .ai-main { flex: 1; min-width: 0; display: block; }
+      #xm-xmas .archive-item .ai-name {
+        display: block; font-weight: 700; font-size: 14.5px;
+        color: var(--xm-cream, #f4f8ff);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      #xm-xmas .archive-item .ai-msg {
+        display: block; margin-top: 1px; font-size: 13.5px; line-height: 1.55;
+        color: var(--xm-muted, rgba(226,232,240,.74));
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      #xm-xmas .archive-empty {
+        margin: 0; font-size: 14px; line-height: 1.75;
+        color: var(--xm-muted, rgba(226,232,240,.74));
+      }
+
+
       /* Guestbook on wide screens: a reading-width column
          aligned with the page head instead of full-bleed rows. */
       @media (min-width: 900px) {
@@ -4620,7 +4970,7 @@
          is capped by height so its title stays in reach, and the
          lightbox keeps image + caption inside the frame. */
       @media (max-height: 520px) {
-        .branch { padding-top: 18px; }
+        .branch { padding-top: 58px; }
         .page-head { margin-bottom: 18px; }
         .sheet-cover { max-width: min(340px, 52vh); max-width: min(340px, 52dvh); }
         .lightbox { padding-top: 12px; }
@@ -4641,7 +4991,7 @@
 
       @media print {
         html.js .rv, html.js .stg, html.js .b-sec.rv .b-row { opacity: 1; transform: none; }
-        .tabbar, .topnav, .theme-fab, .miniplayer, .toast, .admin-overlay, .doc-reader { display: none !important; }
+        .tabbar, .topnav, .theme-fab, .miniplayer, .toast, .admin-overlay, .doc-reader, .bgm-playlist { display: none !important; }
       }
       /* Background tab: pause the non-essential loops (JS sets
          .doc-hidden on visibilitychange). */
@@ -4667,7 +5017,7 @@
         html.js .album .cover img, html.js .book .cover img,
         html.js .sheet-cover img, html.js .mp-art img { transition: opacity var(--dur-fade) ease; }
         .pressable:active, .tab:active, .navlink:active, .btn:active, .photo:active, .ref-card:active,
-        .fchip:active, .theme-btn:active, .bgm-btn:active, .mp-play:active, .trk-play:active, .lb-close:active, .b-li .icon-btn:active, .b-li .lnk:active,
+        .fchip:active, .theme-btn:active, .bgm-btn:active, .bgm-list-btn:active, .mp-play:active, .trk-play:active, .lb-close:active, .b-li .icon-btn:active, .b-li .lnk:active,
         .album:active .cover, .book:active .cover, .book:hover .cover,
         .b-row:active .arr,
         .b-row:active, .mp-main:active .mp-art { transform: none; }
@@ -6206,12 +6556,12 @@
       /* ================= 手机端优化批（2026-12-23，Gemini 清单） =================
          只动手机端：底栏形态、毛玻璃参数、四卡同尺寸、
          详情开380/关330、XIMON 大小位置全部不动。桌面原样。 */
-      /* 1 触控热区 44×44：视觉不变，透明扩区。bgm 键 28px 盘
-         原扩区只有 34px 宽，现四边各扩 8px 补满 44×44（左扩盖住
-         不可点的封面盘、右扩探出胶囊 3px，都是透明区）；
+      /* 1 触控热区：视觉不变，透明扩区。bgm 两键 28px 盘上下
+         各扩 8px 补满 44px 高，左右只扩 3px 到两键间隙的中点，
+         播放键与列表键互不抢点；
          光效/主题键 38px 盘四边各扩 3px 正好 44×44，两键间
          原 8px 间隙扩后剩 2px，不互相抢点。 */
-      .bgm-btn::before { inset: -8px; }
+      .bgm-btn::before, .bgm-list-btn::before { inset: -8px -3px; }
       #fx-btn-fab::before, #theme-btn-fab::before,
       #fx-btn-top::before, #theme-btn-top::before { inset: -3px; }
       /* 1b 手机隐藏右侧章节圆点：22px 宽的点列贴边易误触、
@@ -6280,7 +6630,7 @@
            reveal blocks rest visible instead of waiting for the
            observer that will never come. */
         .page { display: block !important; opacity: 1 !important; pointer-events: auto !important; }
-        .tabbar, .miniplayer, .theme-fab, .bgm-capsule, .skip-link,
+        .tabbar, .miniplayer, .theme-fab, .bgm-capsule, .bgm-playlist, .skip-link,
         .sheet, .scrim, .lightbox, .admin-overlay, .toast, .doc-reader { display: none !important; }
         .rv, .stg { opacity: 1 !important; transform: none !important; }
         #gallery-empty { display: block !important; }
@@ -6374,18 +6724,46 @@
     <div class="ground-deep-layer" id="ground-deep-layer" aria-hidden="true"></div>
     <button class="skip-link" id="skip-link" type="button">跳到主要内容</button>
 
-    <!-- Music capsule, alone at the top-left on every page:
-         circular cover disc (spins while playing, freezes
-         on pause) + the play/pause key. Music autoplays on
-         entry where the browser allows it, otherwise the
-         first tap anywhere starts it; the key pauses and
-         resumes, and a manual pause is never overridden. -->
+    <!-- The site's one music capsule, alone at the top-left
+         on every page — activity layers included. The cover
+         disc (spins while playing, freezes on pause) and
+         the play/pause key always show, so the BGM stops
+         in one tap; only the playlist key folds away, and
+         tapping the disc expands it to reveal that key,
+         folding back on a cover tap, an outside tap, or
+         five idle seconds. Different pages play
+         different songs through this same capsule (see
+         __siteMusic); it never moves. Music autoplays where
+         the browser allows it, otherwise the first tap
+         anywhere starts it; the play key pauses and
+         resumes, and a manual pause is never overridden.
+         The list key — and only the list key — opens the
+         playlist. -->
     <div class="bgm-capsule glass-clear" id="bgm-capsule">
-      <span class="bgm-cover" id="bgm-cover" aria-hidden="true"><img id="bgm-cover-img" src="assets/bgm-cover.webp" alt="" width="28" height="28" decoding="async" /></span>
+      <button class="bgm-cover" id="bgm-cover" type="button" aria-label="展开播放列表键" aria-expanded="false" title="音乐"><img id="bgm-cover-img" src="assets/bgm-cover.webp" alt="" width="28" height="28" decoding="async" /></button>
       <button class="bgm-btn" id="bgm-btn" type="button" aria-label="播放音乐" aria-pressed="false" title="音乐">
         <span class="bgm-glyph" aria-hidden="true"><svg class="ic-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.2 7.4v9.2c0 .8.9 1.3 1.6.9l7-4.6c.6-.4.6-1.4 0-1.8l-7-4.6c-.7-.4-1.6.1-1.6.9Z"/></svg><svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8.6" y="7.6" width="2.7" height="8.8" rx="1.35"/><rect x="12.7" y="7.6" width="2.7" height="8.8" rx="1.35"/></svg></span>
       </button>
+      <span class="bgm-hint" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
+      <button class="bgm-list-btn" id="bgm-list-btn" type="button" aria-label="打开播放列表" aria-expanded="false" aria-controls="bgm-playlist" title="播放列表" inert>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10"/><circle cx="4.8" cy="6.5" r="1.7" fill="currentColor" stroke="none"/><circle cx="4.8" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="4.8" cy="17.5" r="1.7" fill="currentColor" stroke="none"/></svg>
+      </button>
     </div>
+
+    <!-- Playlist panel: drops from the music capsule when
+         its list key is tapped; rows are built by the music
+         library code from the site's real tracks. -->
+    <section class="bgm-playlist glass-clear" id="bgm-playlist" aria-label="播放列表" aria-hidden="true">
+      <div class="bpl-head"><h2>播放列表</h2><span class="bpl-count" id="bpl-count"></span></div>
+      <p class="bpl-now" id="bpl-now"></p>
+      <div class="bpl-prog" aria-hidden="true"><i id="bpl-prog-fill"></i></div>
+      <div class="bpl-times" aria-hidden="true"><span id="bpl-cur">0:00</span><span id="bpl-dur">--:--</span></div>
+      <div class="bpl-rows" id="bpl-rows"></div>
+      <div class="bpl-foot">
+        <button class="bpl-step" id="bpl-prev" type="button" aria-label="上一首"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.4" y="6" width="2.4" height="12" rx="1.2"/><path d="M19 6.9v10.2c0 .8-.9 1.3-1.6.9l-7.4-5.1c-.6-.4-.6-1.4 0-1.8l7.4-5.1c.7-.4 1.6.1 1.6.9Z"/></svg>上一首</button>
+        <button class="bpl-step" id="bpl-next" type="button" aria-label="下一首">下一首<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="16.2" y="6" width="2.4" height="12" rx="1.2"/><path d="M5 6.9v10.2c0 .8.9 1.3 1.6.9l7.4-5.1c.6-.4.6-1.4 0-1.8L6.6 6C5.9 5.6 5 6.1 5 6.9Z"/></svg></button>
+      </div>
+    </section>
 
     <!-- Desktop: floating glass pill -->
     <nav class="topnav glass-clear" aria-label="主导航">
@@ -6530,9 +6908,9 @@
               </span>
             </a>
             <a class="b-row" href="#/gallery" data-ghost="02">
-              <span class="b-card-top"><span class="no">02</span><span class="en" aria-hidden="true">GALLERY</span>
+              <span class="b-card-top"><span class="no">02</span><span class="en" aria-hidden="true">COLLECTION</span>
               <span class="arr" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4.5 12h13.5M12.75 5.25 19.5 12l-6.75 6.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
-              <span class="t">图集</span>
+              <span class="t">收藏</span>
               <span class="b-prev" data-preview="gallery" aria-hidden="true">
                 <img src="assets/preview/ref-chibi.webp" alt="" width="320" height="320" loading="lazy" decoding="async" fetchpriority="low" />
                 <img src="assets/preview/ref-liquid.webp" alt="" width="240" height="320" loading="lazy" decoding="async" fetchpriority="low" />
@@ -6697,23 +7075,27 @@
         </div>
       </div>
 
-      <!-- ================= 图集 GALLERY =================
-           内容已清空，只保留框架：页头、空状态，以及角色图 /
-           摄影两个空网格（JS 侧 REFS / PHOTOS 亦为空数组）。
-           之后往里放图时，恢复数据数组并删掉空状态即可。 -->
+      <!-- ================= 收藏 COLLECTION =================
+           图集在上、小说书架在下（2026-12-26 站主定：收藏
+           收图集与小说；往期活动归档挪去了文档页）。 -->
       <div class="page" id="page-gallery">
         <div class="branch">
           <div class="page-head rv">
             <span class="ghost-no" aria-hidden="true">02</span>
-            <p class="pno">图集 · GALLERY</p>
-            <h2>图集</h2>
-            <p class="lede" id="gallery-lede">这一页先空着，框架留好。等新的图片整理好了，再慢慢放进来。</p>
+            <p class="pno">收藏 · COLLECTION</p>
+            <h2>收藏</h2>
+            <p class="lede" id="gallery-lede">想留住的图片，和喜欢的小说，都收在这一页。图集在上，书架在下，点开任意一本可以看详情。</p>
             <p class="gal-meta" id="gal-meta" hidden></p>
+          </div>
+
+          <div class="coll-sec-head rv">
+            <h3>图集</h3>
+            <span aria-hidden="true">GALLERY</span>
           </div>
 
           <div class="card journal-empty rv" id="gallery-empty" hidden>
             <div class="jn-mark" aria-hidden="true">▦</div>
-            <p>暂无内容。<br />图集正在重新整理，在那之前，这里先留白。</p>
+            <p>图集暂无内容。<br />图片正在重新整理，在那之前，这里先留白。</p>
           </div>
 
           <div class="cms-grid" id="cms-gallery" aria-busy="true">
@@ -6727,17 +7109,38 @@
 
           <div class="ref-grid" id="ref-grid"></div>
           <div class="photo-grid" id="photo-grid"></div>
+
+          <section class="novel-sec" aria-labelledby="novel-head">
+            <div class="coll-sec-head rv">
+              <h3 id="novel-head">小说</h3>
+              <span aria-hidden="true">NOVELS</span>
+            </div>
+            <p class="note-line docs-note rv">一面小书架，收我喜欢的书，一共 14 本。点开任意一本可以看详情。</p>
+            <div class="card bookshelf rv">
+              <div class="book-grid" id="book-grid"></div>
+              <div class="shelf-plank" aria-hidden="true"></div>
+            </div>
+          </section>
         </div>
       </div>
 
-      <!-- ================= 文档 DOCS ================= -->
+      <!-- ================= 文档 DOCS =================
+           随笔在上、往期活动归档在下（2026-12-26 站主定：
+           文档收随笔与往期活动；小说书架挪去了收藏页）。
+           圣诞树入口已从主页下架，归档卡片是它唯一的入口，
+           点开还是那棵大树，只是挂饰与回复都不能再新增。 -->
       <div class="page" id="page-docs">
         <div class="branch">
           <div class="page-head rv">
             <span class="ghost-no" aria-hidden="true">03</span>
             <p class="pno">文档 · DOCS</p>
             <h2>文档</h2>
-            <p class="lede">收文档、随笔和文章的地方，还是手账的样子：日期、标题、正文慢慢攒。下面还留了一面小书架，收我喜欢的书。</p>
+            <p class="lede">收随笔和文章的地方，还是手账的样子：日期、标题、正文慢慢攒。已经结束的活动也归档在这一页，往期活动只读回看，点开还能看当时写下的内容。</p>
+          </div>
+
+          <div class="coll-sec-head rv">
+            <h3>随笔</h3>
+            <span aria-hidden="true">ESSAYS</span>
           </div>
 
           <div class="filter-row rv" id="doc-filter" role="group" aria-label="按分类筛选文档" hidden>
@@ -6762,12 +7165,38 @@
             </div>
           </div>
 
-          <h3 class="block-title rv">喜欢的书</h3>
-          <p class="note-line docs-note rv">一面小书架，收我喜欢的书，一共 14 本。点开任意一本可以看详情。</p>
-          <div class="card bookshelf rv">
-            <div class="book-grid" id="book-grid"></div>
-            <div class="shelf-plank" aria-hidden="true"></div>
-          </div>
+          <section class="archive-sec rv" aria-labelledby="archive-head">
+            <div class="coll-sec-head">
+              <h3 id="archive-head">往期活动</h3>
+              <span aria-hidden="true">PAST EVENTS</span>
+            </div>
+            <button class="archive-card" id="archive-xmas-open" type="button"
+                    aria-label="打开 2026 圣诞树归档，查看大家挂的挂饰和留言">
+              <span class="archive-art" aria-hidden="true">
+                <svg viewBox="0 0 64 80" fill="none" aria-hidden="true">
+                  <path d="M32 3l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7Z" fill="#ffd479"/>
+                  <path d="M32 14c4.5 7 9 13.5 13.5 20-3 1.6-6 1.6-9 0-3 1.6-6 1.6-9 0-3 1.6-6 1.6-9 0C23 27.5 27.5 21 32 14Z" fill="#bde6d0"/>
+                  <path d="M32 29c5.5 8.5 11 16.5 16.5 24.5-3.7 2-7.3 2-11 0-3.7 2-7.3 2-11 0-3.7 2-7.3 2-11 0C21 45.5 26.5 37.5 32 29Z" fill="#93c9ab"/>
+                  <path d="M32 45c6.5 9.5 13 18.5 19.5 27.5-4.3 2.3-8.7 2.3-13 0-4.3 2.3-8.7 2.3-13 0-4.3 2.3-8.7 2.3-13 0C19 63.5 25.5 54.5 32 45Z" fill="#74b493"/>
+                  <rect x="28.5" y="71" width="7" height="7" rx="1.5" fill="#7a5233"/>
+                  <circle cx="26" cy="30" r="2.6" fill="#e5484d"/>
+                  <circle cx="39" cy="42" r="2.6" fill="#f5b93f"/>
+                  <circle cx="24" cy="56" r="2.8" fill="#4da3ff"/>
+                  <circle cx="42" cy="62" r="2.8" fill="#ff8fb8"/>
+                  <circle cx="33" cy="52" r="2.4" fill="#fff3d6"/>
+                </svg>
+              </span>
+              <span class="archive-main">
+                <span class="archive-top">
+                  <span class="archive-tag">已结束 · 只读归档</span>
+                  <span class="archive-date">2026 年圣诞</span>
+                </span>
+                <span class="archive-title">玄暝的圣诞树</span>
+                <span class="archive-desc"><span id="archive-xmas-count"></span>大家挂在树上的挂饰、留言和图片都留在这里，点开慢慢看。</span>
+              </span>
+              <span class="archive-arr" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4.5 12h13.5M12.75 5.25 19.5 12l-6.75 6.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </button>
+          </section>
         </div>
       </div>
 
@@ -6855,9 +7284,10 @@
       <span class="mp-prog" id="mp-prog" role="slider" tabindex="0" aria-label="试听进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 秒"><i id="mp-prog-fill"></i></span>
     </div>
     <audio id="player" preload="none"></audio>
-    <!-- Music library player; src is chosen from HOME_TRACKS
-         in the script, which tries to autoplay it on entry
-         and otherwise starts it on the first tap anywhere. -->
+    <!-- The one music player behind the capsule: home song
+         from HOME_TRACKS, activity songs swapped in by
+         __siteMusic. Autoplays where allowed, otherwise
+         starts on the first tap anywhere. -->
     <audio id="bgm" preload="none"></audio>
     <div class="bgm-drops" id="bgm-drops" aria-hidden="true"></div>
 
@@ -6982,7 +7412,7 @@
             </section>
             <section class="admin-sec" data-admin-sec="preview" aria-label="目录预览图编辑">
               <h3>目录预览图</h3>
-              <p class="admin-note" style="margin-bottom:14px">主页目录卡（音乐收藏 / 图集 / 文档）每张有 4 个预览位。点一个位置，从专辑封面、书封面、角色图、图库里选，或从手机上传；选完主页立刻换上，点「保存预览图」后访客刷新也能看到。留言板卡会先显示最新两条公开留言，之后每 5 秒随机轮播，不用选图。保存与上传要在 furryximon.cv 上使用。</p>
+              <p class="admin-note" style="margin-bottom:14px">主页目录卡（音乐收藏 / 收藏 / 文档）每张有 4 个预览位。点一个位置，从专辑封面、书封面、角色图、图库里选，或从手机上传；选完主页立刻换上，点「保存预览图」后访客刷新也能看到。留言板卡会先显示最新两条公开留言，之后每 5 秒随机轮播，不用选图。保存与上传要在 furryximon.cv 上使用。</p>
               <div id="admin-preview-rows"></div>
               <div id="admin-preview-picker" hidden></div>
               <input type="file" id="admin-preview-file" accept="image/*" hidden />
@@ -7220,7 +7650,7 @@
           icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 10.8 12 4l7.5 6.8V19a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19Z"/><path d="M9.8 20.5v-5.7h4.4v5.7"/></svg>' },
         { id: "music", label: "音乐", title: "音乐收藏 · FurryXimon",
           icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="2.4"/></svg>' },
-        { id: "gallery", label: "图集", title: "图集 · FurryXimon",
+        { id: "gallery", label: "收藏", title: "收藏 · FurryXimon",
           icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4.2 2.3 4.9 5.3.6-3.9 3.6 1 5.2L12 15.9l-4.7 2.6 1-5.2-3.9-3.6 5.3-.6Z"/></svg>' },
         { id: "docs", label: "文档", title: "文档 · FurryXimon",
           icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.8 3.8h8.4L19 8.6v11.6H5.8Z"/><path d="M14.2 3.8v4.8H19"/><path d="M8.8 12.6h6.4M8.8 16h6.4"/></svg>' },
@@ -7426,7 +7856,7 @@
         if (meta) document.title = meta.title;
         else if (id === "lost") document.title = "迷路了 · FurryXimon";
         if (id === "music") ensureAlbums();
-        if (id === "docs") ensureBooks();
+        if (id === "gallery") ensureBooks();
         var restoreY = pushTop ? 0 : (pageScroll[id] || 0);
         /* Clamp to the incoming page's real scroll range: a
            remembered offset from a taller earlier state (CMS
@@ -9335,7 +9765,21 @@
          Nothing is mapped yet; every album track still
          resolves to its preview. */
       var HOME_TRACKS = [
-        { src: "assets/bgm.m4a?v=20261225a", cover: "assets/bgm-cover.webp" }
+        { src: "assets/bgm.m4a?v=20261225a", cover: "assets/bgm-cover.webp",
+          title: "主站音乐", sub: "主页 · 循环播放" }
+      ];
+      /* Activity songs the playlist can also reach. Picking
+         one swaps it into the same capsule through
+         enterActivity, so entering that activity afterwards
+         simply continues the song; picking a home track
+         swaps back through exitActivity. Keep in step with
+         the track each activity layer passes in. */
+      var PLAYLIST_ACTIVITIES = [
+        { key: "xmas", src: "assets/xmas-music.mp3",
+          cover: "assets/bgm-cover.webp",
+          title: "All I Want for Christmas Is You",
+          artist: "Mariah Carey", label: "圣诞音乐",
+          sub: "Mariah Carey · 圣诞归档" }
       ];
       var BGM_DEFAULT_COVER = "assets/bgm-cover.webp";
       /* Per-album overrides, keyed album k -> track title
@@ -9422,14 +9866,53 @@
       var bgmBtn = $("#bgm-btn");
       var bgmCapsule = $("#bgm-capsule");
       var bgmCover = $("#bgm-cover");
+      var bgmListBtn = $("#bgm-list-btn");
       var bgmCoverImg = $("#bgm-cover-img");
-      var bgmIdx = -1;          /* current track (shown on the
-                                   disc; loaded on first play) */
+      var bgmIdx = -1;          /* current home track (shown on
+                                   the disc; loaded on first play) */
       var bgmFailStreak = 0;    /* consecutive load failures */
       var lastAudioSource = ""; /* "bgm" | "preview", for lock-screen controls */
       var BGM_SPIN_MS = 8000;
       var bgmSpin = null;       /* the cover disc's one animation */
 
+      /* --- one capsule, one player, a song per page ---
+         Owner 2026-12-26: the homepage and the activity
+         layer each had their own top-left music capsule, so
+         entering/leaving the activity swapped two lookalike
+         capsules and the cover disc visibly flashed (new
+         element, spin angle reset). Now there is exactly
+         one capsule and one <audio> for the whole site;
+         pages differ only in which song that player holds.
+         An activity layer calls enterActivity(key, track)
+         on open and exitActivity() on close: the song, the
+         cover art and the lock-screen metadata swap inside
+         the same capsule, which never moves, hides or
+         restarts its disc. The home song's position and
+         playing state are saved on entry and restored on
+         exit (resuming only if it was playing and the
+         visitor did not pause by hand inside the activity);
+         the activity song likewise resumes where it left
+         off next visit. bgmWantPlaying is the play intent:
+         while a swapped-in song is still loading the disc
+         keeps turning at its current angle instead of
+         freezing and jumping. */
+      var bgmContext = "home";   /* "home" | activity key */
+      var bgmActivity = null;    /* {src, cover, title, artist, label} */
+      var bgmSaved = {};         /* context key -> {time, wasPlaying} */
+      var bgmWantPlaying = false;
+      var bgmManualPause = false; /* paused by hand inside an activity */
+      var bgmArmPendingHome = false;
+      var bgmFadeTimer = null;   /* activity autoplay fade-in */
+      var bgmPendingSeek = 0;    /* resume position awaiting metadata */
+
+      function bgmIsActivity() { return bgmContext !== "home"; }
+      function bgmLabel() {
+        return bgmIsActivity() && bgmActivity && bgmActivity.label ?
+          bgmActivity.label : "音乐";
+      }
+      function bgmActuallyPlaying() {
+        return !!(bgmAudio && !bgmAudio.paused && !bgmAudio.ended);
+      }
       function bgmPick(excludeIdx) {
         var n = HOME_TRACKS.length;
         if (!n) return -1;
@@ -9445,19 +9928,49 @@
         if (!(last >= 0 && last < HOME_TRACKS.length)) last = -1;
         return bgmPick(last);
       }
-      function bgmSetCover(idx) {
-        if (!bgmCoverImg || idx < 0 || !HOME_TRACKS[idx]) return;
-        var cover = HOME_TRACKS[idx].cover || BGM_DEFAULT_COVER;
+      function bgmSetCoverSrc(cover) {
+        if (!bgmCoverImg || !cover) return;
         if (bgmCoverImg.getAttribute("src") !== cover) {
           bgmCoverImg.src = cover;
         }
       }
+      function bgmSetCover(idx) {
+        if (idx < 0 || !HOME_TRACKS[idx]) return;
+        bgmSetCoverSrc(HOME_TRACKS[idx].cover || BGM_DEFAULT_COVER);
+      }
+      /* data-ctx records which context's song the element
+         currently holds, so play/enter/exit can tell whether
+         a source swap is needed at all. */
       function bgmLoad(idx) {
         bgmIdx = idx;
         bgmSetCover(idx);
+        bgmPendingSeek = 0;
+        bgmAudio.loop = false;
+        bgmAudio.setAttribute("data-ctx", "home");
         bgmAudio.src = playableAudioSrc(HOME_TRACKS[idx].src);
         try { window.localStorage.setItem("fximon-bgm-last", String(idx)); } catch (e) {}
       }
+      function bgmLoadActivity() {
+        bgmSetCoverSrc((bgmActivity && bgmActivity.cover) || BGM_DEFAULT_COVER);
+        bgmPendingSeek = 0;
+        bgmAudio.loop = true; /* activity songs loop in place */
+        bgmAudio.setAttribute("data-ctx", bgmContext);
+        bgmAudio.src = playableAudioSrc(bgmActivity.src);
+      }
+      function bgmSeekTo(t) {
+        bgmPendingSeek = t > 0 ? t : 0;
+        if (!bgmPendingSeek || !bgmAudio) return;
+        if (bgmAudio.readyState >= 1) {
+          try { bgmAudio.currentTime = bgmPendingSeek; } catch (e) {}
+          bgmPendingSeek = 0;
+        }
+      }
+      if (bgmAudio) bgmAudio.addEventListener("loadedmetadata", function () {
+        if (bgmPendingSeek > 0) {
+          try { bgmAudio.currentTime = bgmPendingSeek; } catch (e) {}
+          bgmPendingSeek = 0;
+        }
+      });
       function bgmEnsureSpin() {
         if (bgmSpin || reducedMotion || !bgmCover || !bgmCover.animate) return;
         bgmSpin = bgmCover.animate(
@@ -9465,10 +9978,11 @@
           { duration: BGM_SPIN_MS, iterations: Infinity, easing: "linear" });
         bgmSpin.pause();
       }
-      /* The disc turns only while the music actually plays;
+      /* The disc turns while the music plays — or is on its
+         way in after a page swap, so the angle never jumps;
          pause freezes the exact angle, resume continues it. */
       function bgmSyncSpin() {
-        var playing = bgmAudio && !bgmAudio.paused && !bgmAudio.ended;
+        var playing = bgmWantPlaying || bgmActuallyPlaying();
         if (playing) bgmEnsureSpin();
         if (!bgmSpin) return;
         if (playing && !reducedMotion) {
@@ -9476,12 +9990,16 @@
         } else if (bgmSpin.playState === "running") bgmSpin.pause();
       }
       function bgmReflect() {
-        var playing = bgmAudio && !bgmAudio.paused && !bgmAudio.ended;
+        var playing = bgmWantPlaying || bgmActuallyPlaying();
         if (bgmBtn) {
           bgmBtn.setAttribute("aria-pressed", playing ? "true" : "false");
-          bgmBtn.setAttribute("aria-label", playing ? "暂停音乐" : "播放音乐");
+          bgmBtn.setAttribute("aria-label",
+            (playing ? "暂停" : "播放") + bgmLabel());
+          bgmBtn.title = bgmIsActivity() && bgmActivity ?
+            bgmLabel() + " · " + (bgmActivity.title || "") : "音乐";
         }
         if (bgmCapsule) bgmCapsule.classList.toggle("playing", !!playing);
+        if (typeof bplSync === "function") bplSync();
         bgmSyncSpin();
         bgmDropsSync();
         if ("mediaSession" in navigator) {
@@ -9489,19 +10007,34 @@
           catch (e) { /* older engine */ }
         }
       }
-      /* Autoplay on entry, as far as the browser allows:
-         bgmPlay(true) runs once at init below. Browsers
-         block audible autoplay without a prior interaction
-         on most visits, so a blocked attempt arms a
-         first-gesture starter instead — the first tap,
-         click, or key press anywhere (the capsule key keeps
-         its own meaning) starts the music. Once the music
-         actually plays, or the visitor uses the capsule key
-         themselves, the starter disarms for good: a manual
-         pause is respected and later taps never restart it.
-         While the Christmas layer is open or an album
-         preview is sounding, the starter waits rather than
-         interrupting either. */
+      function bgmStopFade() {
+        if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+        if (bgmAudio) { try { bgmAudio.volume = 1; } catch (e) {} }
+      }
+      /* Gentle fade-in for an activity song autoplaying on
+         entry; volume was zeroed before play() in bgmPlay. */
+      function bgmStartFade() {
+        if (bgmFadeTimer) { clearInterval(bgmFadeTimer); bgmFadeTimer = null; }
+        var v = 0;
+        bgmFadeTimer = setInterval(function () {
+          v = Math.min(1, v + 0.08);
+          try { bgmAudio.volume = v; } catch (e) {}
+          if (v >= 1) bgmStopFade();
+        }, 90);
+      }
+      /* Autoplay, as far as the browser allows: bgmPlay(true)
+         runs on entry and on opening an activity layer.
+         Browsers block audible autoplay without a prior
+         interaction on most visits, so a blocked attempt
+         arms a first-gesture starter instead — the first
+         tap, click, or key press anywhere (the capsule key
+         and the activity close key keep their own meaning)
+         starts the current page's song. Once music actually
+         plays, or the visitor uses the capsule key
+         themselves, the starter disarms: a manual pause is
+         respected and later taps never restart it. While an
+         album preview is sounding, the starter waits rather
+         than interrupting it. */
       var bgmAutoArm = null; /* first-gesture starter while blocked */
       function bgmDisarmAuto() {
         if (!bgmAutoArm) return;
@@ -9511,73 +10044,109 @@
         bgmAutoArm = null;
       }
       function bgmArmAuto() {
-        if (bgmAutoArm || !HOME_TRACKS.length || !bgmAudio) return;
+        if (bgmAutoArm || !bgmAudio) return;
+        if (!bgmIsActivity() && !HOME_TRACKS.length) return;
         bgmAutoArm = function (e) {
           if (e.key === "Escape" || e.key === "Shift" ||
               e.key === "Control" || e.key === "Alt" ||
               e.key === "Meta") return;
           var t = e.target;
-          if (t && t.closest && t.closest("#bgm-btn")) return;
-          if (!bgmAudio.paused && !bgmAudio.ended) {
-            bgmDisarmAuto(); return;
-          }
-          if (document.querySelector("#xm-xmas .overlay.open")) return;
+          if (t && t.closest &&
+              (t.closest("#bgm-capsule") || t.closest("#bgm-playlist") || t.closest("#xm-close-overlay"))) return;
+          if (bgmActuallyPlaying()) { bgmDisarmAuto(); return; }
           if (typeof audio !== "undefined" && audio && !audio.paused) return;
           bgmPlay(false);
         };
         document.addEventListener("pointerdown", bgmAutoArm, true);
         document.addEventListener("click", bgmAutoArm, true);
         document.addEventListener("keydown", bgmAutoArm, true);
+        /* Inside an activity the visitor just tapped to get
+           in, so say why it is quiet; on entry stay silent. */
+        if (bgmIsActivity()) toast("点一下任意处，" + bgmLabel() + "就响起来");
       }
-      /* Called by the entry autoplay attempt (auto), the
-         armed first-gesture starter, the music button, and
-         the lock-screen play control. A manual rejection
-         that is not an interruption skips to the next track
-         via bgmTrackFailed; an autoplay rejection just arms
-         the starter, with no toast on entry. */
+      /* Called by the entry/activity autoplay attempt
+         (auto), the armed first-gesture starter, the capsule
+         key, and the lock-screen play control. Plays
+         whichever song the current page holds. A blocked
+         autoplay arms the starter; a dead home source skips
+         to the next track via bgmTrackFailed; a dead
+         activity source says so honestly. */
       function bgmPlay(auto) {
-        if (!HOME_TRACKS.length || !bgmAudio) return;
-        /* One sound at a time: starting the home music
-           pauses any album preview and the Christmas-tree
-           song (which only ever plays inside that layer). */
+        if (!bgmAudio) return;
+        if (!bgmIsActivity() && !HOME_TRACKS.length) return;
+        if (bgmIsActivity() && !(bgmActivity && bgmActivity.src)) return;
+        /* One sound at a time: starting the capsule music
+           pauses any album preview. */
         if (typeof audio !== "undefined" && audio && !audio.paused) audio.pause();
-        if (window.__xmMusic) window.__xmMusic.pause();
-        if (!bgmAudio.getAttribute("src")) {
+        if (bgmIsActivity()) {
+          if (bgmAudio.getAttribute("data-ctx") !== bgmContext) bgmLoadActivity();
+        } else if (!bgmAudio.getAttribute("src") ||
+                   bgmAudio.getAttribute("data-ctx") !== "home") {
           bgmLoad(bgmIdx >= 0 ? bgmIdx : bgmInitialPick());
         }
         if (bgmAudio.error) bgmAudio.load();
         lastAudioSource = "bgm";
+        bgmWantPlaying = true;
         if ("mediaSession" in navigator && window.MediaMetadata) {
           try {
-            navigator.mediaSession.metadata = new MediaMetadata({
-              title: "FurryXimon 主页音乐", artist: "FurryXimon"
-            });
+            navigator.mediaSession.metadata = bgmIsActivity() ?
+              new MediaMetadata({
+                title: bgmActivity.title || bgmLabel(),
+                artist: bgmActivity.artist || "FurryXimon"
+              }) :
+              new MediaMetadata({
+                title: "FurryXimon 主页音乐", artist: "FurryXimon"
+              });
           } catch (e) { /* metadata is best-effort */ }
         }
+        var fade = !!(auto && bgmIsActivity());
+        bgmStopFade();
+        if (fade) { try { bgmAudio.volume = 0; } catch (e) {} }
         var p = bgmAudio.play();
-        if (p && p.catch) p.catch(function (err) {
-          if (auto) {
-            /* Blocked by the autoplay policy (or the file
-               hiccuped) before any interaction: stay quiet
+        if (p && p.then) p.then(function () {
+          if (fade && bgmIsActivity() && bgmActuallyPlaying()) bgmStartFade();
+          bgmReflect();
+        }).catch(function (err) {
+          /* AbortError: a pause or page swap interrupted this
+             attempt; the interrupting action owns the state. */
+          if (err && err.name === "AbortError") { bgmReflect(); return; }
+          bgmStopFade();
+          bgmWantPlaying = false;
+          if (err && err.name === "NotAllowedError") {
+            if (auto) bgmArmAuto();
+            else if (bgmIsActivity() && !bgmAutoArm) {
+              toast("音乐没播出来，再点一次试试");
+            }
+            bgmReflect();
+            return;
+          }
+          if (auto && !bgmIsActivity()) {
+            /* Entry hiccup before any interaction: stay quiet
                and let the first gesture retry. */
             bgmArmAuto();
             bgmReflect();
             return;
           }
-          if (err && (err.name === "AbortError" ||
-              err.name === "NotAllowedError")) { bgmReflect(); return; }
+          if (bgmIsActivity()) {
+            toast(auto ? bgmLabel() + "加载失败，检查一下网络再点播放键"
+                       : "音乐没播出来，再点一次试试");
+            bgmReflect();
+            return;
+          }
           bgmTrackFailed();
         });
         bgmReflect();
       }
-      /* A dead source (missing file, expired URL, offline)
-         skips to another random track; only when the whole
-         pool has failed in a row does it give up, honestly. */
+      /* A dead home source (missing file, expired URL,
+         offline) skips to another random track; only when
+         the whole pool has failed in a row does it give up,
+         honestly. */
       function bgmTrackFailed() {
         bgmFailStreak++;
         if (bgmFailStreak >= HOME_TRACKS.length) {
           bgmFailStreak = 0;
           bgmIdx = -1;
+          bgmWantPlaying = false;
           bgmAudio.removeAttribute("src");
           bgmAudio.load();
           bgmReflect();
@@ -9585,9 +10154,11 @@
           return;
         }
         bgmLoad(bgmPick(bgmIdx));
+        bgmWantPlaying = true;
         var p = bgmAudio.play();
         if (p && p.catch) p.catch(function (err) {
           if (err && err.name === "AbortError") { bgmReflect(); return; }
+          bgmWantPlaying = false;
           if (err && err.name === "NotAllowedError") {
             /* The gesture that started this has expired;
                the next tap anywhere retries. */
@@ -9598,27 +10169,45 @@
           bgmTrackFailed();
         });
       }
+      /* The visitor pauses by hand (capsule key or lock
+         screen): intent clears, the fade stops, and inside
+         an activity the pause is remembered so leaving does
+         not restart the home song behind their back. */
+      function bgmPauseManual() {
+        bgmWantPlaying = false;
+        if (bgmIsActivity()) bgmManualPause = true;
+        bgmStopFade();
+        if (bgmAudio && !bgmAudio.paused) bgmAudio.pause();
+        bgmReflect();
+      }
       function bgmToggle() {
         /* The visitor is driving now; no auto-start later. */
         bgmDisarmAuto();
         bgmPausedByPreview = false;
-        if (!bgmAudio.paused && !bgmAudio.ended) {
-          bgmAudio.pause();
-          bgmReflect();
-        } else bgmPlay();
+        if (bgmWantPlaying || bgmActuallyPlaying()) {
+          bgmPauseManual();
+        } else {
+          bgmManualPause = false;
+          if (bgmIsActivity() && !(bgmActivity && bgmActivity.src)) {
+            toast(bgmLabel() + "还没放进来，音源已预留");
+            return;
+          }
+          bgmPlay();
+        }
       }
       /* Called from the album player's play event: a preview
-         starting pauses the home music (the record freezes
-         at its angle; tapping it resumes the same track).
-         If that preview then fails to load, the home music
-         resumes instead of dying silently under an error
-         toast; a preview that actually starts sounding
-         clears the debt. */
+         starting pauses the capsule music (the record
+         freezes at its angle; tapping it resumes the same
+         track). If that preview then fails to load, the
+         music resumes instead of dying silently under an
+         error toast; a preview that actually starts
+         sounding clears the debt. */
       var bgmPausedByPreview = false;
       function bgmPauseForPreview() {
         lastAudioSource = "preview";
         if (bgmAudio && !bgmAudio.paused) {
           bgmPausedByPreview = true;
+          bgmWantPlaying = false;
           bgmAudio.pause();
         }
         bgmReflect();
@@ -9628,18 +10217,351 @@
         bgmPausedByPreview = false;
         bgmPlay();
       }
+      /* Activity layers swap the song inside the one
+         capsule: entry saves the home song's place and
+         autoplays the activity song (the entry tap is the
+         gesture browsers require); exit saves the activity
+         song's place, puts the home song back at its saved
+         position, and resumes it only if it was playing on
+         entry and was not paused by hand inside. If the
+         home autoplay starter was still armed on entry, it
+         re-arms on exit so the first tap still starts the
+         home song. The capsule element itself is never
+         touched — same place, same disc, same angle. */
+      function bgmEnterActivity(key, track) {
+        if (!bgmAudio || !key || bgmContext === key) return;
+        bgmArmPendingHome = !!bgmAutoArm;
+        bgmDisarmAuto();
+        bgmPausedByPreview = false;
+        bgmSaved.home = {
+          time: bgmAudio.currentTime || 0,
+          wasPlaying: bgmWantPlaying || bgmActuallyPlaying()
+        };
+        bgmContext = key;
+        bgmActivity = track || null;
+        bgmManualPause = false;
+        if (bgmActivity && bgmActivity.src) {
+          bgmLoadActivity();
+          var saved = bgmSaved[key];
+          if (saved && saved.time > 0) bgmSeekTo(saved.time);
+          bgmPlay(true);
+        } else {
+          /* No song reserved for this layer yet: rest quiet
+             rather than letting the home song play through. */
+          bgmWantPlaying = false;
+          bgmStopFade();
+          if (!bgmAudio.paused) bgmAudio.pause();
+          bgmReflect();
+        }
+      }
+      function bgmExitActivity() {
+        if (!bgmAudio || !bgmIsActivity()) return;
+        bgmDisarmAuto();
+        bgmSaved[bgmContext] = { time: bgmAudio.currentTime || 0 };
+        var home = bgmSaved.home || { time: 0, wasPlaying: false };
+        var resume = !!(home.wasPlaying && !bgmManualPause);
+        var rearm = !!(bgmArmPendingHome && !resume && !bgmManualPause);
+        bgmArmPendingHome = false;
+        bgmContext = "home";
+        bgmActivity = null;
+        bgmManualPause = false;
+        bgmWantPlaying = false;
+        bgmStopFade();
+        if (HOME_TRACKS.length &&
+            (bgmAudio.getAttribute("data-ctx") !== "home" ||
+             !bgmAudio.getAttribute("src"))) {
+          bgmLoad(bgmIdx >= 0 ? bgmIdx : bgmInitialPick());
+          if (home.time > 0) bgmSeekTo(home.time);
+        }
+        if (resume) bgmPlay(false);
+        else {
+          bgmReflect();
+          if (rearm) bgmArmAuto();
+        }
+      }
+      window.__siteMusic = {
+        enterActivity: bgmEnterActivity,
+        exitActivity: bgmExitActivity
+      };
       if (bgmBtn) bgmBtn.addEventListener("click", bgmToggle);
+
+      /* --- playlist panel (owner 2026-12-26) ---
+         Tapping the capsule's list key drops a small glass list
+         under the capsule: the home tracks plus each
+         activity song, all through the one player. Tapping
+         the current row pauses/resumes; tapping another
+         row swaps that song into the capsule (activity
+         songs via enterActivity, home songs via
+         exitActivity, so page entry/exit keeps swapping
+         songs exactly as before and positions are saved).
+         The panel only re-renders while open. */
+      var bplPanel = $("#bgm-playlist");
+      var bplRows = $("#bpl-rows");
+      var bplOpen = false;
+      function bplEntries() {
+        var list = HOME_TRACKS.map(function (t, i) {
+          return { kind: "home", idx: i, src: t.src,
+            cover: t.cover || BGM_DEFAULT_COVER,
+            title: t.title || "主站音乐",
+            sub: t.sub || t.artist || "主页" };
+        });
+        PLAYLIST_ACTIVITIES.forEach(function (t) {
+          list.push({ kind: "activity", key: t.key, track: t,
+            src: t.src, cover: t.cover || BGM_DEFAULT_COVER,
+            title: t.title || t.label || "活动音乐",
+            sub: t.sub || t.artist || t.label || "" });
+        });
+        /* A future activity not listed above still shows
+           while it is the current song. */
+        if (bgmIsActivity() && bgmActivity && bgmActivity.src &&
+            !list.some(function (e) { return e.key === bgmContext; })) {
+          list.push({ kind: "activity", key: bgmContext,
+            track: bgmActivity, src: bgmActivity.src,
+            cover: bgmActivity.cover || BGM_DEFAULT_COVER,
+            title: bgmActivity.title || bgmLabel(),
+            sub: bgmActivity.artist || bgmLabel() });
+        }
+        return list;
+      }
+      function bplCurrent(list) {
+        for (var i = 0; i < list.length; i++) {
+          var e = list[i];
+          if (e.kind === "activity" && bgmContext === e.key) return i;
+          if (e.kind === "home" && !bgmIsActivity() &&
+              e.idx === (bgmIdx >= 0 ? bgmIdx : 0)) return i;
+        }
+        return 0;
+      }
+      function bplFmt(t) {
+        if (!isFinite(t) || t < 0) return "--:--";
+        t = Math.floor(t);
+        return Math.floor(t / 60) + ":" +
+          ("0" + (t % 60)).slice(-2);
+      }
+      function bplProgress() {
+        if (!bplOpen || !bgmAudio) return;
+        var d = bgmAudio.duration, c = bgmAudio.currentTime || 0;
+        var fill = $("#bpl-prog-fill");
+        if (fill) fill.style.transform =
+          "scaleX(" + (isFinite(d) && d > 0 ?
+            Math.min(1, c / d) : 0) + ")";
+        var cur = $("#bpl-cur"), dur = $("#bpl-dur");
+        if (cur) cur.textContent = bplFmt(c);
+        if (dur) dur.textContent = bplFmt(d);
+      }
+      function bplSync() {
+        if (!bplOpen || !bplRows) return;
+        var list = bplEntries(), cur = bplCurrent(list);
+        var playing = bgmWantPlaying || bgmActuallyPlaying();
+        var count = $("#bpl-count"), now = $("#bpl-now");
+        if (count) count.textContent = "共 " + list.length + " 首";
+        if (now) now.textContent = (playing ? "正在播放 · " :
+          "已暂停 · ") + (list[cur] ? list[cur].title : "");
+        bplRows.textContent = "";
+        list.forEach(function (e, i) {
+          var row = document.createElement("button");
+          row.type = "button";
+          row.className = "bpl-row" + (i === cur ? " current" : "") +
+            (i === cur && playing ? " playing" : "");
+          row.setAttribute("aria-label",
+            (i === cur && playing ? "暂停 " : "播放 ") + e.title);
+          if (i === cur) row.setAttribute("aria-current", "true");
+          var img = document.createElement("img");
+          img.className = "bpl-thumb"; img.src = e.cover; img.alt = "";
+          img.width = 42; img.height = 42; img.decoding = "async";
+          var main = document.createElement("span");
+          main.className = "bpl-main";
+          var title = document.createElement("span");
+          title.className = "bpl-title"; title.textContent = e.title;
+          var sub = document.createElement("span");
+          sub.className = "bpl-sub"; sub.textContent = e.sub;
+          main.appendChild(title); main.appendChild(sub);
+          var state = document.createElement("span");
+          state.className = "bpl-state"; state.setAttribute("aria-hidden", "true");
+          state.innerHTML =
+            '<span class="bpl-eq"><i></i><i></i><i></i></span>' +
+            '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.2 7.4v9.2c0 .8.9 1.3 1.6.9l7-4.6c.6-.4.6-1.4 0-1.8l-7-4.6c-.7-.4-1.6.1-1.6.9Z"/></svg>';
+          row.appendChild(img); row.appendChild(main);
+          row.appendChild(state);
+          row.addEventListener("click", function () { bplSelect(e); });
+          bplRows.appendChild(row);
+        });
+        bplProgress();
+      }
+      function bplSelect(e) {
+        var list = bplEntries();
+        var isCurrent = list[bplCurrent(list)] &&
+          list[bplCurrent(list)].kind === e.kind &&
+          list[bplCurrent(list)].idx === e.idx &&
+          list[bplCurrent(list)].key === e.key;
+        bgmDisarmAuto();
+        bgmPausedByPreview = false;
+        if (isCurrent) { bgmToggle(); return; }
+        bgmManualPause = false;
+        if (e.kind === "activity") {
+          if (bgmIsActivity()) bgmExitActivity();
+          bgmEnterActivity(e.key, e.track);
+        } else {
+          if (bgmIsActivity()) bgmExitActivity();
+          if (bgmIdx !== e.idx ||
+              bgmAudio.getAttribute("data-ctx") !== "home" ||
+              !bgmAudio.getAttribute("src")) bgmLoad(e.idx);
+          bgmPlay(false);
+        }
+        bplSync();
+      }
+      function bplStep(dir) {
+        var list = bplEntries();
+        if (list.length < 2) return;
+        var next = (bplCurrent(list) + dir + list.length) % list.length;
+        bplSelect(list[next]);
+      }
+      function bplSetOpen(open) {
+        if (!bplPanel) return;
+        bplOpen = !!open;
+        bplPanel.classList.toggle("open", bplOpen);
+        bplPanel.setAttribute("aria-hidden", bplOpen ? "false" : "true");
+        if (bgmCapsule) bgmCapsule.classList.toggle("list-open", bplOpen);
+        if (bgmListBtn) {
+          bgmListBtn.setAttribute("aria-expanded", bplOpen ? "true" : "false");
+          bgmListBtn.setAttribute("aria-label",
+            bplOpen ? "收起播放列表" : "打开播放列表");
+          bgmListBtn.title = bplOpen ? "收起播放列表" : "播放列表";
+        }
+        if (bplOpen) {
+          /* The list only ever hangs under an unfolded
+             capsule, and holds it open while it shows. */
+          if (!bgmExpanded) bgmSetExpanded(true);
+          bgmScheduleCollapse();
+          bplSync();
+        } else {
+          bgmScheduleCollapse();
+        }
+      }
+
+      /* --- capsule fold / unfold (owner 2026-12-26) ---
+         The cover disc and play/pause key always show —
+         pausing the BGM is always one tap, never behind
+         an unfold. Only the playlist key folds away;
+         the cover tap unfolds it, and it folds back on
+         a cover tap, an outside tap, a page change,
+         Escape, or five idle seconds with the playlist
+         closed. Hovering or keyboard focus inside holds
+         it open. Folding also closes the playlist, so
+         the panel never hangs under a folded capsule. */
+      var bgmExpanded = false;
+      var bgmIdleTimer = null;
+      function bgmScheduleCollapse() {
+        if (bgmIdleTimer) { clearTimeout(bgmIdleTimer); bgmIdleTimer = null; }
+        if (!bgmExpanded || bplOpen) return;
+        /* Held open while a fine pointer hovers it or
+           keyboard focus sits inside; pointerleave /
+           focusout re-arms the timer. Touch taps leave
+           neither behind, so the fold still happens. */
+        if (window.matchMedia &&
+            window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+            ((bgmCapsule && bgmCapsule.matches(":hover")) ||
+             (bplPanel && bplPanel.matches(":hover")))) return;
+        var ae = document.activeElement;
+        if (ae && ae.matches && ae.matches(":focus-visible") &&
+            ((bgmCapsule && bgmCapsule.contains(ae)) ||
+             (bplPanel && bplPanel.contains(ae)))) return;
+        bgmIdleTimer = setTimeout(function () {
+          bgmIdleTimer = null;
+          bgmSetExpanded(false);
+        }, 5000);
+      }
+      function bgmSetExpanded(open) {
+        bgmExpanded = !!open;
+        if (bgmCapsule) bgmCapsule.classList.toggle("expanded", bgmExpanded);
+        if (bgmCover) {
+          bgmCover.setAttribute("aria-expanded", bgmExpanded ? "true" : "false");
+          bgmCover.setAttribute("aria-label",
+            bgmExpanded ? "收起播放列表键" : "展开播放列表键");
+        }
+        if (bgmListBtn && "inert" in bgmListBtn) {
+          bgmListBtn.inert = !bgmExpanded;
+        }
+        if (!bgmExpanded && bplOpen) bplSetOpen(false);
+        bgmScheduleCollapse();
+      }
+      if (bgmCover) bgmCover.addEventListener("click", function () {
+        bgmSetExpanded(!bgmExpanded);
+      });
+      /* A tap on the folded capsule's glass ring unfolds
+         too — but the cover and the play/pause key keep
+         their own taps: pausing never unfolds anything. */
+      if (bgmCapsule) bgmCapsule.addEventListener("click", function (e) {
+        if (bgmExpanded) return;
+        if (e.target && e.target.closest &&
+            e.target.closest("#bgm-cover, #bgm-btn")) return;
+        bgmSetExpanded(true);
+      });
+      if (bgmBtn) bgmBtn.addEventListener("click", bgmScheduleCollapse);
+      [bgmCapsule, bplPanel].forEach(function (el) {
+        if (!el) return;
+        el.addEventListener("pointerenter", function () {
+          if (bgmIdleTimer) { clearTimeout(bgmIdleTimer); bgmIdleTimer = null; }
+        });
+        el.addEventListener("pointerleave", bgmScheduleCollapse);
+        el.addEventListener("focusin", function () {
+          if (bgmIdleTimer) { clearTimeout(bgmIdleTimer); bgmIdleTimer = null; }
+        });
+        el.addEventListener("focusout", bgmScheduleCollapse);
+      });
+      if (bgmListBtn) bgmListBtn.addEventListener("click", function () {
+        bplSetOpen(!bplOpen);
+      });
+      var bplPrev = $("#bpl-prev"), bplNext = $("#bpl-next");
+      if (bplPrev) bplPrev.addEventListener("click", function () { bplStep(-1); });
+      if (bplNext) bplNext.addEventListener("click", function () { bplStep(1); });
+      document.addEventListener("click", function (e) {
+        if (!bplOpen && !bgmExpanded) return;
+        /* composedPath, not target.closest: selecting a row
+           re-renders the rows, detaching the clicked row
+           before the click reaches document. */
+        var path = e.composedPath ? e.composedPath() : [e.target];
+        if (path.indexOf(bplPanel) >= 0 ||
+            path.indexOf(bgmCapsule) >= 0) return;
+        /* Outside tap: close the list and fold the list
+           key away in one motion. */
+        bgmSetExpanded(false);
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key !== "Escape") return;
+        if (bplOpen) {
+          bplSetOpen(false);
+          if (bgmListBtn) bgmListBtn.focus({ preventScroll: true });
+        } else if (bgmExpanded) {
+          bgmSetExpanded(false);
+          if (bgmCover) bgmCover.focus({ preventScroll: true });
+        }
+      });
+      window.addEventListener("hashchange", function () {
+        bgmSetExpanded(false);
+      });
+      if (bgmAudio) {
+        bgmAudio.addEventListener("timeupdate", bplProgress);
+        bgmAudio.addEventListener("loadedmetadata", bplProgress);
+        bgmAudio.addEventListener("durationchange", bplProgress);
+      }
       if (bgmAudio) {
         bgmAudio.addEventListener("play", function () {
           bgmFailStreak = 0;
+          bgmWantPlaying = true;
           bgmDisarmAuto();
           bgmReflect();
         });
-        bgmAudio.addEventListener("pause", bgmReflect);
+        bgmAudio.addEventListener("pause", function () {
+          if (!bgmWantPlaying) bgmStopFade();
+          bgmReflect();
+        });
         bgmAudio.addEventListener("ended", function () {
+          if (bgmIsActivity()) return; /* loop handles it */
           /* Roll into another random track (a one-track
              library simply loops the same song). */
           bgmLoad(bgmPick(bgmIdx));
+          bgmWantPlaying = true;
           var p = bgmAudio.play();
           if (p && p.catch) p.catch(function (err) {
             if (err && err.name !== "AbortError") bgmTrackFailed();
@@ -9649,6 +10571,14 @@
            this catches a source dying mid-playback only, so
            one failure never counts twice. */
         bgmAudio.addEventListener("error", function () {
+          if (bgmIsActivity()) {
+            if (bgmWantPlaying && !bgmActuallyPlaying()) {
+              bgmWantPlaying = false;
+              bgmStopFade();
+              bgmReflect();
+            }
+            return;
+          }
           if (bgmIdx >= 0 && !bgmAudio.paused) bgmTrackFailed();
         });
       }
@@ -10387,7 +11317,7 @@
          covers keep the shallower CSS --press-l dip; the tab
          bar keeps its own scrub physics. */
       (function () {
-        var SEL = ".theme-btn, .bgm-btn, .btn, .fchip, .today-btn, .b-stomp," +
+        var SEL = ".theme-btn, .bgm-btn, .bgm-list-btn, .btn, .fchip, .today-btn, .b-stomp," +
           " .b-li .icon-btn, .qr-close, .sheet .close-x, .lb-close," +
           " .mp-play, .mp-next, .mp-close, .trk-play, .admin-close," +
           " .admin-gb-reply-save, .admin-doc-edit, .admin-del," +
@@ -15606,9 +16536,8 @@
       });
       audio.addEventListener("play", function () {
         /* One sound at a time: a preview starting pauses
-           the home music and the Christmas-tree song. */
+           the capsule music (the site's one player). */
         if (typeof bgmPauseForPreview === "function") bgmPauseForPreview();
-        if (window.__xmMusic) window.__xmMusic.pause();
         syncPlayerUI();
         if (!mpRaf) mpRaf = requestAnimationFrame(mpProgressLoop);
       });
@@ -15772,9 +16701,7 @@
           },
           pause: function () {
             audio.pause();
-            if (bgmAudio && !bgmAudio.paused) {
-              bgmAudio.pause(); bgmReflect();
-            }
+            if (typeof bgmPauseManual === "function") bgmPauseManual();
           },
           previoustrack: function () { stepTrack(-1, true); },
           nexttrack: function () { stepTrack(1, true); },
@@ -15812,7 +16739,7 @@
       renderSheet();
       /* Pre-render the two heavy branch pages in idle time,
          one per idle slot, and warm-decode their first covers.
-         The first switch to music/docs then runs the same
+         The first switch to music/gallery then runs the same
          compositor-only transition as every later switch —
          no DOM build, no image decode on the tap frame. If the
          visitor taps before idle fires, ensureAlbums/Books
@@ -15923,7 +16850,7 @@
         { key: "music", label: "01 · 音乐收藏", def: [
           "assets/preview/brat.webp", "assets/preview/nfr.webp",
           "assets/preview/dsotm.webp", "assets/preview/lux.webp"] },
-        { key: "gallery", label: "02 · 图集", def: [
+        { key: "gallery", label: "02 · 收藏", def: [
           "assets/preview/ref-chibi.webp", "assets/preview/ref-liquid.webp",
           "assets/preview/ref-cloak.webp", "assets/preview/ref-sheet.webp"] },
         { key: "docs", label: "03 · 文档", def: [
@@ -16136,7 +17063,7 @@
         }
       }
       if (CMS_ON_DOMAIN) {
-        if (galleryLedeEl) galleryLedeEl.textContent = "图片正在加载，稍等一下。";
+        if (galleryLedeEl) galleryLedeEl.textContent = "收藏正在加载，稍等一下。";
       } else {
         settleGalleryPlaceholder();
       }
@@ -16193,7 +17120,7 @@
         if (galleryEmptyEl) galleryEmptyEl.hidden = rows.length > 0;
         if (galleryLedeEl) {
           galleryLedeEl.textContent = rows.length > 0
-            ? "慢慢攒起来的图片，点开任意一张可以看大图。"
+            ? "想留住的图片，和喜欢的小说，都收在这一页。点开图片看大图，点开书封看详情。"
             : galleryLedeDefault;
         }
         var galMeta = $("#gal-meta");
@@ -19672,7 +20599,7 @@
           idleWork(function () {
             ensureBooks();
             if (!thrifty) warmCovers("#book-grid", 6);
-            prewarmPage("docs", function () {});
+            prewarmPage("gallery", function () {});
           });
         });
       });
@@ -20126,7 +21053,7 @@
 
     </script>
   
-<!-- xm-xmas:start 圣诞特别活动（入口毛玻璃胶囊融入主站；大树薄荷绿绘本原色；圣诞节12月25日00:00揭晓，私密仅管理端；每棵15位、挂满自动开新棵翻页；圣诞音乐只在圣诞页打开自动播放、关闭停止、与主站音乐互斥；后端 /api/xmas/ornaments，挂饰带 tree 树号） -->
+<!-- xm-xmas:start 圣诞特别活动归档（2026-12-26 下架：主页小树入口已撤，唯一入口是「文档」页往期活动卡片；只读回看——不能再挂挂饰、不能再回复，公开挂饰留言/图片/已有回复可看，私密仍只有站主能看；大树薄荷绿绘本原色；每棵15位翻页；圣诞音乐只在归档页打开自动播放、关闭停止、与主站音乐互斥；后端 /api/xmas/ornaments，挂饰带 tree 树号） -->
 <style id="xm-xmas-style">#xm-xmas{
     --bg:#0a1f3f; --ink:#fff8ea; --muted:#c9d9ec; --faint:#93aed0;
     --line:rgba(207,230,255,.2); --line-strong:rgba(255,243,214,.4);
@@ -20597,9 +21524,10 @@ html[data-theme="light"] #xm-xmas .entry-txt small{color:rgba(38,44,54,.76)}
    xm-xmas v2 — main-site language + scroll performance
    (owner 2026-12-22: the solid top bar was ugly and foreign,
    the whole layer did not match the site, scrolling lagged)
-   - No solid header bar: three floating 38px glass pills
-     (music capsule / small title / round close) in the
-     homepage capsule material over the night scene.
+   - No solid header bar: floating 38px glass pills
+     (small title / round close) over the night scene,
+     with the site's one music capsule floating above the
+     layer in its usual top-left spot, song swapped.
    - Deep-navy ground, ice-blue accent, cream ink, site
      fonts / radii / press tiers for panel, form, sheet.
      The tree itself keeps its mint picture-book colours.
@@ -20607,7 +21535,7 @@ html[data-theme="light"] #xm-xmas .entry-txt small{color:rgba(38,44,54,.76)}
      filters or drop-shadows on the big tree, no shine
      sweeps, no will-change on decorative layers, solid
      panel fills instead of stacked gradients + big soft
-     shadows, backdrop blur only on the three small pills.
+     shadows, backdrop blur only on the small pills.
      Snow + twinkles pause while scrolling / stage offscreen
      (JS adds .xm-scrolling / .xm-stage-off). Main-site
      floating glass hides under the opaque overlay so its
@@ -20623,9 +21551,13 @@ html[data-theme="light"] #xm-xmas .entry-txt small{color:rgba(38,44,54,.76)}
 }
 #xm-xmas button:focus-visible,#xm-xmas input:focus-visible,
 #xm-xmas textarea:focus-visible{outline-color:var(--xm-ice)}
-html.overlay-open .tabbar,html.overlay-open .bgm-capsule,
+html.overlay-open .tabbar,
 html.overlay-open .theme-fab,html.overlay-open .topnav,
 html.overlay-open #xm-xmas .mini-tree-btn{visibility:hidden}
+/* The one music capsule stays put above the activity layer
+   (owner 2026-12-26: same capsule on every page, only the
+   song changes) — it never hides, moves or restarts. */
+html.overlay-open .bgm-capsule{z-index:96}
 html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!important}
 /* 手机端优化批（2026-12-23）：圣诞入口避让与收起。
    位置原已在底栏上方 92px+安全区、迷你播放器出现时整颗藏起
@@ -20674,7 +21606,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
   top:0;left:0;right:0;height:96px;pointer-events:none;
   background:linear-gradient(180deg,rgba(6,22,44,.52),rgba(6,22,44,0))}
 #xm-xmas .ov-head>*{pointer-events:auto}
-#xm-xmas .xm-music,#xm-xmas .ov-title,#xm-xmas .icon-btn{
+#xm-xmas .ov-title,#xm-xmas .icon-btn{
   background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,0) 52%),
     rgba(10,31,63,.55);
   border:1px solid rgba(207,234,255,.28);
@@ -20682,41 +21614,12 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
   backdrop-filter:blur(8px) saturate(145%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.22),
     0 2px 6px rgba(2,10,24,.18),0 14px 30px rgba(2,10,24,.28)}
-/* music capsule: homepage capsule geometry, 38 / 28 / 28 */
-#xm-xmas .xm-music{flex:none;height:38px;display:flex;align-items:center;
-  gap:6px;padding:4px;border-radius:999px;
-  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#xm-xmas .xm-music-cover{position:relative;flex:none;width:28px;height:28px;
-  border-radius:50%;overflow:hidden;background:var(--xm-fill2);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),0 1px 3px rgba(2,10,24,.35);
-  pointer-events:none}
-#xm-xmas .xm-music-cover img{display:block;width:100%;height:100%;
-  object-fit:cover;-webkit-user-drag:none;
-  animation:xm-musicSpin 8s linear infinite;animation-play-state:paused}
-#xm-xmas .xm-music.playing .xm-music-cover img{animation-play-state:running}
-@keyframes xm-musicSpin{to{transform:rotate(360deg)}}
-#xm-xmas .xm-music-cover::after{content:"";position:absolute;left:50%;top:50%;
-  width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;
-  background:#0d2749;box-shadow:inset 0 0 0 1px rgba(207,234,255,.35),
-    0 0 0 2px rgba(255,255,255,.28)}
-#xm-xmas .xm-music.playing .xm-music-cover{
-  box-shadow:inset 0 0 0 1.5px var(--xm-ice2),0 1px 3px rgba(2,10,24,.35)}
-#xm-xmas .xm-music-btn{position:relative;flex:none;width:28px;height:28px;
-  border-radius:50%;display:grid;place-items:center;color:var(--xm-cream);
-  background:rgba(207,234,255,.16);
-  box-shadow:inset 0 0 0 1px rgba(207,234,255,.30),0 1px 3px rgba(2,10,24,.35);
-  transition:transform var(--dur-touch) var(--ease-standard),
-    color var(--dur-fade) ease,background-color var(--dur-fade) ease}
-#xm-xmas .xm-music-btn::before{content:"";position:absolute;inset:-8px -3px;
-  border-radius:999px}
-#xm-xmas .xm-music-btn:active{transform:scale(var(--press-s))}
-#xm-xmas .xm-music-glyph{display:grid;place-items:center;pointer-events:none}
-#xm-xmas .xm-music-glyph svg{width:17px;height:17px}
-#xm-xmas .xm-music-btn .ic-pause{display:none}
-#xm-xmas .xm-music-btn[aria-pressed="true"]{color:#0b2340;background:var(--xm-ice);
-  box-shadow:inset 0 0 0 1.5px var(--xm-ice),0 1px 3px rgba(2,10,24,.35)}
-#xm-xmas .xm-music-btn[aria-pressed="true"] .ic-pause{display:block}
-#xm-xmas .xm-music-btn[aria-pressed="true"] .ic-play{display:none}
+/* No music capsule in this layer: the site's one capsule
+   floats above it in the same top-left spot and just swaps
+   song (see __siteMusic). The spacer holds its exact 106px
+   footprint (cover + play + list) so the title pill and
+   close key never slide under it. */
+#xm-xmas .ov-head-spacer{flex:none;width:106px;height:38px;pointer-events:none}
 /* title pill + close key */
 #xm-xmas .ov-title{flex:none;margin:0 auto;height:38px;display:flex;
   align-items:center;gap:8px;padding:0 16px 0 13px;border-radius:999px;
@@ -20736,15 +21639,13 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
 #xm-xmas .icon-btn{position:relative}
 #xm-xmas .icon-btn:active{transform:scale(var(--press-s))}
 @media(hover:hover) and (pointer:fine){
-  #xm-xmas .icon-btn:hover,#xm-xmas .xm-music-btn:hover{color:var(--xm-ice)}
-  #xm-xmas .xm-music-btn[aria-pressed="true"]:hover{color:#0b2340}}
+  #xm-xmas .icon-btn:hover{color:var(--xm-ice)}}
 @media(max-width:620px){#xm-xmas .ov-title small{display:none}
   #xm-xmas .ov-title{padding:0 14px 0 12px;font-size:14.5px}}
 @media(prefers-reduced-transparency:reduce){
-  #xm-xmas .xm-music,#xm-xmas .ov-title,#xm-xmas .icon-btn{
+  #xm-xmas .ov-title,#xm-xmas .icon-btn{
     background:#102c50;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){
-  #xm-xmas .xm-music-cover img{animation:none}
   #xm-xmas .overlay.open{animation:none}}
 
 /* stage: scenery is a static cached layer, no filters/shadows */
@@ -21046,61 +21947,20 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     <path d="M12 1 L14.6 9.4 L23 12 L14.6 14.6 L12 23 L9.4 14.6 L1 12 L9.4 9.4 Z" fill="currentColor"/>
   </symbol>
 </defs></svg>
-<button class="mini-tree-btn" id="xm-mini-tree" type="button" aria-label="点开圣诞树，挂一件挂饰">
-            <span class="entry-disc" aria-hidden="true">
-            <svg viewBox="0 0 112 140" aria-hidden="true">
-              <defs>
-                <linearGradient id="xm-miniF1" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#cdeeda"/><stop offset="1" stop-color="#84c3a4"/>
-                </linearGradient>
-                <linearGradient id="xm-miniF2" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#bde6d0"/><stop offset="1" stop-color="#74b493"/>
-                </linearGradient>
-                <linearGradient id="xm-miniF3" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#aeddc4"/><stop offset="1" stop-color="#639f7f"/>
-                </linearGradient>
-                <linearGradient id="xm-snowGradMini" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#f3f9f4"/><stop offset=".78" stop-color="#ddefe3"/><stop offset="1" stop-color="#bcdcc9"/>
-                </linearGradient>
-              </defs>
-              <ellipse cx="56" cy="133" rx="44" ry="8" fill="#9fcbb4" opacity=".35"/><ellipse cx="56" cy="131.5" rx="44" ry="8" fill="url(#xm-snowGradMini)"/><ellipse cx="42" cy="129.5" rx="17" ry="3.4" fill="#ffffff" opacity=".55"/>
-              <path d="M50 112 h12 l2.5 18 h-17 Z" fill="#7a5233"/>
-              <path d="M6.0 116.0 C22.0 92.0 43.0 76.0 56 66 C69.0 76.0 90.0 92.0 106.0 116.0 Q97.7 124.7 89.3 116.0 Q81.0 124.7 72.7 116.0 Q64.3 124.7 56.0 116.0 Q47.7 124.7 39.3 116.0 Q31.0 124.7 22.7 116.0 Q14.3 124.7 6.0 116.0 Z" fill="url(#xm-miniF3)"/><path class="snow-band" d="M9 116 C24 94 43 79 56 70 C69 79 88 94 103 116" fill="none" stroke="#f4fafd" stroke-width="7" stroke-linecap="round" opacity=".3"/><path d="M28.8 83.0 Q37.9 94.2 46.9 83.0 Q37.9 86.6 28.8 83.0 Z" fill="#4a7ca8" opacity="0.26"/><path d="M46.9 83.0 Q56.0 94.2 65.1 83.0 Q56.0 86.6 46.9 83.0 Z" fill="#4a7ca8" opacity="0.26"/><path d="M65.1 83.0 Q74.1 94.2 83.2 83.0 Q74.1 86.6 65.1 83.0 Z" fill="#4a7ca8" opacity="0.26"/><path d="M10.8 113.0 Q25.9 131.7 40.9 113.0 Q25.9 119.0 10.8 113.0 Z" fill="#4a7ca8" opacity="0.26"/><path d="M40.9 113.0 Q56.0 131.7 71.1 113.0 Q56.0 119.0 40.9 113.0 Z" fill="#4a7ca8" opacity="0.26"/><path d="M71.1 113.0 Q86.1 131.7 101.2 113.0 Q86.1 119.0 71.1 113.0 Z" fill="#4a7ca8" opacity="0.26"/><g class="snow-clumps"><g transform="translate(8.0 115.0) rotate(-20)" scale(1 0.76)"><path d="M-9.5 0 C-8.7 -6.0 -4.6 -6.0 -3.8 0 C-2.7 -8.0 2.7 -8.0 3.8 0 C4.6 -5.8 8.7 -5.8 9.5 0 C8.5 2.9 4.2 2.9 3.2 0 C2.2 3.8 -2.2 3.8 -3.2 0 C-4.2 2.9 -8.5 2.9 -9.5 0 Z" transform="translate(0 2.1)" fill="#7fa8c9" opacity=".24"/><path d="M-9.5 0 C-8.7 -6.0 -4.6 -6.0 -3.8 0 C-2.7 -8.0 2.7 -8.0 3.8 0 C4.6 -5.8 8.7 -5.8 9.5 0 C8.5 2.9 4.2 2.9 3.2 0 C2.2 3.8 -2.2 3.8 -3.2 0 C-4.2 2.9 -8.5 2.9 -9.5 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.6" cy="-3.3" rx="3.2" ry="1.2" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.6 -3.3)"/></g><g transform="translate(24.0 95.5) rotate(-19)" scale(1 0.76)"><path d="M-11.8 0 C-10.8 -7.5 -5.7 -7.5 -4.7 0 C-3.4 -10.0 3.4 -10.0 4.7 0 C5.7 -7.2 10.8 -7.2 11.8 0 C10.5 3.6 5.2 3.6 3.9 0 C2.7 4.8 -2.7 4.8 -3.9 0 C-5.2 3.6 -10.5 3.6 -11.8 0 Z" transform="translate(0 2.6)" fill="#7fa8c9" opacity=".24"/><path d="M-11.8 0 C-10.8 -7.5 -5.7 -7.5 -4.7 0 C-3.4 -10.0 3.4 -10.0 4.7 0 C5.7 -7.2 10.8 -7.2 11.8 0 C10.5 3.6 5.2 3.6 3.9 0 C2.7 4.8 -2.7 4.8 -3.9 0 C-5.2 3.6 -10.5 3.6 -11.8 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-3.2" cy="-4.1" rx="4.0" ry="1.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -3.2 -4.1)"/></g><g transform="translate(40.0 78.4) rotate(-24)" scale(1 0.76)"><path d="M-11.0 0 C-10.1 -6.9 -5.3 -6.9 -4.4 0 C-3.2 -9.2 3.2 -9.2 4.4 0 C5.3 -6.7 10.1 -6.7 11.0 0 C9.8 3.3 4.8 3.3 3.7 0 C2.5 4.4 -2.5 4.4 -3.7 0 C-4.8 3.3 -9.8 3.3 -11.0 0 Z" transform="translate(0 2.4)" fill="#7fa8c9" opacity=".24"/><path d="M-11.0 0 C-10.1 -6.9 -5.3 -6.9 -4.4 0 C-3.2 -9.2 3.2 -9.2 4.4 0 C5.3 -6.7 10.1 -6.7 11.0 0 C9.8 3.3 4.8 3.3 3.7 0 C2.5 4.4 -2.5 4.4 -3.7 0 C-4.8 3.3 -9.8 3.3 -11.0 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-3.0" cy="-3.8" rx="3.7" ry="1.4" fill="#ffffff" opacity=".5" transform="rotate(-8 -3.0 -3.8)"/></g><g transform="translate(56.0 66.0) rotate(26)" scale(1 0.76)"><path d="M-7.6 0 C-7.0 -4.8 -3.7 -4.8 -3.0 0 C-2.2 -6.4 2.2 -6.4 3.0 0 C3.7 -4.6 7.0 -4.6 7.6 0 C6.8 2.3 3.3 2.3 2.5 0 C1.7 3.0 -1.7 3.0 -2.5 0 C-3.3 2.3 -6.8 2.3 -7.6 0 Z" transform="translate(0 1.7)" fill="#7fa8c9" opacity=".24"/><path d="M-7.6 0 C-7.0 -4.8 -3.7 -4.8 -3.0 0 C-2.2 -6.4 2.2 -6.4 3.0 0 C3.7 -4.6 7.0 -4.6 7.6 0 C6.8 2.3 3.3 2.3 2.5 0 C1.7 3.0 -1.7 3.0 -2.5 0 C-3.3 2.3 -6.8 2.3 -7.6 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.1" cy="-2.6" rx="2.6" ry="1.0" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.1 -2.6)"/></g><g transform="translate(72.0 78.4) rotate(25)" scale(1 0.76)"><path d="M-7.4 0 C-6.8 -4.7 -3.6 -4.7 -3.0 0 C-2.1 -6.2 2.1 -6.2 3.0 0 C3.6 -4.5 6.8 -4.5 7.4 0 C6.6 2.2 3.3 2.2 2.5 0 C1.7 2.9 -1.7 2.9 -2.5 0 C-3.3 2.2 -6.6 2.2 -7.4 0 Z" transform="translate(0 1.6)" fill="#7fa8c9" opacity=".24"/><path d="M-7.4 0 C-6.8 -4.7 -3.6 -4.7 -3.0 0 C-2.1 -6.2 2.1 -6.2 3.0 0 C3.6 -4.5 6.8 -4.5 7.4 0 C6.6 2.2 3.3 2.2 2.5 0 C1.7 2.9 -1.7 2.9 -2.5 0 C-3.3 2.2 -6.6 2.2 -7.4 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.0" cy="-2.5" rx="2.5" ry="0.9" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.0 -2.5)"/></g><g transform="translate(88.0 95.5) rotate(19)" scale(1 0.76)"><path d="M-7.6 0 C-7.0 -4.8 -3.7 -4.8 -3.0 0 C-2.2 -6.4 2.2 -6.4 3.0 0 C3.7 -4.6 7.0 -4.6 7.6 0 C6.8 2.3 3.3 2.3 2.5 0 C1.7 3.0 -1.7 3.0 -2.5 0 C-3.3 2.3 -6.8 2.3 -7.6 0 Z" transform="translate(0 1.7)" fill="#7fa8c9" opacity=".24"/><path d="M-7.6 0 C-7.0 -4.8 -3.7 -4.8 -3.0 0 C-2.2 -6.4 2.2 -6.4 3.0 0 C3.7 -4.6 7.0 -4.6 7.6 0 C6.8 2.3 3.3 2.3 2.5 0 C1.7 3.0 -1.7 3.0 -2.5 0 C-3.3 2.3 -6.8 2.3 -7.6 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.1" cy="-2.6" rx="2.6" ry="1.0" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.1 -2.6)"/></g><g transform="translate(104.0 115.0) rotate(31)" scale(1 0.76)"><path d="M-10.2 0 C-9.3 -6.4 -4.9 -6.4 -4.1 0 C-2.9 -8.6 2.9 -8.6 4.1 0 C4.9 -6.2 9.3 -6.2 10.2 0 C9.1 3.1 4.5 3.1 3.4 0 C2.3 4.1 -2.3 4.1 -3.4 0 C-4.5 3.1 -9.1 3.1 -10.2 0 Z" transform="translate(0 2.2)" fill="#7fa8c9" opacity=".24"/><path d="M-10.2 0 C-9.3 -6.4 -4.9 -6.4 -4.1 0 C-2.9 -8.6 2.9 -8.6 4.1 0 C4.9 -6.2 9.3 -6.2 10.2 0 C9.1 3.1 4.5 3.1 3.4 0 C2.3 4.1 -2.3 4.1 -3.4 0 C-4.5 3.1 -9.1 3.1 -10.2 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.8" cy="-3.5" rx="3.5" ry="1.3" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.8 -3.5)"/></g></g><g class="snow-clumps"><g transform="translate(14.3 118.7) rotate(0)" scale(1 0.76)"><path d="M-4.5 0 C-4.1 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.1 -2.6 4.5 0 C4.0 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.0 1.3 -4.5 0 Z" transform="translate(0 0.9)" fill="#7fa8c9" opacity=".24"/><path d="M-4.5 0 C-4.1 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.1 -2.6 4.5 0 C4.0 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.0 1.3 -4.5 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-1.2" cy="-1.5" rx="1.5" ry="0.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -1.2 -1.5)"/></g><g transform="translate(47.7 118.7) rotate(0)" scale(1 0.76)"><path d="M-4.5 0 C-4.1 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.1 -2.6 4.5 0 C4.0 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.0 1.3 -4.5 0 Z" transform="translate(0 0.9)" fill="#7fa8c9" opacity=".24"/><path d="M-4.5 0 C-4.1 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.1 -2.6 4.5 0 C4.0 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.0 1.3 -4.5 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-1.2" cy="-1.5" rx="1.5" ry="0.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -1.2 -1.5)"/></g><g transform="translate(81.0 118.7) rotate(0)" scale(1 0.76)"><path d="M-4.5 0 C-4.1 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.1 -2.6 4.5 0 C4.0 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.0 1.3 -4.5 0 Z" transform="translate(0 0.9)" fill="#7fa8c9" opacity=".24"/><path d="M-4.5 0 C-4.1 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.1 -2.6 4.5 0 C4.0 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.0 1.3 -4.5 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-1.2" cy="-1.5" rx="1.5" ry="0.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -1.2 -1.5)"/></g><g transform="translate(97.7 118.7) rotate(0)" scale(1 0.76)"><path d="M-4.5 0 C-4.1 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.1 -2.6 4.5 0 C4.0 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.0 1.3 -4.5 0 Z" transform="translate(0 0.9)" fill="#7fa8c9" opacity=".24"/><path d="M-4.5 0 C-4.1 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.1 -2.6 4.5 0 C4.0 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.0 1.3 -4.5 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-1.2" cy="-1.5" rx="1.5" ry="0.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -1.2 -1.5)"/></g></g><path d="M14.0 88.0 C27.4 65.0 45.1 50.0 56 40 C66.9 50.0 84.6 65.0 98.0 88.0 Q89.6 96.7 81.2 88.0 Q72.8 96.7 64.4 88.0 Q56.0 96.7 47.6 88.0 Q39.2 96.7 30.8 88.0 Q22.4 96.7 14.0 88.0 Z" fill="url(#xm-miniF2)"/><path class="snow-band" d="M17 88 C29 67 45 53 56 44 C67 53 83 67 95 88" fill="none" stroke="#f4fafd" stroke-width="6" stroke-linecap="round" opacity=".3"/><path d="M33.2 56.3 Q40.8 65.8 48.4 56.3 Q40.8 59.4 33.2 56.3 Z" fill="#4a7ca8" opacity="0.26"/><path d="M48.4 56.3 Q56.0 65.8 63.6 56.3 Q56.0 59.4 48.4 56.3 Z" fill="#4a7ca8" opacity="0.26"/><path d="M63.6 56.3 Q71.2 65.8 78.8 56.3 Q71.2 59.4 63.6 56.3 Z" fill="#4a7ca8" opacity="0.26"/><path d="M18.0 85.1 Q30.7 100.8 43.3 85.1 Q30.7 90.2 18.0 85.1 Z" fill="#4a7ca8" opacity="0.26"/><path d="M43.3 85.1 Q56.0 100.8 68.7 85.1 Q56.0 90.2 43.3 85.1 Z" fill="#4a7ca8" opacity="0.26"/><path d="M68.7 85.1 Q81.3 100.8 94.0 85.1 Q81.3 90.2 68.7 85.1 Z" fill="#4a7ca8" opacity="0.26"/><g class="snow-clumps"><g transform="translate(15.7 87.0) rotate(-27)" scale(1 0.76)"><path d="M-13.9 0 C-13.0 -9.0 -8.2 -9.0 -7.2 0 C-6.1 -11.9 -0.1 -11.9 1.1 0 C2.2 -10.7 7.6 -10.7 8.6 0 C9.4 -8.1 13.2 -8.1 13.9 0 C12.4 4.2 6.1 4.2 4.6 0 C3.2 5.5 -3.2 5.5 -4.6 0 C-6.1 4.2 -12.4 4.2 -13.9 0 Z" transform="translate(0 3.0)" fill="#7fa8c9" opacity=".24"/><path d="M-13.9 0 C-13.0 -9.0 -8.2 -9.0 -7.2 0 C-6.1 -11.9 -0.1 -11.9 1.1 0 C2.2 -10.7 7.6 -10.7 8.6 0 C9.4 -8.1 13.2 -8.1 13.9 0 C12.4 4.2 6.1 4.2 4.6 0 C3.2 5.5 -3.2 5.5 -4.6 0 C-6.1 4.2 -12.4 4.2 -13.9 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.8"/><ellipse cx="-3.8" cy="-4.8" rx="4.7" ry="1.7" fill="#ffffff" opacity=".5" transform="rotate(-8 -3.8 -4.8)"/></g><g transform="translate(29.1 68.3) rotate(-34)" scale(1 0.76)"><path d="M-10.0 0 C-9.2 -6.3 -4.8 -6.3 -4.0 0 C-2.9 -8.4 2.9 -8.4 4.0 0 C4.8 -6.1 9.2 -6.1 10.0 0 C8.9 3.0 4.4 3.0 3.3 0 C2.3 4.0 -2.3 4.0 -3.3 0 C-4.4 3.0 -8.9 3.0 -10.0 0 Z" transform="translate(0 2.2)" fill="#7fa8c9" opacity=".24"/><path d="M-10.0 0 C-9.2 -6.3 -4.8 -6.3 -4.0 0 C-2.9 -8.4 2.9 -8.4 4.0 0 C4.8 -6.1 9.2 -6.1 10.0 0 C8.9 3.0 4.4 3.0 3.3 0 C2.3 4.0 -2.3 4.0 -3.3 0 C-4.4 3.0 -8.9 3.0 -10.0 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.7" cy="-3.4" rx="3.4" ry="1.3" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.7 -3.4)"/></g><g transform="translate(42.6 51.9) rotate(-32)" scale(1 0.76)"><path d="M-7.5 0 C-6.9 -4.7 -3.6 -4.7 -3.0 0 C-2.2 -6.2 2.2 -6.2 3.0 0 C3.6 -4.5 6.9 -4.5 7.5 0 C6.7 2.2 3.3 2.2 2.5 0 C1.7 2.9 -1.7 2.9 -2.5 0 C-3.3 2.2 -6.7 2.2 -7.5 0 Z" transform="translate(0 1.6)" fill="#7fa8c9" opacity=".24"/><path d="M-7.5 0 C-6.9 -4.7 -3.6 -4.7 -3.0 0 C-2.2 -6.2 2.2 -6.2 3.0 0 C3.6 -4.5 6.9 -4.5 7.5 0 C6.7 2.2 3.3 2.2 2.5 0 C1.7 2.9 -1.7 2.9 -2.5 0 C-3.3 2.2 -6.7 2.2 -7.5 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.0" cy="-2.5" rx="2.6" ry="0.9" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.0 -2.5)"/></g><g transform="translate(56.0 40.0) rotate(20)" scale(1 0.76)"><path d="M-9.2 0 C-8.4 -5.8 -4.5 -5.8 -3.7 0 C-2.6 -7.8 2.6 -7.8 3.7 0 C4.5 -5.7 8.4 -5.7 9.2 0 C8.2 2.8 4.0 2.8 3.1 0 C2.1 3.7 -2.1 3.7 -3.1 0 C-4.0 2.8 -8.2 2.8 -9.2 0 Z" transform="translate(0 2.0)" fill="#7fa8c9" opacity=".24"/><path d="M-9.2 0 C-8.4 -5.8 -4.5 -5.8 -3.7 0 C-2.6 -7.8 2.6 -7.8 3.7 0 C4.5 -5.7 8.4 -5.7 9.2 0 C8.2 2.8 4.0 2.8 3.1 0 C2.1 3.7 -2.1 3.7 -3.1 0 C-4.0 2.8 -8.2 2.8 -9.2 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.5" cy="-3.2" rx="3.1" ry="1.2" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.5 -3.2)"/></g><g transform="translate(69.4 51.9) rotate(23)" scale(1 0.76)"><path d="M-8.0 0 C-7.3 -5.1 -3.9 -5.1 -3.2 0 C-2.3 -6.8 2.3 -6.8 3.2 0 C3.9 -4.9 7.3 -4.9 8.0 0 C7.1 2.4 3.5 2.4 2.7 0 C1.8 3.2 -1.8 3.2 -2.7 0 C-3.5 2.4 -7.1 2.4 -8.0 0 Z" transform="translate(0 1.8)" fill="#7fa8c9" opacity=".24"/><path d="M-8.0 0 C-7.3 -5.1 -3.9 -5.1 -3.2 0 C-2.3 -6.8 2.3 -6.8 3.2 0 C3.9 -4.9 7.3 -4.9 8.0 0 C7.1 2.4 3.5 2.4 2.7 0 C1.8 3.2 -1.8 3.2 -2.7 0 C-3.5 2.4 -7.1 2.4 -8.0 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.2" cy="-2.8" rx="2.7" ry="1.0" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.2 -2.8)"/></g><g transform="translate(82.9 68.3) rotate(21)" scale(1 0.76)"><path d="M-13.0 0 C-11.9 -8.2 -6.3 -8.2 -5.2 0 C-3.7 -11.0 3.7 -11.0 5.2 0 C6.3 -8.0 11.9 -8.0 13.0 0 C11.6 4.0 5.7 4.0 4.3 0 C2.9 5.2 -2.9 5.2 -4.3 0 C-5.7 4.0 -11.6 4.0 -13.0 0 Z" transform="translate(0 2.9)" fill="#7fa8c9" opacity=".24"/><path d="M-13.0 0 C-11.9 -8.2 -6.3 -8.2 -5.2 0 C-3.7 -11.0 3.7 -11.0 5.2 0 C6.3 -8.0 11.9 -8.0 13.0 0 C11.6 4.0 5.7 4.0 4.3 0 C2.9 5.2 -2.9 5.2 -4.3 0 C-5.7 4.0 -11.6 4.0 -13.0 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-3.5" cy="-4.5" rx="4.4" ry="1.6" fill="#ffffff" opacity=".5" transform="rotate(-8 -3.5 -4.5)"/></g><g transform="translate(96.3 87.0) rotate(28)" scale(1 0.76)"><path d="M-11.3 0 C-10.4 -7.1 -5.5 -7.1 -4.5 0 C-3.3 -9.4 3.3 -9.4 4.5 0 C5.5 -6.8 10.4 -6.8 11.3 0 C10.1 3.4 5.0 3.4 3.8 0 C2.6 4.5 -2.6 4.5 -3.8 0 C-5.0 3.4 -10.1 3.4 -11.3 0 Z" transform="translate(0 2.4)" fill="#7fa8c9" opacity=".24"/><path d="M-11.3 0 C-10.4 -7.1 -5.5 -7.1 -4.5 0 C-3.3 -9.4 3.3 -9.4 4.5 0 C5.5 -6.8 10.4 -6.8 11.3 0 C10.1 3.4 5.0 3.4 3.8 0 C2.6 4.5 -2.6 4.5 -3.8 0 C-5.0 3.4 -10.1 3.4 -11.3 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-3.1" cy="-3.9" rx="3.8" ry="1.4" fill="#ffffff" opacity=".5" transform="rotate(-8 -3.1 -3.9)"/></g></g><g class="snow-clumps"><g transform="translate(22.4 90.7) rotate(0)" scale(1 0.76)"><path d="M-4.6 0 C-4.2 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.2 -2.6 4.6 0 C4.1 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.1 1.3 -4.6 0 Z" transform="translate(0 0.9)" fill="#7fa8c9" opacity=".24"/><path d="M-4.6 0 C-4.2 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.2 -2.6 4.6 0 C4.1 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.1 1.3 -4.6 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-1.2" cy="-1.5" rx="1.6" ry="0.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -1.2 -1.5)"/></g><g transform="translate(56.0 90.7) rotate(0)" scale(1 0.76)"><path d="M-4.6 0 C-4.2 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.2 -2.6 4.6 0 C4.1 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.1 1.3 -4.6 0 Z" transform="translate(0 0.9)" fill="#7fa8c9" opacity=".24"/><path d="M-4.6 0 C-4.2 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.2 -2.6 4.6 0 C4.1 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.1 1.3 -4.6 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-1.2" cy="-1.5" rx="1.6" ry="0.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -1.2 -1.5)"/></g><g transform="translate(72.8 90.7) rotate(0)" scale(1 0.76)"><path d="M-4.6 0 C-4.2 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.2 -2.6 4.6 0 C4.1 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.1 1.3 -4.6 0 Z" transform="translate(0 0.9)" fill="#7fa8c9" opacity=".24"/><path d="M-4.6 0 C-4.2 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.2 -2.6 4.6 0 C4.1 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.1 1.3 -4.6 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-1.2" cy="-1.5" rx="1.6" ry="0.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -1.2 -1.5)"/></g><g transform="translate(89.6 90.7) rotate(0)" scale(1 0.76)"><path d="M-4.6 0 C-4.2 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.2 -2.6 4.6 0 C4.1 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.1 1.3 -4.6 0 Z" transform="translate(0 0.9)" fill="#7fa8c9" opacity=".24"/><path d="M-4.6 0 C-4.2 -2.7 -2.2 -2.7 -1.8 0 C-1.3 -3.6 1.3 -3.6 1.8 0 C2.2 -2.6 4.2 -2.6 4.6 0 C4.1 1.3 2.0 1.3 1.5 0 C1.0 1.7 -1.0 1.7 -1.5 0 C-2.0 1.3 -4.1 1.3 -4.6 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-1.2" cy="-1.5" rx="1.6" ry="0.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -1.2 -1.5)"/></g></g><path d="M25.0 56.0 C34.9 36.8 47.9 26.0 56 16 C64.1 26.0 77.1 36.8 87.0 56.0 Q79.2 64.1 71.5 56.0 Q63.8 64.1 56.0 56.0 Q48.2 64.1 40.5 56.0 Q32.8 64.1 25.0 56.0 Z" fill="url(#xm-miniF1)"/><path class="snow-band" d="M28 56 C37 38 48 28 56 20 C64 28 75 38 84 56" fill="none" stroke="#f4fafd" stroke-width="5" stroke-linecap="round" opacity=".3"/><path d="M39.1 29.6 Q44.8 36.6 50.4 29.6 Q44.8 31.8 39.1 29.6 Z" fill="#4a7ca8" opacity="0.26"/><path d="M50.4 29.6 Q56.0 36.6 61.6 29.6 Q56.0 31.8 50.4 29.6 Z" fill="#4a7ca8" opacity="0.26"/><path d="M61.6 29.6 Q67.2 36.6 72.9 29.6 Q67.2 31.8 61.6 29.6 Z" fill="#4a7ca8" opacity="0.26"/><path d="M28.0 53.6 Q37.3 65.2 46.7 53.6 Q37.3 57.3 28.0 53.6 Z" fill="#4a7ca8" opacity="0.26"/><path d="M46.7 53.6 Q56.0 65.2 65.3 53.6 Q56.0 57.3 46.7 53.6 Z" fill="#4a7ca8" opacity="0.26"/><path d="M65.3 53.6 Q74.7 65.2 84.0 53.6 Q74.7 57.3 65.3 53.6 Z" fill="#4a7ca8" opacity="0.26"/><g class="snow-clumps"><g transform="translate(26.2 55.2) rotate(-19)" scale(1 0.76)"><path d="M-7.6 0 C-7.0 -4.8 -3.7 -4.8 -3.0 0 C-2.2 -6.4 2.2 -6.4 3.0 0 C3.7 -4.6 7.0 -4.6 7.6 0 C6.8 2.3 3.3 2.3 2.5 0 C1.7 3.0 -1.7 3.0 -2.5 0 C-3.3 2.3 -6.8 2.3 -7.6 0 Z" transform="translate(0 1.7)" fill="#7fa8c9" opacity=".24"/><path d="M-7.6 0 C-7.0 -4.8 -3.7 -4.8 -3.0 0 C-2.2 -6.4 2.2 -6.4 3.0 0 C3.7 -4.6 7.0 -4.6 7.6 0 C6.8 2.3 3.3 2.3 2.5 0 C1.7 3.0 -1.7 3.0 -2.5 0 C-3.3 2.3 -6.8 2.3 -7.6 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.1" cy="-2.6" rx="2.6" ry="1.0" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.1 -2.6)"/></g><g transform="translate(36.2 39.6) rotate(-29)" scale(1 0.76)"><path d="M-8.6 0 C-7.9 -5.4 -4.2 -5.4 -3.4 0 C-2.5 -7.2 2.5 -7.2 3.4 0 C4.2 -5.2 7.9 -5.2 8.6 0 C7.7 2.6 3.8 2.6 2.9 0 C1.9 3.4 -1.9 3.4 -2.9 0 C-3.8 2.6 -7.7 2.6 -8.6 0 Z" transform="translate(0 1.9)" fill="#7fa8c9" opacity=".24"/><path d="M-8.6 0 C-7.9 -5.4 -4.2 -5.4 -3.4 0 C-2.5 -7.2 2.5 -7.2 3.4 0 C4.2 -5.2 7.9 -5.2 8.6 0 C7.7 2.6 3.8 2.6 2.9 0 C1.9 3.4 -1.9 3.4 -2.9 0 C-3.8 2.6 -7.7 2.6 -8.6 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.3" cy="-3.0" rx="2.9" ry="1.1" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.3 -3.0)"/></g><g transform="translate(46.1 25.9) rotate(-23)" scale(1 0.76)"><path d="M-10.2 0 C-9.3 -6.4 -4.9 -6.4 -4.1 0 C-2.9 -8.6 2.9 -8.6 4.1 0 C4.9 -6.2 9.3 -6.2 10.2 0 C9.1 3.1 4.5 3.1 3.4 0 C2.3 4.1 -2.3 4.1 -3.4 0 C-4.5 3.1 -9.1 3.1 -10.2 0 Z" transform="translate(0 2.2)" fill="#7fa8c9" opacity=".24"/><path d="M-10.2 0 C-9.3 -6.4 -4.9 -6.4 -4.1 0 C-2.9 -8.6 2.9 -8.6 4.1 0 C4.9 -6.2 9.3 -6.2 10.2 0 C9.1 3.1 4.5 3.1 3.4 0 C2.3 4.1 -2.3 4.1 -3.4 0 C-4.5 3.1 -9.1 3.1 -10.2 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.8" cy="-3.5" rx="3.5" ry="1.3" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.8 -3.5)"/></g><g transform="translate(56.0 16.0) rotate(25)" scale(1 0.76)"><path d="M-11.3 0 C-10.4 -7.2 -5.5 -7.2 -4.5 0 C-3.3 -9.6 3.3 -9.6 4.5 0 C5.5 -7.0 10.4 -7.0 11.3 0 C10.1 3.5 5.0 3.5 3.8 0 C2.6 4.6 -2.6 4.6 -3.8 0 C-5.0 3.5 -10.1 3.5 -11.3 0 Z" transform="translate(0 2.5)" fill="#7fa8c9" opacity=".24"/><path d="M-11.3 0 C-10.4 -7.2 -5.5 -7.2 -4.5 0 C-3.3 -9.6 3.3 -9.6 4.5 0 C5.5 -7.0 10.4 -7.0 11.3 0 C10.1 3.5 5.0 3.5 3.8 0 C2.6 4.6 -2.6 4.6 -3.8 0 C-5.0 3.5 -10.1 3.5 -11.3 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-3.1" cy="-3.9" rx="3.8" ry="1.4" fill="#ffffff" opacity=".5" transform="rotate(-8 -3.1 -3.9)"/></g><g transform="translate(65.9 25.9) rotate(31)" scale(1 0.76)"><path d="M-9.3 0 C-8.5 -5.8 -4.5 -5.8 -3.7 0 C-2.7 -7.8 2.7 -7.8 3.7 0 C4.5 -5.7 8.5 -5.7 9.3 0 C8.3 2.8 4.1 2.8 3.1 0 C2.1 3.7 -2.1 3.7 -3.1 0 C-4.1 2.8 -8.3 2.8 -9.3 0 Z" transform="translate(0 2.0)" fill="#7fa8c9" opacity=".24"/><path d="M-9.3 0 C-8.5 -5.8 -4.5 -5.8 -3.7 0 C-2.7 -7.8 2.7 -7.8 3.7 0 C4.5 -5.7 8.5 -5.7 9.3 0 C8.3 2.8 4.1 2.8 3.1 0 C2.1 3.7 -2.1 3.7 -3.1 0 C-4.1 2.8 -8.3 2.8 -9.3 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-2.5" cy="-3.2" rx="3.2" ry="1.2" fill="#ffffff" opacity=".5" transform="rotate(-8 -2.5 -3.2)"/></g><g transform="translate(75.8 39.6) rotate(22)" scale(1 0.76)"><path d="M-12.1 0 C-11.1 -7.6 -5.9 -7.6 -4.8 0 C-3.5 -10.2 3.5 -10.2 4.8 0 C5.9 -7.4 11.1 -7.4 12.1 0 C10.8 3.7 5.3 3.7 4.0 0 C2.7 4.8 -2.7 4.8 -4.0 0 C-5.3 3.7 -10.8 3.7 -12.1 0 Z" transform="translate(0 2.7)" fill="#7fa8c9" opacity=".24"/><path d="M-12.1 0 C-11.1 -7.6 -5.9 -7.6 -4.8 0 C-3.5 -10.2 3.5 -10.2 4.8 0 C5.9 -7.4 11.1 -7.4 12.1 0 C10.8 3.7 5.3 3.7 4.0 0 C2.7 4.8 -2.7 4.8 -4.0 0 C-5.3 3.7 -10.8 3.7 -12.1 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-3.3" cy="-4.2" rx="4.1" ry="1.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -3.3 -4.2)"/></g><g transform="translate(85.8 55.2) rotate(26)" scale(1 0.76)"><path d="M-11.3 0 C-10.4 -7.1 -5.5 -7.1 -4.5 0 C-3.3 -9.4 3.3 -9.4 4.5 0 C5.5 -6.8 10.4 -6.8 11.3 0 C10.1 3.4 5.0 3.4 3.8 0 C2.6 4.5 -2.6 4.5 -3.8 0 C-5.0 3.4 -10.1 3.4 -11.3 0 Z" transform="translate(0 2.4)" fill="#7fa8c9" opacity=".24"/><path d="M-11.3 0 C-10.4 -7.1 -5.5 -7.1 -4.5 0 C-3.3 -9.4 3.3 -9.4 4.5 0 C5.5 -6.8 10.4 -6.8 11.3 0 C10.1 3.4 5.0 3.4 3.8 0 C2.6 4.5 -2.6 4.5 -3.8 0 C-5.0 3.4 -10.1 3.4 -11.3 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-3.1" cy="-3.9" rx="3.8" ry="1.4" fill="#ffffff" opacity=".5" transform="rotate(-8 -3.1 -3.9)"/></g></g><g class="snow-clumps"><g transform="translate(32.8 58.5) rotate(0)" scale(1 0.76)"><path d="M-4.2 0 C-3.8 -2.5 -2.0 -2.5 -1.7 0 C-1.2 -3.4 1.2 -3.4 1.7 0 C2.0 -2.5 3.8 -2.5 4.2 0 C3.8 1.2 1.8 1.2 1.4 0 C1.0 1.6 -1.0 1.6 -1.4 0 C-1.8 1.2 -3.8 1.2 -4.2 0 Z" transform="translate(0 0.9)" fill="#7fa8c9" opacity=".24"/><path d="M-4.2 0 C-3.8 -2.5 -2.0 -2.5 -1.7 0 C-1.2 -3.4 1.2 -3.4 1.7 0 C2.0 -2.5 3.8 -2.5 4.2 0 C3.8 1.2 1.8 1.2 1.4 0 C1.0 1.6 -1.0 1.6 -1.4 0 C-1.8 1.2 -3.8 1.2 -4.2 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-1.1" cy="-1.4" rx="1.4" ry="0.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -1.1 -1.4)"/></g><g transform="translate(48.2 58.5) rotate(0)" scale(1 0.76)"><path d="M-4.2 0 C-3.8 -2.5 -2.0 -2.5 -1.7 0 C-1.2 -3.4 1.2 -3.4 1.7 0 C2.0 -2.5 3.8 -2.5 4.2 0 C3.8 1.2 1.8 1.2 1.4 0 C1.0 1.6 -1.0 1.6 -1.4 0 C-1.8 1.2 -3.8 1.2 -4.2 0 Z" transform="translate(0 0.9)" fill="#7fa8c9" opacity=".24"/><path d="M-4.2 0 C-3.8 -2.5 -2.0 -2.5 -1.7 0 C-1.2 -3.4 1.2 -3.4 1.7 0 C2.0 -2.5 3.8 -2.5 4.2 0 C3.8 1.2 1.8 1.2 1.4 0 C1.0 1.6 -1.0 1.6 -1.4 0 C-1.8 1.2 -3.8 1.2 -4.2 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-1.1" cy="-1.4" rx="1.4" ry="0.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -1.1 -1.4)"/></g><g transform="translate(63.8 58.5) rotate(0)" scale(1 0.76)"><path d="M-4.2 0 C-3.8 -2.5 -2.0 -2.5 -1.7 0 C-1.2 -3.4 1.2 -3.4 1.7 0 C2.0 -2.5 3.8 -2.5 4.2 0 C3.8 1.2 1.8 1.2 1.4 0 C1.0 1.6 -1.0 1.6 -1.4 0 C-1.8 1.2 -3.8 1.2 -4.2 0 Z" transform="translate(0 0.9)" fill="#7fa8c9" opacity=".24"/><path d="M-4.2 0 C-3.8 -2.5 -2.0 -2.5 -1.7 0 C-1.2 -3.4 1.2 -3.4 1.7 0 C2.0 -2.5 3.8 -2.5 4.2 0 C3.8 1.2 1.8 1.2 1.4 0 C1.0 1.6 -1.0 1.6 -1.4 0 C-1.8 1.2 -3.8 1.2 -4.2 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-1.1" cy="-1.4" rx="1.4" ry="0.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -1.1 -1.4)"/></g><g transform="translate(79.2 58.5) rotate(0)" scale(1 0.76)"><path d="M-4.2 0 C-3.8 -2.5 -2.0 -2.5 -1.7 0 C-1.2 -3.4 1.2 -3.4 1.7 0 C2.0 -2.5 3.8 -2.5 4.2 0 C3.8 1.2 1.8 1.2 1.4 0 C1.0 1.6 -1.0 1.6 -1.4 0 C-1.8 1.2 -3.8 1.2 -4.2 0 Z" transform="translate(0 0.9)" fill="#7fa8c9" opacity=".24"/><path d="M-4.2 0 C-3.8 -2.5 -2.0 -2.5 -1.7 0 C-1.2 -3.4 1.2 -3.4 1.7 0 C2.0 -2.5 3.8 -2.5 4.2 0 C3.8 1.2 1.8 1.2 1.4 0 C1.0 1.6 -1.0 1.6 -1.4 0 C-1.8 1.2 -3.8 1.2 -4.2 0 Z" fill="url(#xm-snowGradMini)" stroke="rgba(255,255,255,.28)" stroke-width="0.7"/><ellipse cx="-1.1" cy="-1.4" rx="1.4" ry="0.5" fill="#ffffff" opacity=".5" transform="rotate(-8 -1.1 -1.4)"/></g></g><g fill="none" stroke="rgba(255,224,160,.95)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 6.5"><path d="M38 50 Q56 60 74 50"/><path d="M30 80 Q56 93 82 80"/><path d="M22 108 Q56 123 90 108"/></g>
-              <g>
-                <circle class="bulb" cx="56" cy="46" r="3.6" fill="#ffd479"/>
-                <circle class="bulb" cx="42" cy="70" r="3.6" fill="#ffd479" style="animation-delay:.5s"/>
-                <circle class="bulb" cx="70" cy="70" r="3.6" fill="#ffb35c" style="animation-delay:1s"/>
-                <circle class="bulb" cx="33" cy="99" r="3.9" fill="#fff0c4" style="animation-delay:.3s"/>
-                <circle class="bulb" cx="56" cy="94" r="3.9" fill="#ffd479" style="animation-delay:.9s"/>
-                <circle class="bulb" cx="79" cy="99" r="3.9" fill="#fff0c4" style="animation-delay:1.4s"/>
-              </g>
-              <circle cx="56" cy="14" r="15" fill="rgba(255,212,121,.22)"/>
-              <path class="star-glow" d="M56 1 L59.4 9.8 L68.6 10.2 L61.4 15.8 L64 24.8 L56 19.6 L48 24.8 L50.6 15.8 L43.4 10.2 L52.6 9.8 Z"
-                fill="#ffd479" stroke="#ffbe4d" stroke-width="1.5" stroke-linejoin="round"/>
-            </svg>
-            </span>
-            <span class="entry-txt"><b>挂个挂饰</b><small>圣诞树 · 圣诞节 00:00 揭晓</small></span>
-          </button>
-<div class="overlay" id="xm-overlay" role="dialog" aria-modal="true" aria-label="大圣诞树，挂一件挂饰">
+<div class="overlay" id="xm-overlay" role="dialog" aria-modal="true" aria-label="2026 圣诞树归档，查看挂饰和留言">
   <div class="overlay-inner">
-    <!-- Floating top row, main-site material: music capsule
-         (left, same 38px glass capsule as the homepage),
-         small title pill (centre), round close key (right).
-         No solid bar — the night scene runs underneath. -->
+    <!-- Floating top row, main-site material: spacer under
+         the site's one music capsule (left), small title
+         pill (centre), round close key (right). No solid
+         bar — the night scene runs underneath. -->
     <div class="ov-head">
-      <div class="xm-music" id="xm-music">
-        <span class="xm-music-cover" aria-hidden="true"><img id="xm-music-cover-img" src="assets/bgm-cover.webp" alt="" width="28" height="28" decoding="async" /></span>
-        <button class="xm-music-btn" id="xm-music-btn" type="button" aria-label="播放圣诞音乐" aria-pressed="false" title="圣诞音乐 · All I Want for Christmas Is You">
-          <span class="xm-music-glyph" aria-hidden="true"><svg class="ic-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.2 7.4v9.2c0 .8.9 1.3 1.6.9l7-4.6c.6-.4.6-1.4 0-1.8l-7-4.6c-.7-.4-1.6.1-1.6.9Z"/></svg><svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8.6" y="7.6" width="2.7" height="8.8" rx="1.35"/><rect x="12.7" y="7.6" width="2.7" height="8.8" rx="1.35"/></svg></span>
-        </button>
-        <!-- Christmas music: All I Want for Christmas Is You.
-             Plays only inside this tree layer — opening the
-             tree autoplays it, closing the tree stops it, and
-             it never overlaps the main-site music. preload
-             stays "none" so the file is not fetched until the
-             tree is first opened. -->
-        <audio id="xm-music-audio" preload="none" loop data-src="assets/xmas-music.mp3"></audio>
-      </div>
+      <!-- Music: the site's one top-left capsule floats
+           above this layer in this exact spot and swaps to
+           the Christmas song while the layer is open (see
+           __siteMusic.enterActivity); the spacer only holds
+           its footprint so the title and close key do not
+           shift. No second capsule, no cover flash. -->
+      <div class="ov-head-spacer" aria-hidden="true"></div>
       <div class="ov-title">
         <span class="t-ico" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="#9fd0f5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -21109,9 +21969,9 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
           </svg>
         </span>
         <span class="ov-title-txt">玄暝的圣诞树</span>
-        <small id="xm-ov-sub">圣诞节 00:00 揭晓</small>
+        <small id="xm-ov-sub">往期活动 · 已归档</small>
       </div>
-      <button class="icon-btn" id="xm-close-overlay" type="button" aria-label="关闭大圣诞树">
+      <button class="icon-btn" id="xm-close-overlay" type="button" aria-label="关闭圣诞树归档">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5 L19 19 M19 5 L5 19"/></svg>
       </button>
     </div>
@@ -21303,7 +22163,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
         <canvas id="xm-stage-snow" aria-hidden="true"></canvas>
       </div>
 
-      <aside class="panel" aria-label="挂挂饰表单">
+      <aside class="panel" aria-label="圣诞树归档说明与挂饰列表">
         <div class="tree-meta">
           <div class="orn-count" id="xm-orn-count"></div>
           <div class="tree-pager" id="xm-tree-pager" hidden>
@@ -21317,8 +22177,9 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
             </button>
           </div>
         </div>
-        <h2>挂一件你的挂饰</h2>
-        <p class="sub">选好样子、写下留言，挂到树上。揭晓之前内容封存，12 月 25 日 00:00 一起揭晓。</p>
+        <h2>2026 圣诞树 · 归档</h2>
+        <p class="sub">活动已经结束，树就留在这里了。点树上的挂饰，或点下面列表里的任意一件，就能看当时写下的留言和图片；公开的都能看，私密的只有玄暝能看。现在不能再挂新的，也不能再回复了。</p>
+        <div class="archive-list" id="xm-archive-list"></div>
 
         <div class="preview-card" aria-label="你正在选的挂饰预览">
           <div class="preview-stage"><div class="pv-orn" id="xm-preview-orn"></div></div>
@@ -21516,8 +22377,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     ornaments.forEach(function(o){
       if (ornTree(o) + 1 > count) count = ornTree(o) + 1;
     });
-    /* a full last tree opens the next one, ready to hang on */
-    while (ornamentsOnTree(count - 1).length >= SLOTS.length) count += 1;
+    /* Archive: a full tree no longer opens a fresh empty one. */
     return count;
   }
   function treeTaken(t){
@@ -21675,162 +22535,28 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     if (xmStageVisible) stageSnow.start(); /* snow lives in the stage */
     document.body.style.overflow = "hidden";
     renderTree();
-    xmMusicAutoplay(); /* tree layer only; closeTree stops it */
+    /* Same capsule, Christmas song: the one site player
+       swaps track for this layer and swaps back on close. */
+    if (window.__siteMusic) window.__siteMusic.enterActivity("xmas", {
+      src: "assets/xmas-music.mp3",
+      cover: "assets/bgm-cover.webp",
+      title: "All I Want for Christmas Is You",
+      artist: "Mariah Carey",
+      label: "圣诞音乐"
+    });
     $("close-overlay").focus({preventScroll:true});
   }
   function closeTree(){
     overlay.classList.remove("open");
     document.documentElement.classList.remove("overlay-open");
     stageSnow.stop();
-    xmMusicPause();
+    if (window.__siteMusic) window.__siteMusic.exitActivity();
     document.body.style.overflow = "";
     closeSheet();
   }
-  $("mini-tree").addEventListener("click", openTree);
+  var archiveOpenBtn = document.getElementById("archive-xmas-open");
+  if (archiveOpenBtn) archiveOpenBtn.addEventListener("click", openTree);
   $("close-overlay").addEventListener("click", closeTree);
-
-  /* ---------- Christmas music capsule ----------
-     Homepage capsule twin (rotating cover + play key) at the
-     top-left of the tree layer. All I Want for Christmas Is
-     You (assets/xmas-music.mp3, loop) plays ONLY inside this
-     layer: opening the tree autoplays it — the entry tap is
-     the user gesture browsers require — with a gentle fade-in;
-     if a browser still blocks it, the first tap anywhere in
-     the layer starts it and a toast says so. Closing the tree
-     stops it and disarms that first-tap start. It never
-     overlaps the main-site music: starting it pauses the
-     homepage BGM and any album preview, and either of those
-     starting pauses it (see bgmPlay and the preview player's
-     play listener). The capsule key is the manual
-     pause/resume, and a manual pause is respected — later
-     taps do not restart the song. preload stays "none", so
-     the file is fetched only once the tree is first opened. */
-  var xmMusicEl = $("music"), xmMusicBtn = $("music-btn"),
-      xmMusicAudio = $("music-audio"), xmMusicCoverImg = $("music-cover-img");
-  var xmMusicSrc = (xmMusicAudio && xmMusicAudio.getAttribute("data-src")) || "";
-  var xmMusicArm = null;  /* first-tap starter while autoplay is blocked */
-  var xmMusicFade = null; /* autoplay fade-in timer */
-  function xmMusicReflect(){
-    var playing = !!(xmMusicAudio && !xmMusicAudio.paused && !xmMusicAudio.ended);
-    if (xmMusicEl) xmMusicEl.classList.toggle("playing", playing);
-    if (xmMusicBtn){
-      xmMusicBtn.setAttribute("aria-pressed", playing ? "true" : "false");
-      xmMusicBtn.setAttribute("aria-label", playing ? "暂停圣诞音乐" : "播放圣诞音乐");
-    }
-    if ("mediaSession" in navigator){
-      try { navigator.mediaSession.playbackState = playing ? "playing" : "paused"; }
-      catch (e) { /* older engine */ }
-    }
-  }
-  function xmMusicDisarm(){
-    if (!xmMusicArm) return;
-    document.removeEventListener("pointerdown", xmMusicArm, true);
-    document.removeEventListener("keydown", xmMusicArm, true);
-    xmMusicArm = null;
-  }
-  function xmMusicStopFade(){
-    if (xmMusicFade){ clearInterval(xmMusicFade); xmMusicFade = null; }
-    if (xmMusicAudio){ try { xmMusicAudio.volume = 1; } catch (e) {} }
-  }
-  function xmMusicPause(){
-    xmMusicDisarm();
-    xmMusicStopFade();
-    if (xmMusicAudio && !xmMusicAudio.paused) xmMusicAudio.pause();
-    xmMusicReflect();
-  }
-  function xmMusicPlay(auto){
-    if (!xmMusicAudio || !xmMusicSrc) return;
-    if (!overlay.classList.contains("open")) return; /* tree layer only */
-    /* One sound at a time: pause the homepage BGM and any
-       album preview before the Christmas song starts. */
-    var homeBgm = document.getElementById("bgm");
-    if (homeBgm && !homeBgm.paused) homeBgm.pause();
-    var preview = document.getElementById("player");
-    if (preview && !preview.paused) preview.pause();
-    if (xmMusicAudio.getAttribute("src") !== xmMusicSrc)
-      xmMusicAudio.src = xmMusicSrc;
-    if ("mediaSession" in navigator && window.MediaMetadata){
-      try {
-        navigator.mediaSession.metadata = new MediaMetadata({
-          title: "All I Want for Christmas Is You",
-          artist: "Mariah Carey"
-        });
-      } catch (e) { /* metadata is best-effort */ }
-    }
-    if (auto){
-      xmMusicStopFade();
-      try { xmMusicAudio.volume = 0; } catch (e) {}
-    }
-    var pr = xmMusicAudio.play();
-    if (pr && pr.then) pr.then(function(){
-      xmMusicDisarm();
-      if (auto && overlay.classList.contains("open") &&
-          !xmMusicAudio.paused){
-        var v = 0;
-        xmMusicFade = setInterval(function(){
-          v = Math.min(1, v + 0.08);
-          try { xmMusicAudio.volume = v; } catch (e) {}
-          if (v >= 1) xmMusicStopFade();
-        }, 90);
-      } else xmMusicStopFade();
-      xmMusicReflect();
-    }).catch(function(err){
-      xmMusicStopFade();
-      xmMusicReflect();
-      if (!overlay.classList.contains("open")) return;
-      if (auto && err && err.name === "NotAllowedError" && !xmMusicArm){
-        /* Autoplay blocked: the first tap in the layer starts
-           it (the music key and close key keep their own
-           meaning, and Escape still just closes). */
-        xmMusicArm = function(e){
-          if (e.key === "Escape") return;
-          if (!overlay.classList.contains("open")){ xmMusicDisarm(); return; }
-          var t = e.target;
-          if (t && t.closest &&
-              (t.closest("#xm-music-btn") || t.closest("#xm-close-overlay")))
-            return;
-          xmMusicDisarm();
-          xmMusicPlay(false);
-        };
-        document.addEventListener("pointerdown", xmMusicArm, true);
-        document.addEventListener("keydown", xmMusicArm, true);
-        toast("点一下任意处，圣诞音乐就响起来");
-      } else if (err && err.name !== "AbortError"){
-        toast(auto ? "圣诞音乐加载失败，检查一下网络再点播放键"
-                   : "音乐没播出来，再点一次试试");
-      }
-    });
-    xmMusicReflect();
-  }
-  function xmMusicAutoplay(){ xmMusicPlay(true); }
-  window.__xmMusic = {
-    setSource: function(src, cover){
-      xmMusicPause();
-      xmMusicSrc = src || "";
-      if (xmMusicAudio){ xmMusicAudio.removeAttribute("src"); xmMusicAudio.load(); }
-      if (cover && xmMusicCoverImg) xmMusicCoverImg.src = cover;
-      xmMusicReflect();
-    },
-    getSource: function(){ return xmMusicSrc; },
-    pause: xmMusicPause,
-    play: function(){ xmMusicPlay(false); }
-  };
-  if (xmMusicBtn) xmMusicBtn.addEventListener("click", function(){
-    if (!xmMusicAudio) return;
-    if (!xmMusicAudio.paused && !xmMusicAudio.ended){ xmMusicPause(); return; }
-    if (!xmMusicSrc){ toast("圣诞音乐还没放进来，音源已预留"); return; }
-    xmMusicDisarm();
-    xmMusicPlay(false);
-  });
-  if (xmMusicAudio){
-    xmMusicAudio.addEventListener("play", xmMusicReflect);
-    xmMusicAudio.addEventListener("pause", function(){
-      xmMusicStopFade(); xmMusicReflect();
-    });
-    xmMusicAudio.addEventListener("ended", xmMusicReflect);
-    xmMusicAudio.addEventListener("error", xmMusicReflect);
-  }
-  xmMusicReflect();
 
   /* ---------- scroll performance ----------
      While the layer is scrolling, snow stops drawing and
@@ -21889,7 +22615,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     }
     overlay.classList.toggle("revealed", state.revealed);
     var sub = $("ov-sub");
-    if (sub) sub.textContent = state.revealed ? "已揭晓 · 圣诞快乐" : "圣诞节 00:00 揭晓";
+    if (sub) sub.textContent = "往期活动 · 已归档";
   }
   (function armReveal(){
     var wait = REVEAL_AT - Date.now();
@@ -22059,6 +22785,61 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
       {passive:true});
   })();
 
+  /* Archive list under the panel note: every ornament as a
+     row (public rows show name + message snippet, private
+     rows show nothing but that they are private), tapping a
+     row opens the same detail sheet as tapping the tree. */
+  function renderArchiveList(){
+    var box = $("archive-list");
+    if (!box) return;
+    box.textContent = "";
+    var head = document.createElement("h3");
+    head.className = "archive-list-head";
+    head.textContent = "树上的挂饰" + (ornaments.length
+      ? "（" + ornaments.length + "）" : "");
+    box.appendChild(head);
+    if (!ornaments.length){
+      var empty = document.createElement("p");
+      empty.className = "archive-empty";
+      empty.textContent = (typeof XM_ON_DOMAIN !== "undefined" && !XM_ON_DOMAIN)
+        ? "挂饰和留言要在 furryximon.cv 上打开才能加载。"
+        : "树上还没有挂饰。";
+      box.appendChild(empty);
+      return;
+    }
+    ornaments.slice().sort(function(a, b){
+      return ornTree(a) - ornTree(b) || a.slot - b.slot;
+    }).forEach(function(o){
+      var pub = o.visibility !== "private";
+      var row = document.createElement("button");
+      row.type = "button";
+      row.className = "archive-item";
+      row.setAttribute("aria-label", pub
+        ? "查看" + (o.name || "匿名朋友") + "的挂饰和留言"
+        : "查看一件私密挂饰");
+      var orn = document.createElement("span");
+      orn.className = "ai-orn";
+      orn.setAttribute("aria-hidden", "true");
+      orn.innerHTML = shapeSVG(o.shape, o.color);
+      var main = document.createElement("span");
+      main.className = "ai-main";
+      var name = document.createElement("span");
+      name.className = "ai-name";
+      name.textContent = pub ? (o.name || "匿名朋友") : "私密挂饰";
+      var msg = document.createElement("span");
+      msg.className = "ai-msg";
+      msg.textContent = pub
+        ? (o.msg || (o.img ? "附了一张图片" : "没有留言"))
+        : "只有玄暝能看";
+      main.appendChild(name);
+      main.appendChild(msg);
+      row.appendChild(orn);
+      row.appendChild(main);
+      row.addEventListener("click", function(){ openSheet(o); });
+      box.appendChild(row);
+    });
+  }
+
   function renderTree(justHungSlot){
     var count = treeCount();
     if (state.tree > count - 1) state.tree = count - 1;
@@ -22085,31 +22866,17 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
         b.innerHTML = shapeSVG(o.shape, o.color) + (showLock ? lockSVG() : "");
         b.addEventListener("click", function(){ openSheet(o); });
         slotLayer.appendChild(b);
-      } else {
-        var s = document.createElement("button");
-        s.type = "button";
-        var picked = state.selectedSlot === i
-          && state.selectedTree === state.tree;
-        s.className = "slot" + (picked ? " selected" : "");
-        s.style.left = pos[0] + "%"; s.style.top = pos[1] + "%";
-        s.textContent = picked ? "✓" : "+";
-        s.setAttribute("aria-label", picked ? "已选这个位置" : "把挂饰挂在这个位置");
-        s.addEventListener("click", function(){
-          if (picked){ state.selectedSlot = null; }
-          else { state.selectedSlot = i; state.selectedTree = state.tree; }
-          renderTree(); updatePreview();
-          if (state.selectedSlot !== null) toast("位置选好了，写完留言点「挂上圣诞树」");
-        });
-        slotLayer.appendChild(s);
       }
+      /* Archive: empty spots stay empty — no pick-a-spot
+         buttons, nothing new can be hung. */
     });
     var pub = ornaments.filter(function(o){return o.visibility==="public";}).length;
     var pri = ornaments.length - pub;
-    var revealTxt = state.revealed ? "已揭晓" : "圣诞节 00:00 揭晓";
+    var revealTxt = "已归档";
     if (count <= 1){
       $("orn-count").innerHTML = ornaments.length === 0
-        ? "还没有挂饰，来挂第一件 · " + revealTxt
-        : "已有 <b>" + ornaments.length + "</b> 件挂饰 · 公开" + pub
+        ? "还没有挂饰 · " + revealTxt
+        : "共 <b>" + ornaments.length + "</b> 件挂饰 · 公开" + pub
           + " · 私密" + pri + " · " + revealTxt;
     } else {
       $("orn-count").innerHTML = "第" + (state.tree + 1) + "棵·本棵<b>"
@@ -22117,6 +22884,10 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
         + "</b>·共" + ornaments.length + "件·" + revealTxt;
     }
     renderPager(count);
+    var archiveCount = document.getElementById("archive-xmas-count");
+    if (archiveCount) archiveCount.textContent = ornaments.length
+      ? "共 " + ornaments.length + " 件挂饰。" : "";
+    renderArchiveList();
     var hint = $("pos-hint");
     if (hint) hint.textContent = count > 1
       ? "左右滑树翻页 · 点虚线圈挑位置" : "点树上虚线圈可挑位置";
@@ -22149,56 +22920,9 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     }
   }
 
-  /* ---------- hang ---------- */
-  $("hang-btn").addEventListener("click", function(){
-    var err = $("form-err");
-    var msg = $("in-msg").value.trim();
-    var name = $("in-name").value.trim() || "匿名朋友";
-    function fail(text){ err.textContent = text; err.classList.add("show"); }
-    err.classList.remove("show");
-
-    if (!msg && !state.imageURL){ fail("写一句留言，或者附一张图片，再挂上去吧。"); $("in-msg").focus(); return; }
-    /* a full tree is never a dead end: the next tree is already
-       open (treeCount), so the ornament lands there instead */
-    var target;
-    if (state.selectedSlot !== null
-        && !treeTaken(state.selectedTree)[state.selectedSlot]){
-      target = { tree: state.selectedTree, slot: state.selectedSlot };
-    } else {
-      target = autoTarget();
-    }
-    var wasCount = treeCount();
-    ornaments.push({
-      tree: target.tree, slot: target.slot,
-      shape: state.shape, color: state.color,
-      visibility: state.visibility, mine: true,
-      name: name, msg: msg, img: state.imageURL
-    }); if(window.__xmPostOrnament)window.__xmPostOrnament(ornaments[ornaments.length-1], state.imageFile||null);
-    state.selectedSlot = null;
-    state.imageURL = null; state.imageFile = null;
-    $("in-msg").value = ""; $("char-n").textContent = "0";
-    $("img-preview").classList.remove("show");
-    $("img-preview-el").removeAttribute("src");
-    state.tree = target.tree; /* show the tree it landed on */
-    renderTree(target.slot);
-    updatePreview();
-    setTimeout(function(){ burst(target.slot); }, reduced ? 0 : 480);
-    var filledTree = ornamentsOnTree(target.tree).length >= SLOTS.length;
-    if (filledTree && treeCount() > wasCount){
-      toast("挂好了 · 第" + (target.tree + 1) + "棵挂满啦，第"
-        + (target.tree + 2) + "棵已经开好，继续挂");
-    } else if (target.tree > 0){
-      toast("挂好了 · 在第" + (target.tree + 1) + "棵树上"
-        + (state.visibility === "private" ? "，私密挂饰只有玄暝能看" : ""));
-    } else {
-      toast(state.visibility === "private"
-        ? "挂好了 · 私密挂饰，平安夜只有玄暝能看"
-        : "挂好了 · 圣诞节 00:00 揭晓，所有人都能看");
-    }
-    if (window.innerWidth <= 920){
-      document.querySelector("#xm-xmas .ov-body").scrollTo({top: 0, behavior: reduced ? "auto" : "smooth"});
-    }
-  });
+  /* ---------- hang: retired ----------
+     The event is archived read-only; the submission handler
+     was removed so nothing new can be hung from the client. */
 
   /* ---------- detail sheet ---------- */
   var sheetBack = $("sheet-back");
@@ -22220,6 +22944,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     if (!box) return;
     box.textContent = "";
     var readOnly = !!(opts && opts.readOnly);
+    var archive = !!(opts && opts.archive);
     var list = Array.isArray(o.replies) ? o.replies : [];
     if (readOnly)
       list = list.filter(function(r){ return r.owner === true; });
@@ -22230,7 +22955,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     if (!list.length && !readOnly){
       var empty = document.createElement("p");
       empty.className = "xm-reply-empty";
-      empty.textContent = "还没有回复，来回一句吧。";
+      empty.textContent = "还没有回复。";
       box.appendChild(empty);
     }
     list.forEach(function(r){
@@ -22249,7 +22974,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
       item.appendChild(txt);
       box.appendChild(item);
     });
-    if (readOnly) return;
+    if (readOnly || archive) return; /* archive: replies are read-only */
     if (!XM_ON_DOMAIN || !o.id){
       var note = document.createElement("p");
       note.className = "xm-reply-empty";
@@ -22259,74 +22984,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
       box.appendChild(note);
       return;
     }
-    var form = document.createElement("form");
-    form.className = "xm-reply-form";
-    var nameIn = document.createElement("input");
-    nameIn.className = "text-in";
-    nameIn.type = "text";
-    nameIn.maxLength = 20;
-    nameIn.autocomplete = "off";
-    nameIn.placeholder = "你的名字（可不填）";
-    nameIn.setAttribute("aria-label", "回复名字");
-    var hangName = $("in-name");
-    if (hangName && hangName.value.trim()) nameIn.value = hangName.value.trim();
-    var textIn = document.createElement("textarea");
-    textIn.className = "msg-in";
-    textIn.maxLength = 200;
-    textIn.rows = 2;
-    textIn.placeholder = "回复" + (o.name || "匿名朋友") + "…";
-    textIn.setAttribute("aria-label", "回复内容");
-    var err = document.createElement("div");
-    err.className = "xm-reply-err";
-    err.setAttribute("role", "alert");
-    var send = document.createElement("button");
-    send.type = "submit";
-    send.className = "xm-reply-send";
-    send.textContent = "发送回复";
-    form.appendChild(nameIn);
-    form.appendChild(textIn);
-    form.appendChild(err);
-    form.appendChild(send);
-    form.addEventListener("submit", function(e){
-      e.preventDefault();
-      var name = nameIn.value.trim() || "匿名朋友";
-      var text = textIn.value.trim();
-      err.textContent = "";
-      if (!text){ err.textContent = "先写点内容再回复。"; textIn.focus(); return; }
-      if (send.getAttribute("aria-disabled") === "true") return;
-      send.setAttribute("aria-disabled", "true");
-      send.textContent = "发送中…";
-      fetch("/api/xmas/ornaments/replies", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: o.id, name: name.slice(0, 20),
-          message: text.slice(0, 200) })
-      }).then(function(r){
-        return r.json().catch(function(){ return null; })
-          .then(function(data){ return { ok: r.ok, data: data }; });
-      }).then(function(out){
-        if (out.ok && out.data && out.data.ok === true && out.data.reply){
-          var r = out.data.reply;
-          if (!Array.isArray(o.replies)) o.replies = [];
-          o.replies.push({ id: String(r.id || ""),
-            name: String(r.name || name),
-            message: String(r.message || text),
-            ts: Number(r.ts) || Date.now() });
-          renderSheetReplies(o);
-          toast("回复已发送");
-          return;
-        }
-        send.removeAttribute("aria-disabled");
-        send.textContent = "发送回复";
-        err.textContent = (out.data && out.data.error)
-          ? String(out.data.error) : "回复没发出去，文字还留着，再试一次。";
-      }).catch(function(){
-        send.removeAttribute("aria-disabled");
-        send.textContent = "发送回复";
-        err.textContent = "网络不通，回复还没发出去，文字还留着。";
-      });
-    });
-    box.appendChild(form);
+    return; /* archive: no reply form is ever built */
   }
   function openSheet(o){
     state.currentOrn = o;
@@ -22339,10 +22997,8 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     var badges = '<span class="badge">' + kind + '</span>';
     badges += o.visibility === "private"
       ? '<span class="badge red">私密 · 只有玄暝能看</span>'
-      : '<span class="badge gold">公开 · 揭晓后所有人可看</span>';
-    badges += state.revealed
-      ? '<span class="badge">已揭晓</span>'
-      : '<span class="badge">封存中 · 圣诞节00:00揭晓</span>';
+      : '<span class="badge gold">公开 · 所有人可看</span>';
+    badges += '<span class="badge">往期活动归档</span>';
     if (treeCount() > 1 || ornTree(o) > 0)
       badges += '<span class="badge">第' + (ornTree(o) + 1) + '棵树</span>';
     $("sheet-badges").innerHTML = badges;
@@ -22372,9 +23028,9 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
         im.alt = o.name + " 附在挂饰里的图片";
         im.src = o.img;
       }
-      renderSheetReplies(o);
+      renderSheetReplies(o, { archive: true });
     }
-    $("sheet-delete").style.display = o.mine ? "" : "none";
+    $("sheet-delete").style.display = "none"; /* archive: nothing can be taken down from here */
     sheetBack.classList.add("open");
     $("sheet-close").focus({preventScroll:true});
   }
@@ -22386,49 +23042,20 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
   sheetBack.addEventListener("click", function(e){
     if (e.target === sheetBack) closeSheet();
   });
-  $("sheet-delete").addEventListener("click", function(){
-    var o = state.currentOrn;
-    if (!o) return;
-    ornaments = ornaments.filter(function(x){ return x !== o; });
-    if (o.img) URL.revokeObjectURL(o.img);
-    closeSheet(); renderTree();
-    toast("已摘下这件挂饰");
-  });
-
-
-
-  /* entry visibility: only on home page, pause resident animation offscreen/overlay */
-  var xmEntry=$("mini-tree"), xmRoot=document.getElementById("xm-xmas");
-  function xmSyncEntry(){
-    var home=document.getElementById("page-home");
-    var onHome=!home||home.classList.contains("active")||getComputedStyle(home).display!=="none";
-    xmEntry.style.display=onHome?"":"none";
-  }
-  xmSyncEntry();
-  document.addEventListener("click",function(){setTimeout(xmSyncEntry,60);},true);
-  if("IntersectionObserver" in window){
-    new IntersectionObserver(function(es){
-      xmRoot.classList.toggle("xm-paused",!es[0].isIntersecting||document.hidden);
-    },{threshold:0}).observe(xmEntry);
-  }
-  document.addEventListener("visibilitychange",function(){
-    xmRoot.classList.toggle("xm-paused",document.hidden);
+  /* The homepage entry is retired (archive card on the
+     文档 page is the only way in); just pause resident
+     animation while the tab is hidden. */
+  var xmRoot = document.getElementById("xm-xmas");
+  document.addEventListener("visibilitychange", function(){
+    if (xmRoot) xmRoot.classList.toggle("xm-paused", document.hidden);
   });
   /* ---------- backend: same-origin /api/xmas/ornaments ----------
-     Ornaments are stored by tree number: tree is 1-based
-     (第1棵 = 1), slot is 0..14 within that tree; each tree
-     holds 15 and a full tree opens the next, unbounded.
-     GET  -> {ok, ornaments:[{tree,slot,shape,color,visibility,name?,msg?,img?}]}
-             The backend must withhold name/msg/img for sealed and private
-             ornaments; the client also drops them defensively, so private
-             content never renders on the visitor side.
-     POST -> multipart {tree,slot,globalSlot,shape,color,visibility,name,msg,image?}
-              globalSlot = (tree-1)*15+slot for a backend that
-              keeps one running slot number. Reading tolerates
-              either: no tree + slot>=15 derives the tree, a
-              0-based tree is accepted, old rows read as 第1棵.
-     Off-domain / card preview has no backend: the tree simply stays with
-     whatever was hung this session, starting empty. */
+     Archive is read-only: the client only GETs the ornament
+     list. Hanging, replying and taking ornaments down were
+     removed from the client when the event was archived;
+     the backend should likewise reject new writes. Private
+     content is withheld by the backend and dropped again
+     here defensively, so it never renders visitor-side. */
   var XM_ON_DOMAIN = /(^|\.)furryximon\.cv$/.test(location.hostname)
     || location.hostname === "localhost" || location.hostname === "127.0.0.1";
   function loadOrnaments(){
@@ -22487,43 +23114,9 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
       .catch(function(){});
   }
   window.__xmReloadOrnaments = loadOrnaments;
-  window.__xmPostOrnament = function(o, imgFile){
-    try{
-      if (!XM_ON_DOMAIN) return;
-      var fd = new FormData();
-      fd.append("tree", ornTree(o) + 1);
-      fd.append("slot", o.slot);
-      fd.append("globalSlot", ornTree(o) * SLOTS.length + o.slot);
-      fd.append("shape", o.shape); fd.append("color", o.color);
-      fd.append("visibility", o.visibility); fd.append("name", o.name); fd.append("msg", o.msg);
-      if (imgFile) fd.append("image", imgFile);
-      fetch("/api/xmas/ornaments", {method:"POST", body:fd})
-        .then(function(r){
-          return r.json().catch(function(){ return null; }).then(function(data){
-            if (r.ok && data && data.ok) {
-              if (data.ornament && data.ornament.id) o.id = String(data.ornament.id);
-              if (!Array.isArray(o.replies)) o.replies = [];
-              return;
-            }
-            throw new Error((data && data.error) || "保存失败");
-          });
-        })
-        .catch(function(e){
-          var i = ornaments.indexOf(o);
-          if (i >= 0) ornaments.splice(i, 1);
-          $("in-name").value = o.name === "匿名朋友" ? "" : o.name;
-          $("in-msg").value = o.msg || "";
-          $("char-n").textContent = ($("in-msg").value || "").length;
-          if (imgFile){
-            state.imageFile = imgFile; state.imageURL = o.img;
-            $("img-preview-el").src = o.img;
-            $("img-preview").classList.add("show");
-          }
-          renderTree(); updatePreview();
-          toast("没挂上：" + (e && e.message ? e.message : "保存失败") + "，内容已恢复，再试一次");
-        });
-    }catch(e){}
-  };
+  /* Archive: ornament submission path removed; the backend
+     should likewise reject new ornaments/replies. */
+  window.__xmPostOrnament = function(){};
 
   syncReveal();
   updatePreview();
