@@ -2789,6 +2789,11 @@
       .b-list-nav {
         border-top: none; margin-top: 6px;
         display: grid; gap: 14px;
+        /* minmax(0, …): an implicit auto column sizes to the
+           widest card's min-content, so one long nowrap
+           preview line could push every card past the screen
+           edge (2026-12-27). */
+        grid-template-columns: minmax(0, 1fr);
       }
       @media (min-width: 760px) { .b-list-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } }
       .b-row {
@@ -2849,17 +2854,25 @@
       /* Once real messages land, the skeleton lines give way
          to the two newest public ones, same strip height so
          the four directory cards stay one set. */
-      .b-prev-lines.has-msgs { max-width: none; gap: 7px; }
+      .b-prev-lines.has-msgs { max-width: none; gap: 7px; min-width: 0; }
       .gb-prev-line {
         display: flex; align-items: baseline; gap: 8px;
-        min-width: 0; white-space: nowrap;
+        min-width: 0; max-width: 100%; white-space: nowrap;
         font-size: 0.84rem; line-height: 1.35; color: var(--h-ink-2);
       }
       .gb-prev-line b {
         flex: none; max-width: 6em; overflow: hidden;
         text-overflow: ellipsis; font-weight: 600; color: var(--h-ink);
       }
-      .gb-prev-line span { overflow: hidden; text-overflow: ellipsis; }
+      /* The message span must be allowed to shrink below its
+         nowrap content (min-width: 0): without it a long
+         message's min-content widened the whole directory
+         grid column past the card and the line ran off the
+         right edge instead of ellipsising (2026-12-27). */
+      .gb-prev-line span {
+        flex: 1 1 auto; min-width: 0;
+        overflow: hidden; text-overflow: ellipsis;
+      }
       .gb-prev-line time {
         flex: none; margin-left: auto;
         font-size: 0.72rem; color: var(--h-ink-3);
@@ -3768,7 +3781,15 @@
            back — the size jump at both ends of the flight. */
         position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 7 / 10;
         z-index: 7; pointer-events: none;
-        transform-origin: left center; backface-visibility: hidden;
+        /* Origin TOP-left, not left-centre: JS counter-scales
+           the face's Y by scaleX/scaleY (>1 at the shelf), and
+           scaling about the centre pushed the face's top above
+           the page's clip edge — the category line was cut off
+           and the whole cover sat ~45px high with the dark slab
+           showing below it, then jumped down on handoff: the
+           exit flash (2026-12-27). The rotateY hinge only
+           cares about the left edge, so top costs nothing. */
+        transform-origin: left top; backface-visibility: hidden;
         -webkit-backface-visibility: hidden;
         /* No outer shadow of its own: the face fills the page,
            so the shared cover shadow would only be clipped by
@@ -4863,13 +4884,28 @@
       #xm-xmas .panel .hang-btn,
       #xm-xmas .panel .form-err,
       #xm-xmas .panel .panel-note { display: none !important; }
-      #xm-xmas .archive-list { display: grid; gap: 9px; margin-top: 18px; }
+      /* minmax(0, 1fr), not an implicit auto column: the items'
+         nowrap name/message lines otherwise size the column to
+         the longest message, widening the whole panel past the
+         phone screen and leaving it horizontally scrollable
+         with its left edge cut off (2026-12-27). */
+      #xm-xmas .archive-list {
+        display: grid; gap: 9px; margin-top: 18px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      @media (max-width: 920px) {
+        /* Belt and braces: the archive scroll column never
+           scrolls sideways, whatever a future row contains. */
+        #xm-xmas .ov-body { overflow-x: hidden; }
+        #xm-xmas .panel { max-width: 100%; }
+      }
       #xm-xmas .archive-list-head {
         margin: 0 0 2px; font-size: 15px; font-weight: 700;
         color: var(--xm-cream, #f4f8ff); letter-spacing: .04em;
       }
       #xm-xmas .archive-item {
         display: flex; align-items: center; gap: 12px; width: 100%;
+        min-width: 0;
         text-align: left; padding: 10px 13px; border-radius: var(--r-m);
         border: 1px solid var(--xm-line, rgba(168,208,248,.22));
         background: var(--xm-fill, rgba(127,178,217,.08));
