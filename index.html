@@ -7545,7 +7545,7 @@
               <span aria-hidden="true">PAST EVENTS</span>
             </div>
             <button class="archive-card" id="archive-ny-open" type="button" hidden
-                    aria-label="打开 2027 元旦活动归档，重温倒计时、烟花、新年签和关键词测试">
+                    aria-label="打开 2027 元旦活动归档，重温倒计时、烟花、新年签和 MBTI 16 人格测试">
               <span class="archive-art" aria-hidden="true">
                 <img src="assets/ny2027-cover.webp" alt="" width="72" height="72" loading="lazy" decoding="async" />
               </span>
@@ -7555,7 +7555,7 @@
                   <span class="archive-date">2027 年元旦</span>
                 </span>
                 <span class="archive-title">一起跨年 · 元旦活动</span>
-                <span class="archive-desc">倒计时、烟花、新年签和 15 题关键词测试都留在这里，点开重温；活动已结束，不能再参加。</span>
+                <span class="archive-desc">倒计时、烟花、新年签和 20 题 MBTI 16 人格测试都留在这里，点开重温；活动已结束，不能再参加。</span>
               </span>
               <span class="archive-arr" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4.5 12h13.5M12.75 5.25 19.5 12l-6.75 6.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
             </button>
@@ -10249,7 +10249,7 @@
          resolves to its preview. */
       var HOME_TRACKS = [
         { src: "assets/bgm.m4a", cover: "assets/bgm-cover.webp",
-          title: "主站音乐", sub: "主页 · 循环播放" }
+          title: "Death with Dignity", sub: "主页 · 循环播放" }
       ];
       /* Activity songs the playlist can also reach. Picking
          one swaps it into the same capsule through
@@ -10258,6 +10258,11 @@
          swaps back through exitActivity. Keep in step with
          the track each activity layer passes in. */
       var PLAYLIST_ACTIVITIES = [
+        { key: "ny2027", src: "assets/ny-music.m4a",
+          cover: "assets/ny2027-cover.webp",
+          title: "New Years Eve (12:00 a.m.)",
+          label: "元旦音乐",
+          sub: "元旦活动 · 循环播放" },
         { key: "xmas", src: "assets/xmas-music.mp3",
           cover: "assets/bgm-cover.webp",
           title: "All I Want for Christmas Is You",
@@ -10384,6 +10389,7 @@
       var bgmSaved = {};         /* context key -> {time, wasPlaying} */
       var bgmWantPlaying = false;
       var bgmManualPause = false; /* paused by hand inside an activity */
+      var bgmHomeManualPause = false; /* paused by hand on the home page */
       var bgmArmPendingHome = false;
       var bgmFadeTimer = null;   /* activity autoplay fade-in */
       var bgmPendingSeek = 0;    /* resume position awaiting metadata */
@@ -10535,7 +10541,7 @@
               e.key === "Meta") return;
           var t = e.target;
           if (t && t.closest &&
-              (t.closest("#bgm-capsule") || t.closest("#bgm-playlist") || t.closest("#xm-close-overlay"))) return;
+              (t.closest("#bgm-capsule") || t.closest("#bgm-playlist") || t.closest("#xm-close-overlay") || t.closest("#ny-close"))) return;
           if (bgmActuallyPlaying()) { bgmDisarmAuto(); return; }
           if (typeof audio !== "undefined" && audio && !audio.paused) return;
           bgmPlay(false);
@@ -10578,7 +10584,9 @@
                 artist: bgmActivity.artist || "FurryXimon"
               }) :
               new MediaMetadata({
-                title: "FurryXimon 主页音乐", artist: "FurryXimon"
+                title: (HOME_TRACKS[bgmIdx] && HOME_TRACKS[bgmIdx].title) ||
+                  "FurryXimon 主页音乐",
+                artist: "FurryXimon"
               });
           } catch (e) { /* metadata is best-effort */ }
         }
@@ -10659,6 +10667,7 @@
       function bgmPauseManual() {
         bgmWantPlaying = false;
         if (bgmIsActivity()) bgmManualPause = true;
+        else bgmHomeManualPause = true;
         bgmStopFade();
         if (bgmAudio && !bgmAudio.paused) bgmAudio.pause();
         bgmReflect();
@@ -10671,6 +10680,7 @@
           bgmPauseManual();
         } else {
           bgmManualPause = false;
+          bgmHomeManualPause = false;
           if (bgmIsActivity() && !(bgmActivity && bgmActivity.src)) {
             toast(bgmLabel() + "还没放进来，音源已预留");
             return;
@@ -10742,8 +10752,11 @@
         bgmDisarmAuto();
         bgmSaved[bgmContext] = { time: bgmAudio.currentTime || 0 };
         var home = bgmSaved.home || { time: 0, wasPlaying: false };
-        var resume = !!(home.wasPlaying && !bgmManualPause);
-        var rearm = !!(bgmArmPendingHome && !resume && !bgmManualPause);
+        var activityPlaying = bgmWantPlaying || bgmActuallyPlaying();
+        var resume = !!((home.wasPlaying || activityPlaying) &&
+          !bgmManualPause && !bgmHomeManualPause);
+        var rearm = !!(bgmArmPendingHome && !resume &&
+          !bgmManualPause && !bgmHomeManualPause);
         bgmArmPendingHome = false;
         bgmContext = "home";
         bgmActivity = null;
@@ -10764,7 +10777,17 @@
       }
       window.__siteMusic = {
         enterActivity: bgmEnterActivity,
-        exitActivity: bgmExitActivity
+        exitActivity: bgmExitActivity,
+        /* A tap inside an activity iframe: if autoplay was
+           blocked and the first-gesture starter is armed,
+           this is that gesture. Manual pause disarms the
+           starter, so this never restarts paused music. */
+        gesture: function () {
+          if (!bgmAutoArm) return;
+          if (bgmActuallyPlaying()) { bgmDisarmAuto(); return; }
+          if (typeof audio !== "undefined" && audio && !audio.paused) return;
+          bgmPlay(false);
+        }
       };
       if (bgmBtn) bgmBtn.addEventListener("click", bgmToggle);
 
@@ -10881,6 +10904,7 @@
         bgmPausedByPreview = false;
         if (isCurrent) { bgmToggle(); return; }
         bgmManualPause = false;
+        bgmHomeManualPause = false;
         if (e.kind === "activity") {
           if (bgmIsActivity()) bgmExitActivity();
           bgmEnterActivity(e.key, e.track);
@@ -24007,7 +24031,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
 <!-- ny2027:start 元旦活动（2026-12-30 站主批准）：主页暖金灯笼悬浮
      入口，点开全屏活动层（assets/ny2027.html 懒加载，活动代码不
      进 index）；2027-01-01 24:00 北京时间后入口下架，文档往期
-     活动出现只读归档卡。音乐保持主页歌（无元旦音源，不编造），
+     活动出现只读归档卡。活动音乐 New Years Eve (12:00 a.m.) 单独进入播放、退出切回主页歌，
      全站唯一胶囊照常浮在活动层之上。 -->
 <style id="ny2027-style">
   #ny-entry {
@@ -24075,8 +24099,17 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     transition: transform 230ms ease;
   }
   #ny-close:active { transform: scale(.92); }
+  /* 签卡打开时只留签卡自己的×，主站层×暂隐，避免双×叠 */
+  #ny-overlay.sign-open #ny-close { opacity: 0; visibility: hidden; pointer-events: none; }
+  #ny-close { transition: transform 230ms ease, opacity 200ms ease, visibility 200ms; }
+  /* 活动打开时音乐胶囊融入深蓝暖金，不压边框出戏 */
+  html.ny-open .bgm-capsule {
+    background: rgba(16,26,64,.55);
+    border-color: rgba(255,243,214,.4);
+    color: #fff3d6;
+  }
 </style>
-<button id="ny-entry" type="button" aria-label="打开元旦跨年活动：倒计时、烟花、抽新年签和关键词测试">
+<button id="ny-entry" type="button" aria-label="打开元旦跨年活动：倒计时、烟花、抽新年签和 MBTI 16 人格测试">
   <svg viewBox="0 0 60 68" fill="none" aria-hidden="true">
     <path d="M30 2v7" stroke="#c98a2e" stroke-width="2.4" stroke-linecap="round"/>
     <rect x="21" y="9" width="18" height="6" rx="2" fill="#c98a2e"/>
@@ -24132,7 +24165,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
   function open(mode, opener) {
     if (frame) return;
     lastOpener = opener || null;
-    var src = "assets/ny2027.html?v=20261230b&mode=" + mode;
+    var src = "assets/ny2027.html?v=20261230i&mode=" + mode;
     frame = document.createElement("iframe");
     frame.title = mode === "archive" ? "2027 元旦活动归档" : "2027 元旦跨年活动";
     frame.setAttribute("allow", "autoplay");
@@ -24142,7 +24175,12 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     overlay.hidden = false;
     overlay.classList.add("open");
     document.documentElement.classList.add("overlay-open");
+    document.documentElement.classList.add("ny-open");
     document.body.style.overflow = "hidden";
+    if (window.__siteMusic) window.__siteMusic.enterActivity("ny2027", {
+      src: "assets/ny-music.m4a", cover: "assets/ny2027-cover.webp",
+      title: "New Years Eve (12:00 a.m.)", label: "元旦音乐"
+    });
     sync();
     closeBtn.focus({ preventScroll: true });
   }
@@ -24151,12 +24189,26 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     overlay.classList.remove("open");
     overlay.hidden = true;
     document.documentElement.classList.remove("overlay-open");
+    document.documentElement.classList.remove("ny-open");
+    overlay.classList.remove("sign-open");
     document.body.style.overflow = "";
+    if (window.__siteMusic) window.__siteMusic.exitActivity();
     if (frame) { frame.remove(); frame = null; }
     loading.style.display = "";
     sync();
     if (lastOpener) lastOpener.focus({ preventScroll: true });
   }
+  window.addEventListener("message", function (e) {
+    if (!e.data) return;
+    if (e.data.ny2027Tap) {
+      if (window.__siteMusic && window.__siteMusic.gesture) {
+        window.__siteMusic.gesture();
+      }
+      return;
+    }
+    if (!e.data.ny2027Sign) return;
+    overlay.classList.toggle("sign-open", e.data.ny2027Sign === "open");
+  });
   entry.addEventListener("click", function () { open("live", entry); });
   if (archiveCard) archiveCard.addEventListener("click", function () { open("archive", archiveCard); });
   closeBtn.addEventListener("click", close);
