@@ -8,7 +8,7 @@
 <title>一起跨年 · 2027 元旦活动</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Noto+Serif+SC:wght@400;600;900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Noto+Serif+SC:wght@400;600;900&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet" />
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow-x: hidden; }
@@ -440,7 +440,7 @@
   }
   .sign-card [hidden] { display: none !important; }
 
-  /* 15 题小测试 */
+  /* 20 题 MBTI 测试（每题 4 选项，强弱两档 +2/+1） */
   .quiz-progress {
     height: 5px; border-radius: 5px; margin-top: 18px;
     background: rgba(190,220,255,.18); overflow: hidden;
@@ -580,6 +580,23 @@
     margin: 6px 0 0; font-size: 12.5px; letter-spacing: .14em;
     color: rgba(243,212,146,.78); min-height: 18px;
   }
+
+  /* MBTI 结果区 */
+  .result-type{margin:6px 0 0;font-size:clamp(38px,7dvh,52px);font-weight:900;letter-spacing:.14em;padding-left:.14em;color:#1d3a78;line-height:1.1}
+  .result-kw{display:inline-block;margin:8px 0 0;padding:5px 16px 5px calc(16px + .18em);border-radius:999px;font-size:12.5px;letter-spacing:.18em;font-weight:700;color:#7a5c22;background:rgba(255,255,255,.55);border:1px solid rgba(190,155,90,.45)}
+  .dim-rows{margin:14px 2px 0;text-align:left}
+  .dim-row{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11.5px;color:#6b7899}
+  .dim-row b{flex:none;width:66px;font-weight:700;color:#2a4a8f}
+  .dim-row b:last-child{text-align:right}
+  .dim-track{flex:1;height:7px;border-radius:99px;background:rgba(38,53,90,.14);overflow:hidden}
+  .dim-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c98a2e,#f3d492)}
+  .trait-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;text-align:left}
+  .trait{padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.5);border:1px solid rgba(190,155,90,.35);font-size:12.5px;line-height:1.65;color:#55648a}
+  .trait b{display:block;font-size:11px;letter-spacing:.3em;color:#9a7a3c;margin-bottom:4px}
+  .rel-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;text-align:left}
+  .rel{padding:10px 12px;border-radius:16px;background:rgba(29,58,120,.07);border:1px solid rgba(29,58,120,.16);font-size:12.5px;line-height:1.6;color:#55648a}
+  .rel b{display:block;font-size:11px;letter-spacing:.24em;color:#2a4a8f;margin-bottom:4px}
+  .rel .rel-code{font-size:17px;font-weight:900;letter-spacing:.1em;color:#1d3a78}
   .shot-hint {
     margin: 12px 0 0; font-size: 12.5px; letter-spacing: .16em; color: rgba(220,238,255,.88);
   }
@@ -1145,6 +1162,151 @@
   /* 嵌入主站时左上音乐胶囊、右上关闭键占顶行两端，顶行让位隐藏
      （2027 大字与标题已表达同一信息），布局间距保持不变。 */
   body.ny-embedded .toprow { visibility: hidden; }
+
+  /* 2026-12-30 真机修复：签卡避开左上音乐胶囊与右上关闭键，
+     结果页一屏装下（390×844 与小屏），底部按键不被切 */
+  .sign-overlay{padding-top:66px}
+  .sign-card{max-height:calc(100dvh - 82px - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding:18px 18px 16px}
+  .sign-result{margin-top:14px}
+  .sign-paper{padding:16px 18px 13px}
+  .sign-tag{margin-top:8px}
+  .sign-verse{margin-top:11px;font-size:19px;line-height:1.6}
+  .sign-note{margin-top:9px;line-height:1.65}
+  .sign-yiji{margin-top:11px}
+  .sign-yiji div{padding:7px 11px}
+  .sign-item{margin-top:10px}
+  .sign-say{margin-top:10px;line-height:1.6}
+  .sign-actions{margin-top:12px;gap:9px}
+  .sign-actions button{min-height:48px}
+  @media (max-height:720px){
+    .sign-overlay{padding-top:60px}
+    .sign-card{padding:14px 16px 13px}
+    .sign-paper{padding:13px 16px 11px}
+    .sign-verse{font-size:17.5px;line-height:1.55;margin-top:9px}
+    .sign-note{font-size:13px;line-height:1.55;margin-top:7px}
+    .sign-yiji{margin-top:9px}
+    .sign-say{font-size:12.5px;margin-top:8px}
+    .sign-actions button{min-height:46px}
+  }
+  @media (max-height:600px){
+    .sign-verse{font-size:16px}
+    .sign-note{font-size:12.5px}
+    .sign-yiji div{padding:5px 9px;font-size:12px}
+    .sign-item{margin-top:7px;font-size:12px}
+  }
+  /* ===== 定制烟花（2026-12-30 接入）：表单 / 烟花墙 / 零点连放 ===== */
+  .controls{grid-template-columns:1.12fr .88fr}
+  .minor button{min-width:0;padding:0 13px 0 calc(13px + .14em);letter-spacing:.14em;white-space:nowrap}
+  #resultWrap .sign-actions #makeFwBtn{grid-column:1/-1}
+  body.ny-archive #makeFwBtn,body.ny-archive #wallMakeBtn{display:none}
+  .fw-lead{margin:8px auto 0;max-width:330px;font-size:13px;line-height:1.65;color:rgba(255,240,214,.88);text-wrap:balance}
+  .fw-preview{display:flex;align-items:center;gap:12px;margin:14px 2px 4px;text-align:left}
+  .fw-orb{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 50% 42%,rgba(255,240,205,.22),rgba(20,32,72,.55) 72%);
+    border:1px solid rgba(243,212,146,.45)}
+  .fw-orb svg{width:36px;height:36px}
+  .fw-preview .t1{font-size:15px;font-weight:700;color:#fff8ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fw-preview .t2{margin-top:2px;font-size:12px;color:rgba(255,233,187,.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fw-status{flex:none;margin-left:auto;padding:5px 11px;border-radius:999px;font-size:11.5px;color:#ffe9bb;
+    border:1px solid rgba(243,212,146,.5);background:rgba(20,32,72,.5);white-space:nowrap}
+  .fw-status.saved{color:#4a2a08;font-weight:700;background:linear-gradient(165deg,#ffe3ae,#f2b95e);border-color:transparent}
+  .fw-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+  .fw-row.single{grid-template-columns:minmax(0,1fr)}
+  .fw-field{min-width:0;text-align:left}
+  .fw-lab{display:block;margin:0 0 6px 2px;font-size:11px;line-height:1.4;letter-spacing:.12em;
+    white-space:nowrap;overflow-wrap:normal;word-break:keep-all;color:rgba(255,233,187,.75)}
+  .fw-input,.fw-select{width:100%;height:46px;padding:0 12px;border-radius:14px;font-family:inherit;font-size:16px;
+    color:#fff8ea;background:rgba(255,233,187,.07);border:1px solid rgba(243,212,146,.38);outline:none;
+    user-select:text;-webkit-user-select:text}
+  .fw-select{appearance:none;-webkit-appearance:none}
+  .fw-select option{color:#14244a}
+  .fw-type-locked{width:100%;height:46px;padding:0 8px 0 12px;border-radius:14px;display:flex;align-items:center;gap:6px;
+    background:rgba(243,212,146,.13);border:1px solid rgba(243,212,146,.55);color:#ffe9bb;
+    font-size:13.5px;font-weight:700;letter-spacing:0;white-space:nowrap;overflow:hidden;justify-content:space-between}
+  .fw-type-locked #fwTypeText{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .fw-type-locked .lock{flex:0 0 auto;font-size:10.5px;font-weight:700;color:#1d3a78;background:#f3d492;
+    border-radius:999px;padding:3px 7px;letter-spacing:.02em;line-height:1.3}
+  .fw-input::placeholder{color:rgba(255,240,214,.4);font-size:14px}
+  .fw-input:focus,.fw-select:focus{border-color:rgba(243,212,146,.85)}
+  .fw-input.shake{animation:fwshake .4s ease}
+  @keyframes fwshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  .fw-pick{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:start;gap:10px;margin-top:16px;text-align:left}
+  .fw-pick .fw-lab{margin:0;line-height:36px}
+  .fw-swatches{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:center}
+  .fw-sw{width:100%;aspect-ratio:1;height:auto;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.25);
+    box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .fw-sw[aria-pressed="true"]{border-color:#fff3d6;transform:scale(1.08);box-shadow:0 0 0 3px rgba(243,212,146,.35),0 4px 14px rgba(0,0,0,.35)}
+  .fw-chips{display:grid;gap:8px}
+  .fw-chips-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .fw-chips-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fw-chip{width:100%;height:40px;min-height:40px;padding:0 6px;border-radius:999px;font-size:13.5px;letter-spacing:.04em;
+    white-space:nowrap;text-align:center;
+    color:rgba(255,240,214,.92);background:rgba(255,233,187,.06);border:1px solid rgba(243,212,146,.34);box-shadow:none;
+    backdrop-filter:none;-webkit-backdrop-filter:none}
+  .fw-chip[aria-pressed="true"]{color:#4a2a08;font-weight:700;background:linear-gradient(165deg,#ffe3ae,#f2b95e);
+    border-color:transparent;box-shadow:0 4px 16px rgba(243,201,107,.35)}
+  .fw-msg{margin-top:12px;min-height:20px;font-size:13px;line-height:1.6;color:#ffd9a8;text-align:left}
+  .fw-msg:empty{display:none}
+  .fw-msg.err{color:#ffb59d}
+  .fw-msg.ok{color:#b9f0d2}
+  .fw-note{margin:10px 0 0;font-size:12.5px;line-height:1.65;color:rgba(255,233,187,.72)}
+  .fw-wall-note{margin:8px auto 0;max-width:340px;font-size:12.5px;line-height:1.65;color:rgba(255,233,187,.82);text-wrap:balance}
+  .fw-wall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+  .fw-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:78px;
+    padding:9px 3px 7px;border-radius:16px;color:#fff8ea;background:rgba(255,233,187,.05);
+    border:1px solid rgba(243,212,146,.26);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;letter-spacing:0}
+  .fw-item svg{width:32px;height:32px}
+  .fw-item .nm{max-width:100%;font-size:12.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fw-item .tp{font-size:9.5px;line-height:1.2;white-space:nowrap;color:rgba(243,201,107,.85)}
+  .fw-item.mine{border-color:rgba(243,212,146,.9);background:rgba(243,201,107,.14)}
+  .fw-item .mine-badge{position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:999px;font-size:9.5px;
+    font-weight:700;color:#4a2a08;background:linear-gradient(180deg,#ffe3ae,#f2b95e)}
+  .fw-empty{grid-column:1/-1;padding:22px 10px;font-size:13.5px;color:rgba(255,240,214,.8)}
+  /* 播放层：主体画布在活动页之上、签卡之下；播放时签卡暂隐，只留跳过键（单×） */
+  #fwBg,#fwSky{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:0;transition:opacity .4s ease}
+  #fwBg{z-index:6}#fwSky{z-index:7}
+  body.fw-showing #fwBg,body.fw-showing #fwSky{opacity:1}
+  body.fw-showing .sign-overlay{opacity:0;visibility:hidden;pointer-events:none}
+  body.fw-showing main{opacity:.25;transition:opacity .5s ease}
+  main{transition:opacity .5s ease}
+  #fwFlash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0}
+  #fwFlash.go{animation:fwflash .6s ease-out both}
+  @keyframes fwflash{0%{opacity:0}14%{opacity:.36}100%{opacity:0}}
+  #fwTop{position:fixed;z-index:9;left:0;right:0;top:calc(58px + env(safe-area-inset-top,0px));
+    display:flex;align-items:center;justify-content:space-between;padding:0 16px;
+    opacity:0;visibility:hidden;transition:opacity .35s ease,visibility .35s}
+  body.fw-showing #fwTop{opacity:1;visibility:visible}
+  #fwProgress{padding:8px 15px;border-radius:999px;font-size:12.5px;letter-spacing:.14em;color:#ffe9bb;
+    background:rgba(10,20,56,.55);border:1px solid rgba(243,212,146,.4);
+    backdrop-filter:blur(8px) saturate(145%);-webkit-backdrop-filter:blur(8px) saturate(145%)}
+  #fwSkip{min-height:40px;padding:0 16px 0 calc(16px + .08em);border-radius:999px;font-size:13.5px;letter-spacing:.08em;
+    color:#fff3d6;background:rgba(10,20,56,.55);border:1px solid rgba(243,212,146,.45)}
+  #fwCaption{position:fixed;z-index:9;left:50%;bottom:calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);width:min(92vw,500px);text-align:center;padding:16px 20px 14px;border-radius:22px;
+    background:rgba(6,12,38,.86);border:1px solid rgba(243,201,107,.45);
+    box-shadow:0 18px 50px rgba(2,6,26,.6),inset 0 1px 0 rgba(255,255,255,.1);
+    backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);
+    opacity:0;pointer-events:none;transition:opacity .45s ease,transform .45s ease}
+  body.fw-showing #fwCaption.on{opacity:1;transform:translate(-50%,0)}
+  #fwCapWho{font-size:clamp(15px,4.4vw,18px);font-weight:600;line-height:1.5;letter-spacing:.06em;color:#ffe3ae}
+  #fwCapWish{margin-top:6px;font-family:"ZCOOL QingKe HuangYou","STKaiti","KaiTi","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:clamp(28px,7.8vw,38px);letter-spacing:.04em;color:#fff3d6;line-height:1.45;-webkit-text-stroke:0;
+    text-shadow:0 0 16px rgba(243,201,107,.55),0 0 40px rgba(243,170,60,.32),0 2px 10px rgba(0,0,0,.6)}
+  #fwCapMeta{margin-top:7px;font-size:clamp(12.5px,3.6vw,14.5px);line-height:1.6;color:rgba(230,238,255,.94);letter-spacing:.03em}
+  #fwFinale{position:fixed;inset:0;z-index:9;display:grid;place-items:center;pointer-events:none;text-align:center;
+    opacity:0;transition:opacity .8s ease}
+  #fwFinale.on{opacity:1}
+  #fwFinale .big{font-family:"ZCOOL QingKe HuangYou","STKaiti","KaiTi","PingFang SC",sans-serif;
+    font-size:48px;letter-spacing:.18em;padding-left:.18em;color:#fff3d6;
+    text-shadow:0 0 22px rgba(243,201,107,.65),0 0 54px rgba(243,170,60,.4),0 2px 12px rgba(0,0,0,.6)}
+  #fwFinale .small{margin-top:10px;font-size:14px;letter-spacing:.4em;padding-left:.4em;color:#ffe3ae}
+  #fwToast{position:fixed;z-index:10;left:50%;bottom:calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,14px);max-width:90vw;padding:11px 18px;border-radius:999px;font-size:13.5px;line-height:1.5;
+    color:#fff8ea;text-align:center;background:rgba(10,20,52,.82);border:1px solid rgba(243,212,146,.45);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease}
+  #fwToast.on{opacity:1;transform:translate(-50%,0)}
+  @media (prefers-reduced-motion:reduce){#fwCaption,#fwTop,#fwToast{transition:none}}
 </style>
 </head>
 <body>
@@ -1225,11 +1387,12 @@
   <div class="minor">
     <button type="button" id="launchBtn">放一朵烟花</button>
     <button type="button" id="showBtn" aria-pressed="false">预览零点秀</button>
+    <button type="button" id="wallBtn">烟花墙</button>
   </div>
 
   <div class="controls">
     <button type="button" class="primary" id="signBtn">抽新年签<small>36 支 · 收下祝福</small></button>
-    <button type="button" id="quizHomeBtn">15 题测关键词<small>12 种结果 + 你的歌</small></button>
+    <button type="button" id="quizHomeBtn">20 题测 MBTI 人格<small>16 型 + 你的歌</small></button>
   </div>
 </main>
 
@@ -1246,7 +1409,7 @@
       <div id="tubeSlotHome"></div>
       <div class="sign-actions">
         <button type="button" class="primary" id="drawBtn">摇一摇 · 抽一支</button>
-        <button type="button" id="quizBtn">15 题测我的 2027 关键词</button>
+        <button type="button" id="quizBtn">20 题测我的 MBTI 人格</button>
       </div>
       <p class="sign-foot">点签筒或摇摇手机也能抽 · 签文是祝福，不是预言</p>
     </div>
@@ -1271,16 +1434,16 @@
       </div>
       <div class="sign-actions">
         <button type="button" class="primary" id="redrawBtn">再抽一支</button>
-        <button type="button" id="quizBtn2">测 2027 关键词</button>
+        <button type="button" id="quizBtn2">测 MBTI 人格</button>
         <button type="button" id="keepBtn">收下这支签</button>
       </div>
     </div>
 
-    <!-- 15 题测试 -->
+    <!-- 20 题 MBTI 测试：每题 4 选项 -->
     <div id="quizWrap" hidden>
-      <p class="sign-eyebrow">2027 关键词测试</p>
+      <p class="sign-eyebrow">2027 MBTI 人格测试</p>
       <div class="quiz-progress" aria-hidden="true"><i id="quizBar"></i></div>
-      <p class="quiz-count" id="quizCount">第 1 / 15 题</p>
+      <p class="quiz-count" id="quizCount">第 1 / 20 题</p>
       <p class="quiz-flavor" id="quizFlavor"></p>
       <div id="quizBody">
         <p class="quiz-q" id="quizQ"></p>
@@ -1300,11 +1463,19 @@
     <!-- 测试结果卡 -->
     <div id="resultWrap" hidden>
       <div class="result-card" id="resultCard" aria-live="polite">
-        <p class="result-eyebrow">2027 · 我的新年关键词</p>
-        <p class="result-keyword" id="resultKeyword">闪耀</p>
+        <p class="result-eyebrow">2027 · 我的 MBTI 人格</p>
+        <p class="result-type" id="resultType">ENFP</p>
+        <p class="result-keyword" id="resultKeyword" style="font-size:26px;margin-top:2px">竞选者</p>
+        <span class="result-kw" id="resultKw">2027 关键词 · 少年</span>
+        <p class="result-desc" id="resultHook" style="font-weight:700;color:#1d3a78;font-size:15px"></p>
         <p class="result-line" id="resultLine"></p>
         <p class="result-sub" id="resultSub"></p>
         <p class="result-desc" id="resultDesc"></p>
+        <div class="dim-rows" id="dimRows"></div>
+        <div class="trait-grid"><div class="trait"><b>2027 上半年</b><span id="scriptH1"></span></div><div class="trait"><b>2027 下半年</b><span id="scriptH2"></span></div></div>
+        <div class="trait-grid"><div class="trait"><b>新年宜</b><span id="nyYi"></span></div><div class="trait"><b>新年忌</b><span id="nyJi"></span></div></div>
+        <div class="trait-grid"><div class="trait"><b>优势</b><span id="traitGood"></span></div><div class="trait"><b>短板</b><span id="traitBad"></span></div></div>
+        <div class="rel-grid"><div class="rel"><b>最契合</b><span class="rel-code" id="relFit"></span><br /><span id="relFitName"></span><br /><span id="relFitTip"></span></div><div class="rel"><b>最易相冲</b><span class="rel-code" id="relClash"></span><br /><span id="relClashName"></span><br /><span id="relClashTip"></span></div></div>
         <div class="result-divider"></div>
         <p class="result-verse-lab" id="resultVerseLab">新年签</p>
         <p class="result-verse" id="resultVerse"></p>
@@ -1320,14 +1491,90 @@
         <p class="result-say" id="resultSay"></p>
         <p class="result-foot">一起跨年 · 2026 → 2027</p>
       </div>
-      <p class="shot-hint">截图存下这张卡，把关键词带进 2027</p>
+      <p class="shot-hint">截图存下这张卡，让朋友也测测你们合不合</p>
       <div class="sign-actions">
-        <button type="button" class="primary" id="againBtn">再测一次</button>
+        <button type="button" class="primary" id="makeFwBtn">做一枚我的烟花</button>
+        <button type="button" id="againBtn">再测一次</button>
         <button type="button" id="resultKeepBtn">收下这张卡</button>
       </div>
     </div>
+    <!-- 定制烟花：表单 -->
+    <div id="fwFormWrap" hidden>
+      <p class="sign-eyebrow">零点定制烟花</p>
+      <h2>做一枚我的烟花</h2>
+      <p class="fw-lead" id="fwFormLead">选好颜色、形状和效果，再留一句新年话。零点时，它会和大家的烟花一起升空。</p>
+      <div class="fw-preview">
+        <div class="fw-orb" id="fwOrb" aria-hidden="true"></div>
+        <div style="min-width:0">
+          <div class="t1" id="fwPreviewTitle">你的烟花</div>
+          <div class="t2" id="fwPreviewMeta">选好颜色和形状，存进零点队列</div>
+        </div>
+        <span class="fw-status" id="fwStatus">未存</span>
+      </div>
+      <div class="fw-row">
+        <div class="fw-field">
+          <label class="fw-lab" for="fwName">名字</label>
+          <input class="fw-input" type="text" id="fwName" maxlength="12" placeholder="你的名字，如小明" autocomplete="off" />
+        </div>
+        <div class="fw-field">
+          <span class="fw-lab" id="fwTypeLab">人格代号 · 测试锁定</span>
+          <div class="fw-type-locked" id="fwType" role="status" aria-labelledby="fwTypeLab" aria-readonly="true"><span id="fwTypeText">未测试</span><span class="lock">已锁定</span></div>
+        </div>
+      </div>
+      <div class="fw-pick"><span class="fw-lab">颜色</span><div class="fw-swatches" id="fwColors" role="group" aria-label="选择烟花颜色"></div></div>
+      <div class="fw-pick"><span class="fw-lab">形状</span><div class="fw-chips fw-chips-3" id="fwShapes" role="group" aria-label="选择烟花形状"></div></div>
+      <div class="fw-pick"><span class="fw-lab">效果</span><div class="fw-chips fw-chips-2" id="fwEffects" role="group" aria-label="选择烟花效果"></div></div>
+      <div class="fw-row single">
+        <div class="fw-field">
+          <label class="fw-lab" for="fwMessage">一句新年话</label>
+          <input class="fw-input" type="text" id="fwMessage" maxlength="24" placeholder="升空时亮出来 · 如：2027，慢一点也没关系" autocomplete="off" />
+        </div>
+      </div>
+      <p class="fw-msg" id="fwMsg" role="status" aria-live="polite"></p>
+      <div class="sign-actions">
+        <button type="button" class="primary" id="fwSaveBtn">存入零点队列</button>
+        <button type="button" id="fwFormWallBtn">看烟花墙</button>
+        <button type="button" id="fwFormBackBtn">返回</button>
+      </div>
+      <p class="sign-foot">每人一枚，可改不会重复 · 零点连放时带字幕升空</p>
+    </div>
+
+    <!-- 定制烟花：烟花墙 -->
+    <div id="fwWallWrap" hidden>
+      <p class="sign-eyebrow">零点烟花墙</p>
+      <h2>大家的烟花</h2>
+      <p class="fw-wall-note" id="fwWallNote">正在看看大家存了多少枚…</p>
+      <div class="fw-wall" id="fwWall"></div>
+      <div class="sign-actions">
+        <button type="button" class="primary" id="fwPlayAllBtn">零点连放预览</button>
+        <button type="button" id="wallMakeBtn">做一枚我的烟花</button>
+        <button type="button" id="fwWallBackBtn">回到活动页</button>
+      </div>
+      <p class="sign-foot">点一枚，先看它升空 · 零点全部连放，可跳过</p>
+    </div>
   </div>
 </div>
+
+<!-- 定制烟花播放层：双层画布 + 字幕 + 跳过（单×） -->
+<canvas id="fwBg" aria-hidden="true"></canvas>
+<canvas id="fwSky" aria-hidden="true"></canvas>
+<div id="fwFlash" aria-hidden="true"></div>
+<div id="fwTop">
+  <div id="fwProgress">零点升空</div>
+  <button id="fwSkip" type="button" aria-label="跳过烟花播放">跳过 ✕</button>
+</div>
+<div id="fwCaption" aria-live="polite">
+  <div id="fwCapWho"></div>
+  <div id="fwCapWish"></div>
+  <div id="fwCapMeta"></div>
+</div>
+<div id="fwFinale" aria-hidden="true">
+  <div>
+    <div class="big">新年快乐</div>
+    <div class="small">2027 · 每一枚都升空了</div>
+  </div>
+</div>
+<div id="fwToast" role="status"></div>
 
 <!-- 签筒（通用新年装饰），由 JS 放进对应位置 -->
 <div id="tubeStash" hidden>
@@ -1768,7 +2015,7 @@
     if (reduced) return;
     clearTimeout(ambientTimer);
     ambientTimer = setTimeout(function () {
-      if (!document.hidden && !showUntil && !signOverlay.classList.contains("open")) launch();
+      if (!document.hidden && !showUntil && !signOverlay.classList.contains("open") && !document.body.classList.contains("fw-showing")) launch();
       scheduleAmbient(false);
     }, first ? 3200 : rand(3600, 6600));
   }
@@ -1843,7 +2090,7 @@
         els.bigcount.classList.remove("show");
         setGreeting(true);
         els.hint.classList.add("gone");
-        if (now - TARGET < 10 * 60 * 1000) startShow(75000, false);
+        if (now - TARGET < 10 * 60 * 1000) { if (typeof fwMidnight === "function") fwMidnight(); else startShow(75000, false); }
       }
       var elapsed = Math.floor((now - TARGET) / 1000);
       setNum(els.d, Math.floor(elapsed / 86400), false);
@@ -1863,6 +2110,7 @@
 
   document.addEventListener("pointerdown", function (e) {
     if (e.button !== 0) return;
+    if (document.body.classList.contains("fw-showing")) return;
     if (e.target.closest("button") || e.target.closest(".sign-overlay") ||
         e.target.closest(".panel") || e.target.closest(".minor") ||
         e.target.closest(".controls") || e.target.closest(".toprow")) return;
@@ -1878,6 +2126,7 @@
 
   els.showBtn.addEventListener("click", function () {
     dismissHint();
+    if (typeof fwTogglePreview === "function") { fwTogglePreview(); return; }
     if (showUntil) { stopShow(); return; }
     startShow(15000, true);
     if (!celebrated) setGreeting(true);
@@ -1899,7 +2148,7 @@
     resizeTimer = setTimeout(resize, 160);
   });
 
-  /* ---------- 抽新年签 + 2027 关键词测试 ---------- */
+  /* ---------- 抽新年签 + 2027 MBTI 人格测试 ---------- */
   /* 对应歌池共 84 首：12 种结果每种 7 首候选，结果卡每次随机抽一首，
      每首配真实专辑/单曲封面（ny-covers/，即主站 assets/ny-covers/，300×300）。 */
   var ARCH = {
@@ -1964,6 +2213,47 @@
       tileBg: "linear-gradient(160deg,#b8a9e8,#6a5a9e)", tileColor: "#f4f0ff",
       why: "跨年夜的烟花下，正好许愿。2027 年把愿望说出口，宇宙会听见的。" }
   };
+
+
+  /* MBTI 16 型：arch 指向原歌池/签池，歌只标歌名歌手 */
+  var TYPES = {
+    INTJ:{name:"建筑师",kw:"追光",arch:"star",line:"先在脑子里把2027建成的人",desc:"你习惯先想清楚再出发，目标感强、不爱凑热闹。2027年适合把大计划拆成小步，悄悄推进，年底惊艳所有人。",good:"独立、专注、看得远",bad:"容易想太多、懒得解释自己",fit:"ENFP",clash:"ESFP"},
+    INTP:{name:"逻辑学家",kw:"远方",arch:"road",line:"脑子里永远开着新标签页的人",desc:"好奇心是你的发动机，什么都想弄明白。2027年适合钻研一件真正喜欢的事，把想法做成作品。",good:"聪明、好奇、不随大流",bad:"容易拖延、想完就不想做",fit:"ENTJ",clash:"ESFJ"},
+    ENTJ:{name:"指挥官",kw:"闪耀",arch:"shine",line:"天生想把事情推进到终点的人",desc:"你讨厌原地打转，定了目标就想立刻开干。2027年适合带队做成一件大事，记得给身边人留点喘气空间。",good:"果断、有领导力、效率高",bad:"容易太强势、不耐烦",fit:"INTP",clash:"ISFP"},
+    ENTP:{name:"辩论家",kw:"生长",arch:"wild",line:"点子比烟花还密的人",desc:"你脑子转得快，最怕无聊。2027年适合多试新东西、认识新朋友，把一个点子真的落地。",good:"机灵、幽默、点子多",bad:"三分钟热度、爱抬杠",fit:"INFJ",clash:"ISTJ"},
+    INFJ:{name:"提倡者",kw:"回声",arch:"echo",line:"安静但心里有整片海的人",desc:"你敏感又坚定，懂别人也想改变点什么。2027年适合把心里的想法说出来，你的话会被听见。",good:"共情强、有信念、细腻",bad:"容易内耗、把心事藏太深",fit:"ENFP",clash:"ESTP"},
+    INFP:{name:"调停者",kw:"愿望",arch:"wish",line:"心里住着一个理想世界的人",desc:"你温柔、真诚，对美和意义特别敏感。2027年适合创作和表达，你的真心会打动人。",good:"真诚、想象力强、善良",bad:"容易逃避冲突、太理想化",fit:"ENFJ",clash:"ESTJ"},
+    ENFJ:{name:"主人公",kw:"心动",arch:"heart",line:"总想把大家都照顾好的人",desc:"你热心又有感染力，朋友有事第一个想到你。2027年适合组织聚会和活动，也别忘了照顾自己。",good:"热心、可靠、有感染力",bad:"容易操心过度、忽略自己",fit:"INFP",clash:"ISTP"},
+    ENFP:{name:"竞选者",kw:"少年",arch:"youth",line:"快乐会传染的人",desc:"你热情、自由、笑点低，走到哪热闹到哪。2027年适合出发和尝试，快乐会自己找上门。",good:"热情、创意多、亲和力强",bad:"容易分心、情绪起伏大",fit:"INTJ",clash:"ISTJ"},
+    ISTJ:{name:"物流师",kw:"安放",arch:"calm",line:"说到做到、靠谱到底的人",desc:"你踏实守信，答应的事一定办到。2027年适合稳扎稳打攒进度，也给自己放个真正的假。",good:"可靠、细致、有责任心",bad:"容易太固执、不爱变通",fit:"ESFP",clash:"ENFP"},
+    ISFJ:{name:"守卫者",kw:"余温",arch:"warm",line:"默默把温暖留给别人的人",desc:"你体贴念旧，记得每个人的喜好。2027年适合和重要的人多见面，你的温柔会被好好珍惜。",good:"体贴、耐心、记性好",bad:"容易委屈自己、不说需求",fit:"ESTP",clash:"ENTP"},
+    ESTJ:{name:"总经理",kw:"倔强",arch:"brave",line:"把日子安排得明明白白的人",desc:"你干脆利落，讨厌拖拖拉拉。2027年适合定规矩、推进度，事情交给你就放心。",good:"干练、果断、组织力强",bad:"容易太较真、说话太直",fit:"ISFP",clash:"INFP"},
+    ESFJ:{name:"执政官",kw:"温柔",arch:"tender",line:"把身边人照顾得妥妥帖帖的人",desc:"你热心周到，聚会少了你就少了温度。2027年适合多和朋友家人相聚，好运在人情里。",good:"热心、周到、好相处",bad:"容易在意评价、操心太多",fit:"ISFP",clash:"INTP"},
+    ISTP:{name:"鉴赏家",kw:"远方",arch:"road",line:"动手能力拉满的冷静派",desc:"你冷静灵活，什么坏了都能修、什么局都能破。2027年适合学个新技能，说走就走去看看。",good:"冷静、灵活、动手强",bad:"容易厌倦、话太少",fit:"ESTJ",clash:"ENFJ"},
+    ISFP:{name:"探险家",kw:"生长",arch:"wild",line:"按自己节拍活着的艺术家",desc:"你随和敏感，审美在线，不爱被安排。2027年适合创作和旅行，按自己的节拍生长。",good:"随和、审美好、真诚",bad:"容易拖延、怕冲突",fit:"ENFJ",clash:"ENTJ"},
+    ESTP:{name:"企业家",kw:"闪耀",arch:"shine",line:"行动比计划先到的人",desc:"你胆大反应快，机会来了先上再说。2027年适合抓住现场的机会，热闹里有你的好运。",good:"果敢、反应快、魅力足",bad:"容易冲动、没耐心",fit:"ISFJ",clash:"INFJ"},
+    ESFP:{name:"表演者",kw:"心动",arch:"heart",line:"天生属于舞台和人群的人",desc:"你开朗爱玩，气氛组组长本长。2027年适合多出门、多见人，快乐和好运都在现场。",good:"开朗、感染力强、会玩",bad:"容易分心、怕无聊",fit:"ISTJ",clash:"INTJ"}
+  };
+
+  var HOOKS = {
+    INTJ:["先等等——你的 2027 不是躺赢型，是悄悄建城型。","上半年适合闭关布局，把大目标拆成每周能推进的小步。","下半年成果开始显形，年底那次回头看，会吓自己一跳。","定一个只告诉自己的目标","在没想清时被催着表态"],
+    INTP:["先等等——别人跨年许愿，你跨年开新标签页。","上半年好奇心爆棚，适合钻研一件真正喜欢的事。","下半年把想法做成作品，哪怕只完成一个。","把脑洞写下来并动手","只想不做，收藏夹吃灰"],
+    ENTJ:["先等等——你的 2027 不是等风来，是自己造风。","上半年适合立项带队，开年就把节奏拉起来。","下半年收获和话语权一起涨，记得分功劳给队友。","定目标就立刻排期","把所有人都催到窒息"],
+    ENTP:["先等等——你的点子比跨年烟花还密，缺的只是落地。","上半年新朋友新机会扎堆，适合多试错。","下半年选一个点子死磕，年底它会给你惊喜。","试新事、认识新朋友","每个点子都只热三天"],
+    INFJ:["先等等——你安静，不代表你的 2027 安静。","上半年适合把心里话说出来，你的话会被听见。","下半年共鸣的人会出现，孤独感明显变淡。","表达、创作、主动联系","把心事藏到内耗"],
+    INFP:["先等等——你的愿望不是矫情，是 2027 的导航。","上半年适合创作和疗愈，把理想写成具体小事。","下半年真心会被看见，有人懂你的柔软。","写下来、做出来、说出来","逃避冲突到委屈自己"],
+    ENFJ:["先等等——总照顾别人的人，今年也该被照顾。","上半年适合组织聚会和活动，人气就是运气。","下半年学会给自己留时间，好运反而更稳。","聚人气，也留独处","操心过度忽略自己"],
+    ENFP:["先等等——你的快乐会传染，2027 别收着。","上半年适合出发和尝试，快乐自己找上门。","下半年热闹里藏着机会，选一个方向沉下来。","出门、见人、说走就走","什么都想要最后分心"],
+    ISTJ:["先等等——靠谱的人，2027 也值得被惊喜砸中。","上半年稳扎稳打攒进度，基本盘越稳越好。","下半年适合给自己放个真正的假，奖励自己。","按计划推进，留假期","固执到拒绝一切变化"],
+    ISFJ:["先等等——你记得所有人的喜好，今年轮到别人记得你。","上半年适合和重要的人多见面，温柔会被珍惜。","下半年旧人旧事带来新温度，慢慢走就好。","见想见的人，说出需求","委屈自己成全所有人"],
+    ESTJ:["先等等——把日子安排明白的人，2027 只差一点松弛。","上半年适合定规矩推进度，事情交给你就放心。","下半年学会放手一部分，关系反而更顺。","果断决策，留白休息","较真到说话太直"],
+    ESFJ:["先等等——聚会少了你就少了温度，这不是夸张。","上半年人情里藏好运，适合多和亲友相聚。","下半年别太在意评价，你的好大家都看得见。","聚会、关心人、被关心","为评价操心太多"],
+    ISTP:["先等等——话少的人，动手时最有说服力。","上半年适合学新技能，冷静破局是你的主场。","下半年说走就走去看看，路上全是答案。","动手、出发、学技能","厌倦了就消失不说话"],
+    ISFP:["先等等——按自己节拍活的人，2027 不用赶别人的进度。","上半年适合创作和旅行，审美会替你说话。","下半年柔软里长出坚定，愿望慢慢落地。","创作、旅行、慢慢来","拖延到错过机会"],
+    ESTP:["先等等——机会敲门时，你通常已经在门外了。","上半年适合抓住现场机会，热闹里有你的好运。","下半年收一收冲动，年底的账会更好看。","行动、先上再说","冲动消费和冲动决定"],
+    ESFP:["先等等——天生属于舞台的人，2027 别坐在观众席。","上半年多出门多见人，快乐和好运都在现场。","下半年热闹之后沉淀一件事，年底更闪。","出门、见人、尽兴玩","怕无聊就乱接安排"]
+  };
+  var DIMS = [["E","I","外向","内向"],["S","N","实感","直觉"],["T","F","思考","情感"],["J","P","判断","感知"]];
 
   /* 签文：治愈 + 音乐，每种气质 3 支 */
   var SIGNS = [
@@ -2078,58 +2368,29 @@
   ];
   var NUM_CN = ["一","二","三","四","五","六","七","八","九","十","十一","十二","十三","十四","十五","十六","十七","十八","十九","二十","二十一","二十二","二十三","二十四","二十五","二十六","二十七","二十八","二十九","三十","三十一","三十二","三十三","三十四","三十五","三十六"];
 
-  var QUESTIONS = [
-    { q: "零点前 10 分钟，手机只剩 3% 电，你先干嘛？", opts: [
-      ["录烟花，电量就是用来燃烧的", "shine"], ["给重要的人发一句新年快乐", "tender"],
-      ["赶紧许个愿，信号直达天庭", "wish"], ["关机，零点我要用眼睛看", "calm"]] },
-    { q: "KTV 副歌要来了，麦克风突然递到你面前", opts: [
-      ["站起来唱，今晚我是主唱", "shine"], ["拉朋友一起吼，人多不怕跑调", "youth"],
-      ["闭眼唱，假装在万人现场", "star"], ["跑调也要唱完，气势不能输", "brave"]] },
-    { q: "耳机只剩一边响，另一边滋滋啦啦", opts: [
-      ["听那一边也够了，歌还在", "echo"], ["老耳机了，舍不得换", "warm"],
-      ["先凑合听完这趟车再说", "road"], ["摘下来，听听风声也不错", "calm"]] },
-    { q: "2027 发你一张空白车票，终点自己填", opts: [
-      ["填一座没去过的城", "road"], ["不填，上车再说", "wild"],
-      ["去星星最多的地方", "star"], ["填一个愿望能成真的地方", "wish"]] },
-    { q: "朋友凌晨两点发来：在吗，我睡不着", opts: [
-      ["秒回，陪他聊到困", "tender"], ["发一首歌过去，比话管用", "echo"],
-      ["走，吃宵夜去", "youth"], ["心跳漏一拍，赶紧回", "heart"]] },
-    { q: "闹钟响了，被窝封印术发动", opts: [
-      ["再睡五分钟是人生哲学", "calm"], ["弹起来，今天不输给被窝", "brave"],
-      ["赖床也要赖得理直气壮", "youth"], ["开窗吹吹风，把自己吹醒", "wild"]] },
-    { q: "随机播放连着跳出三首你的本命歌", opts: [
-      ["心跳加速，今天要走运", "heart"], ["赶紧许愿，运气正旺", "wish"],
-      ["感觉宇宙在给我打光", "star"], ["一首比一首懂我，听哭了", "echo"]] },
-    { q: "许愿池说只能许一个愿，还不能许暴富", opts: [
-      ["那就许愿望本身成真", "wish"], ["希望在乎的人都好好的", "tender"],
-      ["希望自己敢做那件事", "brave"], ["希望旧朋友常联系", "warm"]] },
-    { q: "演唱会开票倒计时，手指悬在按钮上", opts: [
-      ["手抖也要抢，拼了", "brave"], ["抢到就站起来欢呼", "shine"],
-      ["抢到立刻订车票去现场", "road"], ["心跳快得像鼓点", "heart"]] },
-    { q: "相册突然弹出三年前的今天", opts: [
-      ["盯着看好久，那时候真好", "warm"], ["想起当时耳机里的歌", "echo"],
-      ["发给照片里的人：还记得吗", "youth"], ["轻轻笑一下，心里暖暖的", "tender"]] },
-    { q: "下雨了，没伞，离家还有八百米", opts: [
-      ["冲，淋雨也是剧情的一部分", "wild"], ["慢慢走，雨里也有风景", "road"],
-      ["找个屋檐，等雨小一点", "calm"], ["八百米而已，跑就完了", "brave"]] },
-    { q: "奶茶第二杯半价，没人跟你拼", opts: [
-      ["一个人喝两杯，快乐翻倍", "heart"], ["发动态摇人，速来", "youth"],
-      ["带一杯给朋友，顺路的事", "tender"], ["第二杯留明天，快乐续杯", "warm"]] },
-    { q: "2026 最后一天，冰箱只剩鸡蛋和可乐", opts: [
-      ["给自己做顿热乎的", "warm"], ["鸡蛋配可乐，也能整活", "wild"],
-      ["点外卖，跨年要有排场", "shine"], ["简单吃点，早点休息", "calm"]] },
-    { q: "陌生人瞥见你的歌单：你品味不错啊", opts: [
-      ["他懂我，眼睛都亮了", "echo"], ["感觉自己在发光", "star"],
-      ["心跳漏一拍，有点开心", "heart"], ["当场安利三首，停不下来", "shine"]] },
-    { q: "零点钟声响了，你的第一反应是", opts: [
-      ["闭眼许愿，抓紧时间", "wish"], ["新年第一件事，先做件没做过的", "wild"],
-      ["出发，新的一年在路上", "road"], ["抬头看烟花和星星", "star"]] }
-  ];
-  var FLAVOR = ["别想太久，第一反应最准", "这题没有标准答案", "选最像你的那个",
-    "已经有点看出你了", "继续，签筒在听", "这一题很关键（其实每题都）",
-    "凭感觉，别纠结", "快了快了", "你的关键词正在成形", "还剩几题，稳住",
-    "选完这题离答案更近了", "别回头改，相信直觉", "最后几题了", "马上揭晓",
-    "最后一题，选完摇签"];
+var QUESTIONS = [
+{d:0,q:"跨年夜 23:58，广场倒数声浪涌过来，你站在人群里——",opts:[["跟着一起喊，嗓子哑了也值","E",2],["和朋友挤在前排，笑着倒数","E",1],["退到边上，举着热饮看烟花","I",1],["早就回家了，窗边听远处的欢呼","I",2]]},
+{d:0,q:"春节走亲戚，满屋子人轮流问你近况，你——",opts:[["主动讲段子，把长辈逗笑","E",2],["聊得来就多聊，累了去阳台透气","E",1],["礼貌回答，找个角落刷手机","I",1],["提前躲进厨房帮忙，避开盘问","I",2]]},
+{d:0,q:"年初复工第一天，同事约下班聚餐，你——",opts:[["去！新年第一聚不能缺席","E",2],["看是谁的局，熟人就去","E",1],["婉拒，回家把年过完的劲缓过来","I",1],["只想关门、关灯、谁都别找我","I",2]]},
+{d:0,q:"跨年朋友圈刷屏，你的那条是——",opts:[["九宫格+长文，评论区聊到凌晨","E",2],["一张合照，配一句新年快乐","E",1],["只发给最亲近的几个人看","I",1],["不发，心里过完就算数","I",2]]},
+{d:0,q:"元宵灯会人山人海，你的逛法是——",opts:[["哪热闹往哪钻，猜灯谜赢奖品","E",2],["拉着朋友慢慢逛，边吃边聊","E",1],["挑人少的巷子，看灯不看人","I",1],["在家煮汤圆，灯会直播也挺好","I",2]]},
+{d:1,q:"写新年愿望时，你写下的更像——",opts:[["存够多少钱、瘦几斤、去哪座城","S",2],["先列三件能落地的小事","S",1],["成为更自由、更发光的人","N",1],["一种说不清但很确定的预感","N",2]]},
+{d:1,q:"年末复盘翻相册，你先想起的是——",opts:[["具体哪天、和谁、吃了什么","S",2],["那些真实发生过的小确幸","S",1],["这一年自己悄悄变了哪里","N",1],["如果当时选另一条路会怎样","N",2]]},
+{d:1,q:"朋友说“2027 一定会更好”，你心里想——",opts:[["好在哪？先说说具体计划","S",2],["希望如此，手头事做好再说","S",1],["嗯，风向已经变了","N",1],["我已经看见年底的自己了","N",2]]},
+{d:1,q:"挑跨年夜的歌单，你按什么挑——",opts:[["去年循环最多的那几首","S",2],["旋律顺耳、歌词应景的","S",1],["前奏一响就有画面感的","N",1],["能让我想到未来某一天的","N",2]]},
+{d:1,q:"年初学个新技能，你的打开方式——",opts:[["找教程一步步照做，先上手","S",2],["先练基础，熟了再发挥","S",1],["先想通原理，再自己试错","N",1],["直接跳到最难的部分挑战","N",2]]},
+{d:2,q:"跨年夜朋友哭着说今年太难了，你先——",opts:[["帮他拆问题：难在哪、怎么破","T",2],["陪他分析完，再给个拥抱","T",1],["先递纸巾，听他说完再说","F",1],["陪他一起骂、一起哭，今晚不讲道理","F",2]]},
+{d:2,q:"新年计划和朋友的安排撞了，你——",opts:[["看哪个更重要，果断取舍","T",2],["商量个两全的办法","T",1],["先照顾朋友的感受，自己的往后排","F",1],["宁可自己累点，也不想让任何人失望","F",2]]},
+{d:2,q:"收到一句扎心的新年评价，你的第一反应——",opts:[["他说得对不对？有道理就改","T",2],["先想想，再决定听不听","T",1],["心里先酸一下，过会儿才想通","F",1],["当场红了眼，整晚都在想","F",2]]},
+{d:2,q:"给朋友挑新年礼物，你更看重——",opts:[["实用、耐用、性价比高","T",2],["他正好缺的、能用上的","T",1],["他收到时会不会眼睛一亮","F",1],["礼物里藏的心意和回忆","F",2]]},
+{d:2,q:"团队新年第一会，有人拖了进度，你——",opts:[["当场指出，定规矩定时间","T",2],["会后单独聊，问清原因","T",1],["私下关心他是不是遇到难处","F",1],["默默帮他补上，不想让他难堪","F",2]]},
+{d:3,q:"你的新年愿望清单长什么样——",opts:[["写满一页，贴在墙上打勾","J",2],["列三五条，心里有数","J",1],["有个大概方向，走着看","P",1],["愿望？到时候再说吧","P",2]]},
+{d:3,q:"春节假期七天，你的安排——",opts:[["每天排满，票和饭局都订好","J",2],["大框架定好，细节随缘","J",1],["睡到自然醒，醒了再决定","P",1],["计划是什么，能吃吗","P",2]]},
+{d:3,q:"跨年夜的倒计时还没到，你已经——",opts:[["把明年的日历和待办都排好了","J",2],["想好了开年第一件要做的事","J",1],["先把今晚过开心，明年明天再说","P",1],["烟花还没放完就睡着了","P",2]]},
+{d:3,q:"计划突然被打乱，比如航班取消，你——",opts:[["立刻改签、订酒店、通知所有人","J",2],["有点烦，但马上想新方案","J",1],["正好多玩一天，赚了","P",1],["取消就取消，哪儿都不去了","P",2]]},
+{d:3,q:"年末大扫除，你的风格是——",opts:[["按清单分区，一天搞定","J",2],["先收拾最乱的角落","J",1],["边收边翻旧物，回忆一整天","P",1],["明年再说，灰又不会跑","P",2]]}
+];
+  var FLAVOR = ["别想太久，第一反应最准","这题没有标准答案","选最像你的那个","已经有点看出你了","继续，签筒在听","凭感觉，别纠结","快了快了","你的人格正在成形","还剩几题，稳住","选完离答案更近了","别回头改，相信直觉","过半啦","继续保持","最后几题了","马上揭晓","稳住","快好了","倒数几题","最后一题，选完摇签","真的最后一题了"];
 
   var signOverlay = document.getElementById("signOverlay");
   var signCard = document.getElementById("signCard");
@@ -2139,7 +2400,9 @@
     result: document.getElementById("signResultWrap"),
     quiz: document.getElementById("quizWrap"),
     reveal: document.getElementById("revealWrap"),
-    final: document.getElementById("resultWrap")
+    final: document.getElementById("resultWrap"),
+    fwform: document.getElementById("fwFormWrap"),
+    fwwall: document.getElementById("fwWallWrap")
   };
   var signTimers = [], drawing = false, lastSignIdx = -1;
   var quizIdx = 0, quizAnswers = [], quizSet = [];
@@ -2248,17 +2511,20 @@
     moveTube("tubeSlotHome"); resetTube();
     showSection("home");
     signOverlay.classList.add("open");
+    try { parent.postMessage({ ny2027Sign: "open" }, "*"); } catch (e) {}
     signOverlay.setAttribute("aria-hidden", "false");
     document.getElementById("drawBtn").focus();
   }
   function closeSign() {
+    if (typeof fwExitShow === "function" && document.body.classList.contains("fw-showing")) fwExitShow();
     clearSignTimers(); drawing = false; setDrawBusy(false);
     signOverlay.classList.remove("open");
+    try { parent.postMessage({ ny2027Sign: "close" }, "*"); } catch (e) {}
     signOverlay.setAttribute("aria-hidden", "true");
     (lastOpener && lastOpener.id ? lastOpener : document.getElementById("signBtn")).focus();
   }
 
-  /* 15 题 */
+  /* 20 题新年场景题，四维度加权计分 */
   function shuffle(arr) {
     var a = arr.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -2270,7 +2536,7 @@
     clearSignTimers(); drawing = false;
     quizIdx = 0; quizAnswers = [];
     quizSet = shuffle(QUESTIONS).map(function (item) {
-      return { q: item.q, opts: shuffle(item.opts) };
+      return { q: item.q, d: item.d, opts: shuffle(item.opts) };
     });
     showSection("quiz");
     renderQuestion();
@@ -2287,14 +2553,14 @@
     item.opts.forEach(function (opt, i) {
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "quiz-opt" + (quizAnswers[quizIdx] === opt[1] ? " picked" : "");
+      btn.className = "quiz-opt" + (quizAnswers[quizIdx] && quizAnswers[quizIdx][0] === opt[1] && quizAnswers[quizIdx][1] === opt[2] ? " picked" : "");
       btn.innerHTML = "<span class=\"opt-key\">" + "ABCD".charAt(i) + "</span><span></span>";
       btn.lastChild.textContent = opt[0];
       btn.addEventListener("click", function () {
         if (drawing) return;
         drawing = true;
         btn.classList.add("picked");
-        quizAnswers[quizIdx] = opt[1];
+        quizAnswers[quizIdx] = [opt[1], opt[2]];
         document.getElementById("quizBar").style.width = ((quizIdx + 1) / QUESTIONS.length * 100) + "%";
         signLater(function () {
           drawing = false;
@@ -2311,30 +2577,50 @@
     if (quizIdx > 0 && box.firstChild) box.firstChild.focus({ preventScroll: true });
   }
   function finishQuiz() {
-    var tally = {};
-    quizAnswers.forEach(function (k) { tally[k] = (tally[k] || 0) + 1; });
-    var best = Math.max.apply(null, Object.keys(tally).map(function (k) { return tally[k]; }));
-    var tops = Object.keys(tally).filter(function (k) { return tally[k] === best; });
-    var key = tops[Math.floor(Math.random() * tops.length)];
-    var ranked = Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a]; });
-    var subKey = ranked.filter(function (k) { return k !== key; })[0] || "";
+    var score = {E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0};
+    quizAnswers.forEach(function (p) { if (p && score[p[0]] !== undefined) score[p[0]] += p[1]; });
+    var code = DIMS.map(function (dm) { return score[dm[0]] >= score[dm[1]] ? dm[0] : dm[1]; }).join("");
     moveTube("tubeSlotReveal"); resetTube();
     showSection("reveal");
     shakeTube(function () {
-      fadeTo("final", function () { fillResult(key, subKey); }, function () {
+      fadeTo("final", function () { fillResult(code, score); }, function () {
         launch(W * 0.32, H * 0.22);
         signLater(function () { launch(W * 0.68, H * 0.16); }, 320);
       });
     });
   }
-  function fillResult(key, subKey) {
-    var a = ARCH[key];
-    var got = pickSign(key), s = got.sign;
-    document.getElementById("resultKeyword").textContent = a.keyword;
-    document.getElementById("resultLine").textContent = "你是" + a.line;
-    document.getElementById("resultSub").textContent =
-      (subKey && ARCH[subKey]) ? "副关键词 · " + ARCH[subKey].keyword : "";
-    document.getElementById("resultDesc").textContent = a.desc;
+  function fillResult(code, score) {
+    var t = TYPES[code], a = ARCH[t.arch];
+    var got = pickSign(t.arch), s = got.sign;
+    document.getElementById("resultType").textContent = code;
+    window.__nyLastType = code;
+    /* 人格锁定：只能由测试结果写入，重测覆盖；烟花表单只读此值 */
+    try { localStorage.setItem("ny2027-mbti-type", code); } catch (e) {}
+    document.getElementById("resultKeyword").textContent = t.name;
+    document.getElementById("resultKw").textContent = "2027 关键词 · " + t.kw;
+    document.getElementById("resultLine").textContent = "你是" + t.line;
+    document.getElementById("resultSub").textContent = "";
+    document.getElementById("resultDesc").textContent = t.desc;
+
+    var hk = HOOKS[code];
+    document.getElementById("resultHook").textContent = hk[0];
+    document.getElementById("scriptH1").textContent = hk[1];
+    document.getElementById("scriptH2").textContent = hk[2];
+    document.getElementById("nyYi").textContent = hk[3];
+    document.getElementById("nyJi").textContent = hk[4];
+    document.getElementById("relFitTip").textContent = "跨年相处：和" + TYPES[t.fit].name + "一起倒数、交换愿望清单，你们的节奏天然合拍。";
+    document.getElementById("relClashTip").textContent = "跨年相处：和" + TYPES[t.clash].name + "先约好规则再一起玩，少争对错，多留退路。";
+    document.getElementById("dimRows").innerHTML = DIMS.map(function (dm) {
+      var total = score[dm[0]] + score[dm[1]] || 1;
+      var pct = Math.round(score[dm[0]] / total * 100);
+      return '<div class="dim-row"><b>' + dm[0] + ' ' + dm[2] + ' ' + pct + '%</b><span class="dim-track"><i style="width:' + pct + '%"></i></span><b>' + (100 - pct) + '% ' + dm[3] + ' ' + dm[1] + '</b></div>';
+    }).join("");
+    document.getElementById("traitGood").textContent = t.good;
+    document.getElementById("traitBad").textContent = t.bad;
+    document.getElementById("relFit").textContent = t.fit;
+    document.getElementById("relFitName").textContent = TYPES[t.fit].name + " · 关键词「" + TYPES[t.fit].kw + "」";
+    document.getElementById("relClash").textContent = t.clash;
+    document.getElementById("relClashName").textContent = TYPES[t.clash].name + " · 关键词「" + TYPES[t.clash].kw + "」";
     document.getElementById("resultVerseLab").textContent = "新年签 · 第" + NUM_CN[got.idx] + "签 · " + s.tag;
     document.getElementById("resultVerse").innerHTML = s.verse.join("<br />");
     var pick = a.songs[Math.floor(Math.random() * a.songs.length)];
@@ -2363,6 +2649,17 @@
     artistEl.style.fontSize = pick[1].length > 34 ? "11.5px" : "";
     document.getElementById("albumWhy").textContent = a.why;
     document.getElementById("resultSay").innerHTML = "<b>新年寄语 · </b>" + s.say;
+  }
+
+  /* 嵌入主站时，本页的点击到不了父页面：转发给主站音乐，
+     自动播放被拦截时点任意处就能响（手动暂停过则不会偷恢复，
+     父页面自己判断）。 */
+  if (window.parent !== window) {
+    var nyTapForward = function () {
+      try { parent.postMessage({ ny2027Tap: true }, "*"); } catch (e) {}
+    };
+    document.addEventListener("pointerdown", nyTapForward, true);
+    document.addEventListener("keydown", nyTapForward, true);
   }
 
   document.getElementById("signBtn").addEventListener("click", function () { openSign(); });
@@ -2394,7 +2691,7 @@
     if (e.key === "Escape") { closeSign(); return; }
     if (e.key !== "Tab") return;
     var focusables = Array.prototype.filter.call(
-      signCard.querySelectorAll("button:not([disabled]), [tabindex='0']"),
+      signCard.querySelectorAll("button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex='0']"),
       function (el) { return el.offsetParent !== null; });
     if (!focusables.length) return;
     var first = focusables[0], last = focusables[focusables.length - 1];
@@ -2415,6 +2712,839 @@
     }
     lastAcc = { x: a.x, y: a.y, z: a.z };
   });
+
+  /* ===== 定制烟花（2026-12-30 接入，平衡版）=====
+     主体：菊花/图案大爆 + 变色 + 柳垂/十字二选一收尾，约 3.5 秒；
+     背景：多色单层普通烟花，透明度约 0.45，百花齐放陪衬；
+     字幕：实心站酷庆科黄油体大字 + 深色底衬，停约 3 秒。
+     后端约定（Worker v19）：GET /api/ny/fireworks ->
+       {ok, fireworks:[{id,name,type,color,shape,effect,message,ts}]}
+       POST /api/ny/fireworks {token,name,type,color,shape,effect,message}
+       按浏览器令牌创建或更新本人一枚 -> {ok,id,updated}。
+     同域相对路径；卡片无后端时 fetch 失败走演示数据并标注。 */
+  var FW_COLORS = [
+    {id:"gold",name:"暖金",hex:"#f6c453"},{id:"pink",name:"樱粉",hex:"#ff8fab"},
+    {id:"sky",name:"天青",hex:"#6ecbff"},{id:"violet",name:"紫罗兰",hex:"#b79cff"},
+    {id:"mint",name:"薄荷",hex:"#7fe0c3"},{id:"coral",name:"珊瑚红",hex:"#ff7a66"},
+    {id:"snow",name:"雪白",hex:"#fff3d6"}
+  ];
+  var FW_SHAPES = [
+    {id:"chrys",name:"菊圆"},{id:"willow",name:"柳垂"},{id:"heart",name:"心形"},
+    {id:"star",name:"星芒"},{id:"rings",name:"双环"},{id:"palm",name:"棕榈"}
+  ];
+  var FW_EFFECTS = [
+    {id:"full",name:"华丽全套",short:"全套"},{id:"chryswillow",name:"菊花柳垂",short:"菊柳"},
+    {id:"crosscrackle",name:"十字爆闪",short:"十字"},{id:"patterncolor",name:"图案变色",short:"图案"}
+  ];
+  var FW_PAIR = {gold:"#ff8fab",pink:"#ffd98a",sky:"#b79cff",violet:"#6ecbff",
+                 mint:"#ffd98a",coral:"#b79cff",snow:"#f6c453"};
+  var FW_DEMO = [
+    ["小明","INFJ","gold","chrys","full","2027，慢一点也没关系"],
+    ["阿澈","ENFP","coral","star","full","今年要去看一次海"],
+    ["林晚","INFP","violet","heart","chryswillow","愿心事都有回音"],
+    ["子航","ENTJ","sky","rings","crosscrackle","目标清单，逐个划掉"],
+    ["桃桃","ESFP","pink","chrys","patterncolor","快乐要大声一点"],
+    ["顾北","INTJ","snow","willow","full","少说，多做成"],
+    ["小满","ISFJ","gold","heart","chryswillow","家人平安，就是圆满"],
+    ["沈舟","ISTP","mint","palm","full","把手艺练到极致"],
+    ["念念","ENFJ","pink","rings","crosscrackle","愿我们都被温柔以待"],
+    ["阿梨","ISFP","mint","willow","patterncolor","在晚风里慢慢长大"],
+    ["程野","ESTP","coral","palm","full","浪再大，也要冲"],
+    ["苏苏","ESFJ","gold","chrys","chryswillow","团圆饭，一年不少"]
+  ].map(function (r, i) {
+    return {id:"demo" + i, name:r[0], type:r[1], color:r[2], shape:r[3], effect:r[4], message:r[5], demo:true};
+  });
+
+  function fwColor(id){ for (var i=0;i<FW_COLORS.length;i++) if (FW_COLORS[i].id===id) return FW_COLORS[i]; return FW_COLORS[0]; }
+  function fwShape(id){ for (var i=0;i<FW_SHAPES.length;i++) if (FW_SHAPES[i].id===id) return FW_SHAPES[i]; return FW_SHAPES[0]; }
+  function fwEffect(id){
+    var e = Array.isArray(id) ? id[0] : id;
+    for (var i=0;i<FW_EFFECTS.length;i++) if (FW_EFFECTS[i].id===e) return FW_EFFECTS[i];
+    return FW_EFFECTS[0];
+  }
+  function fwClosed(){ return NY_ARCHIVE || nyNow() >= TARGET; }
+  function fwEsc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+
+  /* 浏览器令牌 + 本人一枚（localStorage 持久） */
+  var FW_TOKEN_KEY = "ny2027-fw-token", FW_MINE_KEY = "ny2027-fw-mine", FW_NAME_KEY = "ny2027-fw-name";
+  function fwToken(){
+    try {
+      var t = localStorage.getItem(FW_TOKEN_KEY);
+      if (!t) {
+        t = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+          : "fw-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+        localStorage.setItem(FW_TOKEN_KEY, t);
+      }
+      return t;
+    } catch (e) { return "fw-ephemeral"; }
+  }
+  var fwMine = null;
+  try {
+    var fwRaw = localStorage.getItem(FW_MINE_KEY);
+    if (fwRaw) { var fwP = JSON.parse(fwRaw); if (fwP && fwP.name) fwMine = fwNormalize(fwP, true); }
+  } catch (e) {}
+  function fwNormalize(f, mine){
+    if (!f || typeof f !== "object") return null;
+    var type = f.type || f.mbti || "ENFP";
+    if (!TYPES[type]) type = "ENFP";
+    return {
+      id: f.id != null ? String(f.id) : (mine ? "mine" : ""),
+      name: String(f.name || "无名").trim().slice(0, 12) || "无名",
+      type: type,
+      color: fwColor(f.color).id,
+      shape: fwShape(f.shape).id,
+      effect: fwEffect(f.effect || f.effects).id,
+      message: String(f.message || f.wish || "新年快乐，万事顺意").trim().slice(0, 24) || "新年快乐，万事顺意",
+      ts: f.ts || 0,
+      mine: !!mine
+    };
+  }
+  function fwPersistMine(){
+    try { localStorage.setItem(FW_MINE_KEY, JSON.stringify(fwMine)); } catch (e) {}
+    try { if (fwMine) localStorage.setItem(FW_NAME_KEY, fwMine.name); } catch (e) {}
+  }
+
+  var fwList = [], fwDemoMode = false, fwLoaded = false, fwLoading = null, fwSynced = false;
+  function fwMerge(list){
+    var out = list.slice(), found = false;
+    out.forEach(function (f) { if (fwMine && f.id && f.id === fwMine.id) { f.mine = true; found = true; } });
+    if (fwMine && !found) out.push(fwMine);
+    return out;
+  }
+  function fwFetch(path, opts){
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 5000) : null;
+    var o = opts || {};
+    if (ctrl) o.signal = ctrl.signal;
+    return fetch(path, o).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }, function (err) { if (timer) clearTimeout(timer); throw err; });
+  }
+  function fwLoad(force){
+    if (fwLoading) return fwLoading;
+    if (fwLoaded && !force) return Promise.resolve(fwList);
+    fwLoading = fwFetch("/api/ny/fireworks").then(function (data) {
+      if (!data || data.ok !== true || !Array.isArray(data.fireworks)) throw new Error("bad shape");
+      fwDemoMode = false;
+      fwList = fwMerge(data.fireworks.map(function (f) { return fwNormalize(f, false); }).filter(Boolean));
+      fwLoaded = true; fwLoading = null;
+      return fwList;
+    }).catch(function () {
+      fwDemoMode = true;
+      fwList = fwMerge(FW_DEMO.slice());
+      fwLoaded = true; fwLoading = null;
+      return fwList;
+    });
+    return fwLoading;
+  }
+
+  /* ---------- 表单 / 烟花墙 DOM ---------- */
+  var fw$ = function (id) { return document.getElementById(id); };
+  var fwSel = { color:"gold", shape:"chrys", effect:"full" };
+  var fwFormFrom = "result"; /* result | wall | main */
+  function fwIcon(shape, hex){
+    var c = hex, inner = "";
+    if (shape === "heart") {
+      inner = '<path d="M20 33 C8 24 5 16 9.5 10.5 C13 6.5 19 8 20 13 C21 8 27 6.5 30.5 10.5 C35 16 32 24 20 33 Z" fill="none" stroke="' + c + '" stroke-width="2.4" stroke-linejoin="round"/>';
+    } else if (shape === "star") {
+      var pts = [], i, a, r;
+      for (i=0;i<10;i++){ a=-Math.PI/2+i*Math.PI/5; r=i%2?6.5:15; pts.push((20+Math.cos(a)*r).toFixed(1)+","+(20+Math.sin(a)*r).toFixed(1)); }
+      inner = '<polygon points="' + pts.join(" ") + '" fill="none" stroke="' + c + '" stroke-width="2.2" stroke-linejoin="round"/>';
+    } else if (shape === "rings") {
+      inner = '<circle cx="20" cy="20" r="14" fill="none" stroke="' + c + '" stroke-width="2.2" stroke-dasharray="3.5 4.5"/>'
+            + '<circle cx="20" cy="20" r="7.5" fill="none" stroke="' + c + '" stroke-width="2.2" stroke-dasharray="2.5 3.5"/>'
+            + '<circle cx="20" cy="20" r="1.8" fill="' + c + '"/>';
+    } else if (shape === "willow") {
+      var arcs = "", k;
+      for (k=-3;k<=3;k++){ var x2=20+k*4.6, y2=30-Math.abs(k)*1.6;
+        arcs += '<path d="M20 12 Q ' + (20+k*5.4) + ' 14 ' + x2 + ' ' + y2 + '" fill="none" stroke="' + c + '" stroke-width="2" stroke-linecap="round"/>'; }
+      inner = arcs + '<circle cx="20" cy="12" r="2.2" fill="' + c + '"/>';
+    } else if (shape === "palm") {
+      var fronds = "", j;
+      for (j=-2;j<=2;j++) fronds += '<path d="M20 34 Q ' + (20+j*3) + ' 18 ' + (20+j*7.5) + ' ' + (13+Math.abs(j)*3.4) + '" fill="none" stroke="' + c + '" stroke-width="2.4" stroke-linecap="round"/>';
+      inner = fronds;
+    } else {
+      var rays = "", n;
+      for (n=0;n<12;n++){ var ang=n*Math.PI/6, r1=5, r2=n%2?11.5:15;
+        rays += '<line x1="' + (20+Math.cos(ang)*r1).toFixed(1) + '" y1="' + (20+Math.sin(ang)*r1).toFixed(1)
+              + '" x2="' + (20+Math.cos(ang)*r2).toFixed(1) + '" y2="' + (20+Math.sin(ang)*r2).toFixed(1)
+              + '" stroke="' + c + '" stroke-width="2.2" stroke-linecap="round"/>'; }
+      inner = rays + '<circle cx="20" cy="20" r="2.4" fill="' + c + '"/>';
+    }
+    return '<svg viewBox="0 0 40 40" aria-hidden="true">' + inner + "</svg>";
+  }
+  /* 人格不可自选：只读测试锁定值（localStorage ny2027-mbti-type，由 fillResult 写入） */
+  function fwLockedType(){
+    var t = window.__nyLastType;
+    if (!t || !TYPES[t]) { try { t = localStorage.getItem("ny2027-mbti-type"); } catch (e) { t = null; } }
+    return (t && TYPES[t]) ? t : null;
+  }
+  function fwSyncLockedType(){
+    var t = fwLockedType();
+    fw$("fwTypeText").textContent = t ? (t + " " + TYPES[t].name) : "未测试";
+    return t;
+  }
+  FW_COLORS.forEach(function (c) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "fw-sw"; b.title = c.name;
+    b.setAttribute("aria-label", "颜色 " + c.name);
+    b.style.background = "radial-gradient(circle at 38% 34%, #ffffffcc, " + c.hex + " 55%)";
+    b.dataset.id = c.id;
+    b.addEventListener("click", function () { fwSel.color = c.id; fwSyncPickers(); });
+    fw$("fwColors").appendChild(b);
+  });
+  FW_SHAPES.forEach(function (s) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "fw-chip"; b.textContent = s.name; b.dataset.id = s.id;
+    b.addEventListener("click", function () { fwSel.shape = s.id; fwSyncPickers(); });
+    fw$("fwShapes").appendChild(b);
+  });
+  FW_EFFECTS.forEach(function (e) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "fw-chip"; b.textContent = e.name; b.dataset.id = e.id;
+    b.setAttribute("aria-label", "效果 " + e.name);
+    b.addEventListener("click", function () { fwSel.effect = e.id; fwSyncPickers(); });
+    fw$("fwEffects").appendChild(b);
+  });
+  function fwSyncPickers(){
+    Array.prototype.forEach.call(fw$("fwColors").children, function (b) {
+      b.setAttribute("aria-pressed", b.dataset.id === fwSel.color ? "true" : "false"); });
+    Array.prototype.forEach.call(fw$("fwShapes").children, function (b) {
+      b.setAttribute("aria-pressed", b.dataset.id === fwSel.shape ? "true" : "false"); });
+    Array.prototype.forEach.call(fw$("fwEffects").children, function (b) {
+      b.setAttribute("aria-pressed", b.dataset.id === fwSel.effect ? "true" : "false"); });
+    fwSyncPreview();
+  }
+  function fwSyncPreview(){
+    var c = fwColor(fwSel.color), type = fwLockedType() || "ENFP";
+    fw$("fwOrb").innerHTML = fwIcon(fwSel.shape, c.hex);
+    var nm = fw$("fwName").value.trim();
+    fw$("fwPreviewTitle").textContent = nm ? nm + " · " + type + " " + TYPES[type].name : "你的烟花";
+    fw$("fwPreviewMeta").textContent = c.name + " · " + fwShape(fwSel.shape).name + " · " + fwEffect(fwSel.effect).name;
+  }
+  fw$("fwName").addEventListener("input", fwSyncPreview);
+  function fwMsg(text, kind){
+    var el = fw$("fwMsg");
+    el.textContent = text || "";
+    el.className = "fw-msg" + (kind ? " " + kind : "");
+  }
+  var fwToastTimer = null;
+  function fwToast(msg){
+    var el = fw$("fwToast");
+    el.textContent = msg; el.classList.add("on");
+    clearTimeout(fwToastTimer);
+    fwToastTimer = setTimeout(function () { el.classList.remove("on"); }, 3200);
+  }
+  function fwOpenForm(from){
+    if (fwClosed()) { fwOpenWall(); fwToast("零点已过，烟花墙只读重温，不能再新增啦"); return; }
+    if (!fwLockedType()) {
+      fwToast("人格代号由测试锁定，先测出你的人格再做烟花");
+      startQuiz();
+      return;
+    }
+    fwFormFrom = from || "result";
+    fwSyncLockedType();
+    if (fwMine) {
+      fw$("fwName").value = fwMine.name;
+      fw$("fwMessage").value = fwMine.message;
+      fwSel = { color:fwMine.color, shape:fwMine.shape, effect:fwMine.effect };
+    } else {
+      var lastName = "";
+      try { lastName = localStorage.getItem(FW_NAME_KEY) || ""; } catch (e) {}
+      if (lastName && !fw$("fwName").value) fw$("fwName").value = lastName;
+    }
+    fw$("fwStatus").textContent = fwMine ? "已存一枚 · 可改" : "未存";
+    fw$("fwStatus").className = "fw-status" + (fwMine ? " saved" : "");
+    fw$("fwSaveBtn").textContent = fwMine ? "更新我的烟花" : "存入零点队列";
+    fw$("fwFormBackBtn").textContent = fwFormFrom === "wall" ? "返回烟花墙" : (fwFormFrom === "result" ? "返回结果卡" : "返回");
+    fwMsg(fwMine && fwMine.type !== fwLockedType()
+      ? "重测后人格已更新为 " + fwLockedType() + "，保存后烟花同步更新。"
+      : "人格已由测试锁定，重测可更新。");
+    fwSyncPickers();
+    showSection("fwform");
+    fwLoad(false);
+  }
+  function fwRenderWall(){
+    var note = fw$("fwWallNote"), wall = fw$("fwWall");
+    var closed = fwClosed();
+    fw$("fwPlayAllBtn").textContent = closed ? "重温零点连放" : "零点连放预览";
+    fw$("wallMakeBtn").textContent = fwLockedType() ? "做一枚我的烟花" : "先测人格，再做烟花";
+    if (!fwLoaded) {
+      note.textContent = "正在看看大家存了多少枚…";
+    } else if (fwDemoMode) {
+      note.textContent = "演示数据，上线后显示大家的真烟花 · 共 " + fwList.length + " 枚，点一枚先看它升空";
+    } else {
+      note.textContent = "已存 " + fwList.length + " 枚 · 点一枚先看它升空，零点全部连放";
+    }
+    if (closed) note.textContent += " · 已结束，只读重温，不能再新增";
+    if (!fwList.length) {
+      wall.innerHTML = '<div class="fw-empty">还没有烟花存进来，做第一枚吧</div>';
+      return;
+    }
+    wall.innerHTML = fwList.map(function (f) {
+      return '<button type="button" class="fw-item' + (f.mine ? " mine" : "") + '" data-id="' + fwEsc(f.id) + '"'
+        + ' aria-label="' + fwEsc(f.name) + "，" + f.type + " " + TYPES[f.type].name + '，点看升空">'
+        + (f.mine ? '<span class="mine-badge">我的</span>' : "")
+        + fwIcon(f.shape, fwColor(f.color).hex)
+        + '<span class="nm">' + fwEsc(f.name) + '</span>'
+        + '<span class="tp">' + f.type + " " + TYPES[f.type].name + "</span></button>";
+    }).join("");
+    Array.prototype.forEach.call(wall.querySelectorAll(".fw-item"), function (el) {
+      el.addEventListener("click", function () {
+        for (var i=0;i<fwList.length;i++) if (fwList[i].id === el.dataset.id) { fwPlaySingle(fwList[i]); break; }
+      });
+    });
+  }
+  function fwOpenWall(){
+    showSection("fwwall");
+    fwRenderWall();
+    fwLoad(false).then(fwRenderWall);
+  }
+  fw$("fwSaveBtn").addEventListener("click", function () {
+    if (fwClosed()) { fwMsg("零点已过，不能再新增啦，烟花墙可以重温连放。", "err"); return; }
+    if (!fwLockedType()) { fwToast("人格代号由测试锁定，先测出你的人格再做烟花"); startQuiz(); return; }
+    var name = fw$("fwName").value.trim();
+    if (!name) {
+      var inp = fw$("fwName");
+      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      inp.focus();
+      fwMsg("先写下你的名字，烟花才知道为谁升空。", "err");
+      return;
+    }
+    var message = fw$("fwMessage").value.trim() || "新年快乐，万事顺意";
+    fw$("fwMessage").value = message;
+    var wasMine = !!fwMine;
+    fwMine = fwNormalize({ id: fwMine ? fwMine.id : "mine", name:name, type:fwLockedType(),
+      color:fwSel.color, shape:fwSel.shape, effect:fwSel.effect, message:message }, true);
+    fwPersistMine();
+    var btn = fw$("fwSaveBtn");
+    btn.disabled = true; btn.textContent = "正在存入…";
+    fwMsg("正在存入零点队列…");
+    fwFetch("/api/ny/fireworks", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ token:fwToken(), name:fwMine.name, type:fwMine.type,
+        color:fwMine.color, shape:fwMine.shape, effect:fwMine.effect, message:fwMine.message })
+    }).then(function (data) {
+      if (!data || data.ok !== true) throw new Error("save rejected");
+      if (data.id != null) fwMine.id = String(data.id);
+      fwPersistMine();
+      fwSynced = true; fwDemoMode = false;
+      btn.disabled = false;
+      return fwLoad(true).then(function () {
+        fwOpenWall();
+        fwToast(data.updated || wasMine ? "已更新，还是你那一枚，不会重复挂"
+                                         : "已存入零点队列 · 零点带字幕升空");
+      });
+    }).catch(function () {
+      btn.disabled = false;
+      btn.textContent = "更新我的烟花";
+      fwSynced = false;
+      if (fwDemoMode || !fwLoaded) {
+        /* 卡片/无后端：演示模式，本人一枚存本机并入墙，明说不冒充已上线 */
+        fwDemoMode = true;
+        fwList = fwMerge(FW_DEMO.slice());
+        fwLoaded = true;
+        fwOpenWall();
+        fwToast("演示模式：已存本机并入墙，上线后显示大家的真烟花");
+      } else {
+        /* 真后端保存失败：可见提示，不静默、不冒充已入队；本机暂存并入墙标未同步 */
+        fwList = fwMerge(fwList.filter(function (f) { return !f.mine; }));
+        fwMsg("保存失败：没存进零点队列，已暂存在本机。检查网络后，再点一次保存。", "err");
+        fwToast("保存失败，已暂存本机，请再点一次保存");
+        fw$("fwStatus").textContent = "未同步 · 待重试";
+        fw$("fwStatus").className = "fw-status";
+      }
+    });
+  });
+  fw$("fwFormWallBtn").addEventListener("click", fwOpenWall);
+  fw$("fwFormBackBtn").addEventListener("click", function () {
+    if (fwFormFrom === "wall") fwOpenWall();
+    else if (fwFormFrom === "result") showSection("final");
+    else closeSign();
+  });
+  fw$("wallMakeBtn").addEventListener("click", function () { fwOpenForm("wall"); });
+  fw$("fwWallBackBtn").addEventListener("click", closeSign);
+  fw$("fwPlayAllBtn").addEventListener("click", function () { fwPlayAll("wall"); });
+  fw$("makeFwBtn").addEventListener("click", function () { fwOpenForm("result"); });
+  fw$("wallBtn").addEventListener("click", function () {
+    openSign(); fwOpenWall();
+  });
+
+  /* ---------- 主体烟花引擎（平衡版，独立双层画布） ---------- */
+  var fwBgCanvas = fw$("fwBg"), fwBgCtx = fwBgCanvas.getContext("2d");
+  var fwCanvas = fw$("fwSky"), fwCtx = fwCanvas.getContext("2d");
+  var FW = 0, FH = 0;
+  function fwResize(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    FW = window.innerWidth; FH = window.innerHeight;
+    [fwBgCanvas, fwCanvas].forEach(function (c) {
+      c.width = Math.round(FW * dpr); c.height = Math.round(FH * dpr);
+    });
+    fwBgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fwCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", fwResize);
+  fwResize();
+  var fwRockets = [], fwParticles = [], fwBgRockets = [], fwBgParticles = [], fwRaf = null;
+  var FW_HERO_CAP = 350, FW_BG_CAP = 320;
+  var fwHeroEvents = [], fwHeroSeq = 0;
+  function fwSpeedScale(){ return Math.max(0.78, Math.min(1.3, Math.min(FW, 560) / 390)); }
+  function fwLaunch(f, tx, ty, onExplode){
+    (f.bg ? fwBgRockets : fwRockets).push({
+      x: tx + (Math.random()*40-20), y: FH - 64, tx:tx, ty:ty,
+      vy: -(FH - 64 - ty) / 34, color: fwColor(f.color).hex, f:f, onExplode:onExplode || null
+    });
+    fwStartLoop();
+  }
+  function fwHeroOf(f){
+    var h = {}, k; for (k in f) h[k] = f[k];
+    h.scale = 1.12; h.dim = 1; h.hero = true; h.bg = false;
+    return h;
+  }
+  function fwFlash(x, y, hex){
+    var el = fw$("fwFlash");
+    el.style.background = "radial-gradient(circle at " + x + "px " + y + "px, rgba(255,248,230,.9) 0%, " + hex + "66 32%, rgba(0,0,0,0) 68%)";
+    el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  }
+  function fwHexRgb(hex){ return [parseInt(hex.slice(1,3),16), parseInt(hex.slice(3,5),16), parseInt(hex.slice(5,7),16)]; }
+  function fwAddHero(list){
+    var room = FW_HERO_CAP - fwParticles.length;
+    if (room <= 0) return;
+    if (list.length > room) {
+      var special = list.filter(function (pt) { return pt.flash; });
+      var normal = list.filter(function (pt) { return !pt.flash; });
+      list = normal.slice(0, Math.max(0, room - special.length)).concat(special);
+    }
+    for (var i=0;i<list.length;i++) fwParticles.push(list[i]);
+    fwStartLoop();
+  }
+  function fwScheduleHero(ms, fn){ fwHeroEvents.push({ due: performance.now() + ms, fn: fn }); fwStartLoop(); }
+  /* 背景：多色单层牡丹/菊花，透明度约 0.45 */
+  var FW_BG_COLORS = ["#f6c453","#ff8fab","#6ecbff","#b79cff","#7fe0c3","#ff7a66"];
+  function fwExplodeBg(x, y, col){
+    col = col || FW_BG_COLORS[Math.floor(Math.random()*FW_BG_COLORS.length)];
+    var chrys = Math.random() < 0.5;
+    var n = 52 + Math.round(Math.random()*12), s = fwSpeedScale();
+    var baseSp = (2.45 + Math.random()*0.6) * s;
+    for (var i=0;i<n;i++){
+      var a = chrys ? (i/n)*Math.PI*2 + (Math.random()-0.5)*0.09 : Math.random()*Math.PI*2;
+      var sp = chrys ? baseSp*(0.92+Math.random()*0.16) : (1.75+Math.random()*1.5)*s;
+      if (fwBgParticles.length >= FW_BG_CAP) break;
+      fwBgParticles.push({ x:x, y:y, px:x, py:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+        life:75+Math.random()*30, maxLife:105, size:1.25+Math.random()*0.45,
+        grav:0.014, drag:0.96, color:col, dim:0.42+Math.random()*0.06, bgDot:true });
+    }
+    fwStartLoop();
+  }
+  function fwExplode(f, x, y){
+    if (f.bg) { fwExplodeBg(x, y, fwColor(f.color).hex); return; }
+    var hex = fwColor(f.color).hex;
+    var hex2 = FW_PAIR[f.color] || "#ffd98a";
+    var preset = fwEffect(f.effect).id;
+    var s = fwSpeedScale(), base = 5.6 * s * (f.scale || 1);
+    var dens = FW < 600 ? 0.86 : 1;
+    var hid = ++fwHeroSeq, list = [], idx = 0;
+    function cnt(n){ return Math.round(n * dens); }
+    function push(vx, vy, life, size, grav, drag, col, trail, layer){
+      list.push({ x:x, y:y, px:x, py:y, vx:vx, vy:vy, life:life, maxLife:life,
+        size:size, grav:grav, drag:drag, color:col || hex, dim:1,
+        trail:trail || 3, heroId:hid, layer:layer || "main",
+        glow:(idx++ % 4 === 0), phase:Math.random()*Math.PI*2 });
+    }
+    var isPattern = (f.shape === "heart" || f.shape === "star" || f.shape === "rings");
+    var shape = f.shape;
+    if (preset === "patterncolor" && !isPattern) { isPattern = true; shape = "rings"; }
+    var i, a, sp;
+    if (isPattern) {
+      var pn = cnt(preset === "patterncolor" ? 74 : 63), pts = [];
+      if (shape === "heart") {
+        for (i=0;i<pn;i++){ var t=(i/pn)*Math.PI*2;
+          pts.push([16*Math.pow(Math.sin(t),3)/17.5,
+                    -(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/17.5]); }
+      } else if (shape === "star") {
+        var verts = [];
+        for (i=0;i<10;i++){ a=-Math.PI/2+i*Math.PI/5; var r=i%2?0.45:1; verts.push([Math.cos(a)*r, Math.sin(a)*r]); }
+        for (i=0;i<10;i++){ var v1=verts[i], v2=verts[(i+1)%10], seg=Math.round(pn/10);
+          for (var k=0;k<seg;k++){ var u=k/seg; pts.push([v1[0]+(v2[0]-v1[0])*u, v1[1]+(v2[1]-v1[1])*u]); } }
+      } else {
+        var rn = Math.round(pn*0.58);
+        for (i=0;i<rn;i++){ a=i/rn*Math.PI*2; pts.push([Math.cos(a), Math.sin(a)]); }
+        for (i=0;i<pn-rn;i++){ a=i/(pn-rn)*Math.PI*2+0.06; pts.push([Math.cos(a)*0.6, Math.sin(a)*0.6]); }
+      }
+      pts.forEach(function (pt) { push(pt[0]*base*1.02, pt[1]*base*1.02, 145+Math.random()*30, 3.1, 0.005, 0.93, hex, 1.1, "pattern"); });
+      var wrapN = cnt(preset === "patterncolor" ? 35 : 74);
+      for (i=0;i<wrapN;i++){ a=Math.random()*Math.PI*2; sp=base*(0.72+Math.random()*0.42);
+        push(Math.cos(a)*sp, Math.sin(a)*sp, 120+Math.random()*35, 2.7, 0.02, 0.982, hex, 3.2, "main"); }
+    } else if (shape === "palm") {
+      var frN = cnt(22);
+      for (i=0;i<frN;i++){ a=-Math.PI/2+(Math.random()-0.5)*1.9; sp=base*(0.95+Math.random()*0.45);
+        push(Math.cos(a)*sp, Math.sin(a)*sp, 125+Math.random()*35, 3.8, 0.06, 0.988, hex, 3.6, "main"); }
+      var chN = cnt(74);
+      for (i=0;i<chN;i++){ a=Math.random()*Math.PI*2; sp=base*(0.55+Math.random()*0.45);
+        push(Math.cos(a)*sp, Math.sin(a)*sp, 120+Math.random()*35, 2.7, 0.02, 0.982, hex, 3.2, "main"); }
+    } else {
+      var cn = cnt(preset === "crosscrackle" ? 102 : 116);
+      for (i=0;i<cn;i++){ a=Math.random()*Math.PI*2; sp=base*(0.52+Math.random()*0.52);
+        push(Math.cos(a)*sp, Math.sin(a)*sp, 125+Math.random()*35, 2.6, 0.02, 0.982,
+             i%10===0 ? "#fff8e6" : hex, 2.9, "main"); }
+    }
+    var inN = cnt(41);
+    for (i=0;i<inN;i++){ a=(i/inN)*Math.PI*2+Math.random()*0.05; sp=base*0.56*(0.92+Math.random()*0.16);
+      push(Math.cos(a)*sp, Math.sin(a)*sp, 135+Math.random()*30, 2.6, 0.016, 0.984, hex2, 3, "inner"); }
+    for (i=0;i<10;i++){ a=Math.random()*Math.PI*2; sp=base*(0.14+Math.random()*0.3);
+      push(Math.cos(a)*sp, Math.sin(a)*sp, 70+Math.random()*30, 2.6, 0.014, 0.986, "#fff8e6", 2.4, "core"); }
+    var mn = cnt(6);
+    for (i=0;i<mn;i++){ a=Math.random()*Math.PI*2; sp=base*(0.98+Math.random()*0.34);
+      push(Math.cos(a)*sp, Math.sin(a)*sp, 85+Math.random()*30, 3, 0.03, 0.99, i%3 ? hex : "#fff8e6", 6.5, "main"); }
+    var sn = cnt(15);
+    for (i=0;i<sn;i++){
+      a = Math.random()*Math.PI*2;
+      var rad = Math.min(FW,FH)*(0.07+Math.random()*0.3);
+      var sx = x+Math.cos(a)*rad, sy = y+Math.sin(a)*rad*0.82;
+      list.push({ x:sx, y:sy, px:sx, py:sy, vx:(Math.random()-0.5)*0.35, vy:(Math.random()-0.5)*0.3-0.08,
+        life:125+Math.random()*55, maxLife:180, size:1.5+Math.random()*1.2, grav:-0.0015, drag:0.995,
+        color:i%4 ? "#ffe9b0" : hex, dim:1, twinkle:true, heroId:hid, layer:"dust",
+        phase:Math.random()*Math.PI*2, freq:0.14+Math.random()*0.2 });
+    }
+    list.push({ flash:true, x:x, y:y, r:10, life:16, maxLife:16, color:"#fff8e6", dim:1 });
+    list.push({ flash:true, halo:true, x:x, y:y, r:24, life:32, maxLife:32, color:hex, dim:0.75 });
+    fwAddHero(list);
+    fwFlash(x, y, hex);
+    var rgb1 = fwHexRgb(hex), rgb2 = fwHexRgb(hex2);
+    /* t+0.65s 变色 + 变色内环 */
+    fwScheduleHero(650, function () {
+      fwParticles.forEach(function (pt) {
+        if (pt.heroId !== hid || pt.flash || pt.twinkle) return;
+        if (pt.layer === "main" || pt.layer === "pattern") {
+          pt.rgb2 = rgb2; pt.rgb1 = pt.color === "#fff8e6" ? fwHexRgb("#fff8e6") : rgb1;
+          pt.changeAge = pt.maxLife - pt.life;
+        }
+      });
+      var ring = [], rn2 = cnt(32);
+      for (var j=0;j<rn2;j++){
+        var a2=(j/rn2)*Math.PI*2, sp2=base*0.64*(0.94+Math.random()*0.12);
+        ring.push({ x:x, y:y, px:x, py:y, vx:Math.cos(a2)*sp2, vy:Math.sin(a2)*sp2,
+          life:100+Math.random()*25, maxLife:125, size:2.7, grav:0.016, drag:0.984,
+          color:hex2, dim:1, trail:3.2, heroId:hid, layer:"inner", glow:j%3===0,
+          phase:Math.random()*Math.PI*2 });
+      }
+      ring.push({ flash:true, halo:true, x:x, y:y, r:20, life:26, maxLife:26, color:hex2, dim:0.8 });
+      fwAddHero(ring);
+    });
+    /* 二选一收尾：十字 t+1.5s / 柳垂 t+1.65s */
+    if (preset === "crosscrackle") fwScheduleHero(1500, function () {
+      var parents = fwParticles.filter(function (pt) {
+        return pt.heroId === hid && (pt.layer === "main" || pt.layer === "pattern")
+          && Math.hypot(pt.x-x, pt.y-y) > Math.min(FW,FH)*0.13;
+      });
+      if (!parents.length) return;
+      var out = [], crossN = 18, crackN = 58;
+      var step = Math.max(1, Math.floor(parents.length / Math.max(1, crossN)));
+      for (var j=0, made=0; j<parents.length && made<crossN; j+=step, made++){
+        var p = parents[j], dir = Math.atan2(p.vy, p.vx);
+        for (var q=0;q<4;q++){
+          var a3 = dir + q*Math.PI/2 + 0.4, sp3 = (1.7+Math.random()*0.7)*s;
+          out.push({ x:p.x, y:p.y, px:p.x, py:p.y,
+            vx:p.vx*0.35+Math.cos(a3)*sp3, vy:p.vy*0.35+Math.sin(a3)*sp3,
+            life:85+Math.random()*30, maxLife:115, size:2.4, grav:0.02, drag:0.978,
+            color:q%2 ? "#fff8e6" : hex2, dim:1, trail:2.6, heroId:hid, layer:"cross",
+            glow:true, phase:Math.random()*Math.PI*2 });
+        }
+        out.push({ flash:true, x:p.x, y:p.y, r:4, life:11, maxLife:11, color:hex2, dim:0.85 });
+      }
+      for (var m=0;m<cnt(crackN);m++){
+        var src = parents[Math.floor(Math.random()*parents.length)];
+        var a4 = Math.random()*Math.PI*2, sp4 = (0.7+Math.random()*1.6)*s;
+        out.push({ x:src.x, y:src.y, px:src.x, py:src.y,
+          vx:src.vx*0.3+Math.cos(a4)*sp4, vy:src.vy*0.3+Math.sin(a4)*sp4,
+          life:35+Math.random()*25, maxLife:60, size:1.8, grav:0.03, drag:0.96,
+          color:m%3 ? "#fff8e6" : "#ffd98a", dim:1, trail:1.4, heroId:hid, layer:"crackle",
+          phase:Math.random()*Math.PI*2 });
+      }
+      fwAddHero(out);
+    });
+    if (preset !== "crosscrackle") fwScheduleHero(1650, function () {
+      var willowN = cnt(preset === "chryswillow" || shape === "willow" ? 86
+                      : preset === "patterncolor" ? 39 : 69);
+      var out = [];
+      for (var j=0;j<willowN;j++){
+        var a5 = Math.random()*Math.PI*2, sp5 = base*(0.68+Math.random()*0.36);
+        out.push({ x:x, y:y, px:x, py:y,
+          vx:Math.cos(a5)*sp5, vy:Math.sin(a5)*sp5-0.7,
+          life:110+Math.random()*30, maxLife:140, size:2.3, grav:0.038, drag:0.992,
+          color:j%4===0 ? "#ffe9b0" : "#f6c453", dim:1, trail:4.6, heroId:hid, layer:"willow",
+          glow:j%3===0, phase:Math.random()*Math.PI*2 });
+      }
+      out.push({ flash:true, halo:true, x:x, y:y, r:22, life:30, maxLife:30, color:"#f6c453", dim:0.7 });
+      fwAddHero(out);
+    });
+  }
+  function fwDrawLayer(c, rks, pts, fade){
+    c.globalCompositeOperation = "destination-out";
+    c.fillStyle = "rgba(0,0,0," + fade + ")";
+    c.fillRect(0, 0, FW, FH);
+    c.globalCompositeOperation = "lighter";
+    c.lineCap = "round";
+    var i, r, pt;
+    for (i=rks.length-1;i>=0;i--){
+      r = rks[i];
+      r.x += (r.tx - r.x) * 0.045;
+      r.y += r.vy; r.vy *= 0.985;
+      if (r.f.hero) {
+        var colLen = 170;
+        var grad = c.createLinearGradient(0, r.y, 0, r.y + colLen);
+        grad.addColorStop(0, r.color); grad.addColorStop(1, "rgba(0,0,0,0)");
+        c.strokeStyle = grad; c.lineCap = "round";
+        c.globalAlpha = 0.2; c.lineWidth = 18;
+        c.beginPath(); c.moveTo(r.x, r.y + colLen); c.lineTo(r.x, r.y); c.stroke();
+        c.globalAlpha = 0.42; c.lineWidth = 8;
+        c.beginPath(); c.moveTo(r.x, r.y + colLen*0.72); c.lineTo(r.x, r.y); c.stroke();
+        c.globalAlpha = 1; c.strokeStyle = "#fff8e6"; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(r.x, r.y + 18); c.lineTo(r.x, r.y - 4); c.stroke();
+        for (var spk=0; spk<2; spk++){
+          pts.push({ x:r.x+(Math.random()*7-3.5), y:r.y+12, px:r.x, py:r.y+12,
+            vx:(Math.random()-0.5)*1.1, vy:Math.random()*1.5, life:30, maxLife:30,
+            size:2, grav:0.025, drag:0.98, color:spk ? "#ffd98a" : "#fff8e6", dim:1, trail:2.2, glow:spk===0 });
+        }
+      } else {
+        c.globalAlpha = 0.35;
+        c.strokeStyle = r.color; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(r.x, r.y + 10); c.lineTo(r.x, r.y); c.stroke();
+        if (Math.random() < 0.18){
+          pts.push({ x:r.x+(Math.random()*3-1.5), y:r.y+8, px:r.x, py:r.y+8,
+            vx:(Math.random()-0.5)*0.4, vy:Math.random()*0.7, life:20, maxLife:20,
+            size:1, grav:0.02, drag:0.98, color:r.color, dim:0.35, bgDot:true });
+        }
+      }
+      if (r.y <= r.ty || r.vy > -1.2){
+        rks.splice(i, 1);
+        fwExplode(r.f, r.tx, r.ty);
+        if (r.onExplode) r.onExplode();
+      }
+    }
+    for (i=pts.length-1;i>=0;i--){
+      pt = pts[i];
+      pt.life--;
+      if (pt.life <= 0){ pts.splice(i,1); continue; }
+      if (pt.flash){
+        pt.r += pt.halo ? 6.5 : 3.1;
+        var g = c.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, pt.r);
+        g.addColorStop(0, pt.color); g.addColorStop(1, "rgba(0,0,0,0)");
+        c.globalAlpha = (pt.halo ? 0.34 : 0.24) * (pt.life / pt.maxLife) * (pt.dim || 1);
+        c.fillStyle = g;
+        c.beginPath(); c.arc(pt.x, pt.y, pt.r, 0, Math.PI*2); c.fill();
+        continue;
+      }
+      pt.px = pt.x; pt.py = pt.y;
+      pt.vx *= pt.drag; pt.vy = pt.vy * pt.drag + pt.grav;
+      pt.x += pt.vx; pt.y += pt.vy;
+      if (pt.twinkle) {
+        var fadeIn = Math.min(1, (pt.maxLife - pt.life) / 18);
+        var blink = 0.25 + 0.75 * Math.abs(Math.sin(pt.phase + (pt.maxLife - pt.life) * pt.freq));
+        c.globalAlpha = fadeIn * blink * Math.min(1, pt.life / 46) * (pt.dim || 1);
+        c.fillStyle = pt.color;
+        c.beginPath(); c.arc(pt.x, pt.y, pt.size * (0.7 + blink*0.6), 0, Math.PI*2); c.fill();
+        continue;
+      }
+      var age = pt.maxLife - pt.life;
+      if (pt.bgDot) {
+        c.globalAlpha = (pt.dim || 0.45) * Math.min(1, pt.life / 34);
+        c.strokeStyle = pt.color; c.lineWidth = pt.size;
+        c.beginPath();
+        c.moveTo(pt.x - pt.vx*1.6, pt.y - pt.vy*1.6);
+        c.lineTo(pt.x, pt.y);
+        c.stroke();
+        continue;
+      }
+      var col = pt.color;
+      if (pt.rgb2 && age > pt.changeAge) {
+        var mix = Math.min(1, (age - pt.changeAge) / 55);
+        col = "rgb(" + Math.round(pt.rgb1[0]+(pt.rgb2[0]-pt.rgb1[0])*mix) + ","
+            + Math.round(pt.rgb1[1]+(pt.rgb2[1]-pt.rgb1[1])*mix) + ","
+            + Math.round(pt.rgb1[2]+(pt.rgb2[2]-pt.rgb1[2])*mix) + ")";
+      }
+      var alpha = Math.min(1, pt.life / 46) * (pt.dim || 1);
+      var tf = pt.trail || 3;
+      c.strokeStyle = col; c.lineCap = "round";
+      if (pt.glow) {
+        c.globalAlpha = alpha * 0.09; c.lineWidth = pt.size * 2.9;
+        c.beginPath();
+        c.moveTo(pt.px - pt.vx*tf, pt.py - pt.vy*tf);
+        c.lineTo(pt.x, pt.y);
+        c.stroke();
+      }
+      c.globalAlpha = alpha; c.lineWidth = pt.size;
+      c.beginPath();
+      c.moveTo(pt.px - pt.vx*tf, pt.py - pt.vy*tf);
+      c.lineTo(pt.x, pt.y);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  function fwFrame(){
+    fwRaf = null;
+    var now = performance.now();
+    for (var i=fwHeroEvents.length-1;i>=0;i--){
+      if (fwHeroEvents[i].due <= now){ var ev = fwHeroEvents.splice(i,1)[0]; ev.fn(); }
+    }
+    fwDrawLayer(fwBgCtx, fwBgRockets, fwBgParticles, 0.3);
+    fwDrawLayer(fwCtx, fwRockets, fwParticles, 0.22);
+    if (fwRockets.length || fwParticles.length || fwBgRockets.length || fwBgParticles.length || fwHeroEvents.length) fwStartLoop();
+    else { fwCtx.clearRect(0,0,FW,FH); fwBgCtx.clearRect(0,0,FW,FH); }
+  }
+  function fwStartLoop(){ if (!fwRaf && !document.hidden) fwRaf = requestAnimationFrame(fwFrame); }
+
+  /* 背景百花齐放：约 0.8 秒一轮、常双发/三发，避开正中主体 */
+  var fwBgTimer = null, fwBgGap = [650, 900], fwShowing = false;
+  function fwSpawnBgOne(side){
+    if (fwBgParticles.length > FW_BG_CAP - 70 || fwBgRockets.length >= 6) return;
+    var tx;
+    if (side === "L") tx = FW*(0.06+Math.random()*0.28);
+    else if (side === "R") tx = FW*(0.66+Math.random()*0.28);
+    else if (Math.random() < 0.7) tx = Math.random() < 0.5 ? FW*(0.06+Math.random()*0.28) : FW*(0.66+Math.random()*0.28);
+    else tx = Math.random() < 0.5 ? FW*(0.34+Math.random()*0.1) : FW*(0.56+Math.random()*0.1);
+    fwLaunch({ color:FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)].id, shape:"chrys", scale:0.5, dim:0.45, bg:true },
+             tx, FH * (0.12 + Math.random()*0.3));
+  }
+  function fwSpawnBgBurst(){
+    var first = Math.random() < 0.5 ? "L" : "R";
+    fwSpawnBgOne(first);
+    if (!reduced && Math.random() < 0.75) {
+      fwSpawnBgOne(first === "L" ? "R" : "L");
+      if (Math.random() < 0.3) fwSpawnBgOne();
+    }
+  }
+  function fwBgTick(){
+    fwBgTimer = null;
+    if (!fwShowing) return;
+    if (!document.hidden) fwSpawnBgBurst();
+    var gap = fwBgGap[0] + Math.random()*(fwBgGap[1]-fwBgGap[0]);
+    fwBgTimer = setTimeout(fwBgTick, reduced ? gap*2.6 : gap);
+  }
+  function fwStartBg(gap){
+    fwBgGap = gap || [650, 900];
+    if (!fwBgTimer) { fwSpawnBgBurst(); fwBgTimer = setTimeout(fwBgTick, 700); }
+  }
+  function fwStopBg(){ if (fwBgTimer) { clearTimeout(fwBgTimer); fwBgTimer = null; } }
+
+  /* ---------- 升空秀编排（单放预览 / 零点连放） ---------- */
+  var fwShowTimers = [], fwReturn = "main";
+  function fwLater(fn, ms){ fwShowTimers.push(setTimeout(fn, ms)); }
+  function fwClearShowTimers(){ fwShowTimers.forEach(clearTimeout); fwShowTimers = []; }
+  function fwSetCaption(f, idx, total){
+    fw$("fwCapWho").textContent = f.name + " · " + f.type + " " + TYPES[f.type].name + (f.mine ? " · 我的" : "");
+    fw$("fwCapWish").textContent = "「" + (f.message || "新年快乐，万事顺意") + "」";
+    fw$("fwCapMeta").textContent = fwColor(f.color).name + " · " + fwShape(f.shape).name + " · "
+      + fwEffect(f.effect).short + " · 2027 关键词「" + TYPES[f.type].kw + "」";
+    fw$("fwCaption").classList.add("on");
+    if (total) fw$("fwProgress").textContent = "第 " + idx + " / " + total + " 枚";
+  }
+  function fwEnterShow(returnTo){
+    fwShowing = true;
+    fwReturn = returnTo || "main";
+    document.body.classList.add("fw-showing");
+    fw$("fwCaption").classList.remove("on");
+    fw$("fwFinale").classList.remove("on");
+    /* 单×：烟花层打开时主站层×暂隐（复用 ny2027Sign 机制） */
+    try { parent.postMessage({ ny2027Sign: "open" }, "*"); } catch (e) {}
+    fwStartBg([650, 900]);
+  }
+  function fwExitShow(msg){
+    if (!fwShowing) return;
+    fwClearShowTimers();
+    fwHeroEvents = [];
+    fwStopBg();
+    fwShowing = false;
+    document.body.classList.remove("fw-showing");
+    fw$("fwCaption").classList.remove("on");
+    fw$("fwFinale").classList.remove("on");
+    if (fwReturn === "wall") {
+      signOverlay.classList.add("open");
+      signOverlay.setAttribute("aria-hidden", "false");
+      showSection("fwwall");
+      fwRenderWall();
+      try { parent.postMessage({ ny2027Sign: "open" }, "*"); } catch (e) {}
+    } else {
+      signOverlay.classList.remove("open");
+      signOverlay.setAttribute("aria-hidden", "true");
+      try { parent.postMessage({ ny2027Sign: "close" }, "*"); } catch (e) {}
+    }
+    if (msg) fwToast(msg);
+  }
+  fw$("fwSkip").addEventListener("click", function () { fwExitShow(); });
+  document.addEventListener("keydown", function (e) {
+    if (fwShowing && e.key === "Escape") fwExitShow();
+  });
+  function fwPlaySingle(f){
+    if (fwShowing) return;
+    fwEnterShow("wall");
+    fw$("fwProgress").textContent = f.mine ? "我的烟花 · 先睹为快" : "先睹为快";
+    fwLater(function () {
+      fwLaunch(fwHeroOf(f), FW/2, FH*0.28, function () { fwSetCaption(f); });
+    }, 320);
+    /* 炸开约在 0.9s，字幕停约 3 秒后淡出，主体收尾约 3.5 秒 */
+    fwLater(function () { fw$("fwCaption").classList.remove("on"); }, 3950);
+    fwLater(function () { fwExitShow(); }, 4600);
+  }
+  function fwPlayAll(returnTo){
+    if (fwShowing) return;
+    fwLoad(false).then(function (list) {
+      if (fwShowing) return;
+      var q = list.slice();
+      if (!q.length) { fwToast("烟花墙还是空的，先做一枚吧"); return; }
+      fwEnterShow(returnTo || "main");
+      fw$("fwProgress").textContent = fwClosed() ? "2027 · 重温零点升空" : "2027 · 零点升空预览";
+      var cycle = Math.max(4200, Math.min(6000, Math.round(84000 / q.length)));
+      q.forEach(function (f, i) {
+        var t0 = 400 + i * cycle;
+        fwLater(function () {
+          fwLaunch(fwHeroOf(f), FW/2, FH*0.26, function () { fwSetCaption(f, i+1, q.length); });
+        }, t0);
+        /* 字幕炸开后停约 3 秒再淡出，下一枚随后升空 */
+        fwLater(function () { fw$("fwCaption").classList.remove("on"); }, t0 + 3600);
+      });
+      var finaleAt = 400 + q.length * cycle + 300;
+      fwLater(function () {
+        fw$("fwCaption").classList.remove("on");
+        fw$("fwProgress").textContent = "2027 · 新年快乐";
+        fwBgGap = [500, 750];
+        fwSpawnBgBurst();
+        for (var k=0;k<3;k++){
+          (function (kk) {
+            fwLater(function () {
+              var f = q[Math.floor(Math.random()*q.length)];
+              fwLaunch(fwHeroOf(f), FW*(0.22+kk*0.28), FH*(0.2+Math.random()*0.12));
+            }, kk*300);
+          })(k);
+        }
+        fw$("fwFinale").classList.add("on");
+      }, finaleAt);
+      fwLater(function () {
+        fwExitShow(fwClosed() ? "重温结束 · 每一枚都升空了" : "预览结束 · 真正的零点，全部一起升空");
+      }, finaleAt + 3600);
+    });
+  }
+  /* 主页「预览零点秀 / 重温零点烟花」走定制连放 */
+  function fwTogglePreview(){
+    if (fwShowing) { fwExitShow(); return; }
+    fwPlayAll("main");
+  }
+  /* 零点自动连放全部定制烟花（北京时间 2027-01-01 00:00） */
+  function fwMidnight(){
+    fwLoad(true).then(function () { fwPlayAll("main"); });
+  }
+  /* 零点前一分钟预刷新队列，零点连放拿到最新一墙 */
+  var fwPrefetched = false;
+  setInterval(function () {
+    var diff = TARGET - nyNow();
+    if (!fwPrefetched && diff > 0 && diff < 60000) { fwPrefetched = true; fwLoad(true); }
+  }, 5000);
+  fwLoad(false);
+  fwSyncPickers();
 
   /* ---------- 启动 ---------- */
   resize();
