@@ -529,19 +529,28 @@
     margin: 8px 0 0; font-size: 17.5px; font-weight: 900; line-height: 1.7; letter-spacing: .08em; color: #26355a;
   }
   .result-album {
-    margin-top: clamp(12px, 2.2dvh, 18px); padding: 12px 14px;
+    margin-top: clamp(12px, 2.2dvh, 18px); padding: 12px;
     display: flex; align-items: center; gap: 14px; text-align: left;
-    border-radius: 16px; background: rgba(255,255,255,.55);
+    /* 外圆角 22 = 内边距 12 + 封面圆角 10，同心 */
+    border-radius: 22px; background: rgba(255,255,255,.55);
     border: 1px solid rgba(190,155,90,.35);
   }
   .album-tile {
-    flex: none; width: 54px; min-height: 54px; align-self: stretch; border-radius: 12px;
-    display: grid; place-items: center; padding: 4px;
+    flex: none; width: clamp(78px, 23vw, 92px); aspect-ratio: 1 / 1;
+    align-self: center; border-radius: 10px; overflow: hidden; position: relative;
+    display: grid; place-items: center; padding: 0;
     font-family: "Cormorant Garamond", serif; font-size: 13.5px; font-weight: 500;
     letter-spacing: .02em; line-height: 1.25; text-align: center; color: #fff;
-    overflow-wrap: anywhere; word-break: break-word; hyphens: auto;
+    overflow-wrap: anywhere; word-break: break-word;
+    box-shadow: 0 8px 18px rgba(38,53,90,.28);
+  }
+  .album-tile img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: block; object-fit: cover;
+  }
+  .album-tile.no-cover::after {
+    content: attr(data-title); padding: 6px;
     text-shadow: 0 1px 6px rgba(0,0,0,.35);
-    box-shadow: 0 8px 18px rgba(38,53,90,.28), inset 0 1px 0 rgba(255,255,255,.45);
   }
   .album-meta { flex: 1 1 auto; min-width: 0; }
   .album-lab { margin: 0; font-size: 10.5px; letter-spacing: .34em; color: #9a7a3c; font-weight: 600; }
@@ -1088,8 +1097,7 @@
   .shot-hint{margin-top:10px}
   #resultWrap .sign-actions{margin-top:12px}
   #resultWrap .sign-actions .primary{grid-column:auto}
-  .result-album{padding:10px 12px}
-  .album-tile{width:62px;padding:6px;word-break:normal;overflow-wrap:break-word}
+  .result-album{padding:12px}
   /* 操作区层级：主按钮整行，次按钮并排，不再三条等宽堆叠 */
   .sign-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .sign-actions button{min-width:0;font-size:14.5px;padding:0 10px 0 calc(10px + .08em);letter-spacing:.08em}
@@ -1301,7 +1309,7 @@
         <p class="result-verse-lab" id="resultVerseLab">新年签</p>
         <p class="result-verse" id="resultVerse"></p>
         <div class="result-album">
-          <div class="album-tile" id="albumTile">晴天</div>
+          <div class="album-tile" id="albumTile" data-title="晴天"><img id="albumCover" src="ny-covers/yehuimei.webp" alt="《晴天》专辑封面" width="300" height="300" /></div>
           <div class="album-meta">
             <p class="album-lab">你的 2027 对应歌</p>
             <p class="album-name" id="albumName"></p>
@@ -1893,66 +1901,66 @@
 
   /* ---------- 抽新年签 + 2027 关键词测试 ---------- */
   /* 对应歌池共 84 首：12 种结果每种 7 首候选，结果卡每次随机抽一首，
-     只标歌名与歌手。 */
+     每首配真实专辑/单曲封面（ny-covers/，即主站 assets/ny-covers/，300×300）。 */
   var ARCH = {
     shine: { keyword: "闪耀", line: "把快乐开到最大声的人",
       desc: "2027 年的你适合站到光里：热闹、直接、不藏着掖着。想做的事就大声说出来，好运偏爱有回音的人。",
-      songs: [["Joy.","RAYE/Amma/Absolutely"],["Angel Of My Dreams","JADE"],["Royals","Lorde"],["Pink Pony Club","Chappell Roan"],["360","Charli xcx"],["Style","Taylor Swift"],["晴天","周杰伦"]],
+      songs: [["Joy.","RAYE/Amma/Absolutely","ny-covers/raye.webp"],["Angel Of My Dreams","JADE","ny-covers/that-s-showbiz-baby.webp"],["Royals","Lorde","ny-covers/pure-heroine.webp"],["Pink Pony Club","Chappell Roan","ny-covers/the-rise-and-fall-of-a-midwest-princess.webp"],["360","Charli xcx","ny-covers/brat.webp"],["Style","Taylor Swift","ny-covers/1989.webp"],["晴天","周杰伦","ny-covers/yehuimei.webp"]],
       tileBg: "linear-gradient(160deg,#f2b95e,#e08a3e)", tileColor: "#4a2a08",
       why: "前奏一响，整片天都亮了。2027 年不用等别人起头，你一出场就是晴天本身。" },
     echo: { keyword: "回声", line: "把情绪听清楚的人",
       desc: "敏感不是脆弱，是你听得比别人细。2027 年，那些没说出口的感受会慢慢有回音，你也会更懂自己。",
-      songs: [["The greatest","Lana Del Rey"],["Supercut","Lorde"],["deja vu","Olivia Rodrigo"],["Out Of The Woods (Taylor's Version)","Taylor Swift"],["Mariners Apartment Complex","Lana Del Rey"],["Liability","Lorde"],["我怀念的","孙燕姿"]],
+      songs: [["The greatest","Lana Del Rey","ny-covers/nfr.webp"],["Supercut","Lorde","ny-covers/melodrama.webp"],["deja vu","Olivia Rodrigo","ny-covers/sour.webp"],["Out Of The Woods (Taylor's Version)","Taylor Swift","ny-covers/1989tv.webp"],["Mariners Apartment Complex","Lana Del Rey","ny-covers/nfr.webp"],["Liability","Lorde","ny-covers/melodrama.webp"],["我怀念的","孙燕姿","ny-covers/niguang.webp"]],
       tileBg: "linear-gradient(160deg,#5b7fb8,#2c4a7a)", tileColor: "#eef4ff",
       why: "怀念会慢慢退潮，留下的都是清楚的。2027 年，你的情绪都会有回音。" },
     warm: { keyword: "余温", line: "珍惜旧时光的人",
       desc: "你念旧，也重情。2027 年，旧人旧歌旧地方都会给你新的温度，慢慢走，日子会越过越有味道。",
-      songs: [["Cinnamon Girl","Lana Del Rey"],["Love","Lana Del Rey"],["Happiness is a butterfly","Lana Del Rey"],["Snow On The Beach","Taylor Swift/Lana Del Rey"],["Lover","Taylor Swift"],["City of Stars","Ryan Gosling/Emma Stone"],["蒲公英的约定","周杰伦"]],
+      songs: [["Cinnamon Girl","Lana Del Rey","ny-covers/nfr.webp"],["Love","Lana Del Rey","ny-covers/lustforlife.webp"],["Happiness is a butterfly","Lana Del Rey","ny-covers/nfr.webp"],["Snow On The Beach","Taylor Swift/Lana Del Rey","ny-covers/midnights.webp"],["Lover","Taylor Swift","ny-covers/lover.webp"],["City of Stars","Ryan Gosling/Emma Stone","ny-covers/lalaland.webp"],["蒲公英的约定","周杰伦","ny-covers/mojiezuo.webp"]],
       tileBg: "linear-gradient(160deg,#c98a5e,#8a5a3c)", tileColor: "#fff4e8",
       why: "一起长大的约定不会过期，2027 年还会陪你慢慢走。" },
     wild: { keyword: "生长", line: "不被定义、自由生长的人",
       desc: "你不想被安排好的人生框住。2027 年适合野一点：换路线、试新事，按自己的节拍长成想要的样子。",
-      songs: [["better late than never","almost monday"],["teenage dream","Olivia Rodrigo"],["You're On Your Own, Kid","Taylor Swift"],["YOUTH","Troye Sivan"],["BIRDS OF A FEATHER","Billie Eilish"],["Green Light","Lorde"],["才二十三","方大同"]],
+      songs: [["better late than never","almost monday","ny-covers/thank-god-it-s-almost-monday.webp"],["teenage dream","Olivia Rodrigo","ny-covers/guts.webp"],["You're On Your Own, Kid","Taylor Swift","ny-covers/midnights.webp"],["YOUTH","Troye Sivan","ny-covers/blue-neighbourhood.webp"],["BIRDS OF A FEATHER","Billie Eilish","ny-covers/hmhas.webp"],["Green Light","Lorde","ny-covers/melodrama.webp"],["才二十三","方大同","ny-covers/the-dreamer.webp"]],
       tileBg: "linear-gradient(160deg,#3a6a9e,#7a4a9e)", tileColor: "#f0eaff",
       why: "岁月眨眼就过了，2027 年按自己的节拍，野着长。" },
     calm: { keyword: "安放", line: "与自己和解的人",
       desc: "你不需要一直冲。2027 年，把心事安放好、把觉睡够、把日子过稳，本身就是一种了不起的进度。",
-      songs: [["Paris, Texas","Lana Del Rey/SYML"],["My Love Mine All Mine","Mitski"],["Good Days","SZA"],["come out and play","Billie Eilish"],["Death with Dignity","Sufjan Stevens"],["ocean eyes","Billie Eilish"],["像我这样的人","毛不易"]],
+      songs: [["Paris, Texas","Lana Del Rey/SYML","ny-covers/did-you-know-that-there-s-a-tunnel-under-ocean-b.webp"],["My Love Mine All Mine","Mitski","ny-covers/the-land-is-inhospitable-and-so-are-we.webp"],["Good Days","SZA","ny-covers/sos.webp"],["come out and play","Billie Eilish","ny-covers/come-out-and-play-single.webp"],["Death with Dignity","Sufjan Stevens","ny-covers/carrielowell.webp"],["ocean eyes","Billie Eilish","ny-covers/dontsmile.webp"],["像我这样的人","毛不易","ny-covers/pingfandeyitian.webp"]],
       tileBg: "linear-gradient(160deg,#9db4c8,#5f7d99)", tileColor: "#f4f9ff",
       why: "2027 年的安放，从接受自己本来的样子开始。" },
     heart: { keyword: "心动", line: "相信好事会发生的人",
       desc: "你心里还留着对世界的好奇。2027 年，心跳漏拍的瞬间会变多——新的人、新的歌、新的开始都在路上。",
-      songs: [["Love Song","方大同"],["Peaches","Justin Bieber/Daniel Caesar/GIVĒON"],["Juno","Sabrina Carpenter"],["I Like Me Better","LAUV"],["we can't be friends (wait for your love)","Ariana Grande"],["Snooze","SZA"],["特别的人","方大同"]],
+      songs: [["Love Song","方大同","ny-covers/aiaiai.webp"],["Peaches","Justin Bieber/Daniel Caesar/GIVĒON","ny-covers/justice.webp"],["Juno","Sabrina Carpenter","ny-covers/short-n-sweet.webp"],["I Like Me Better","LAUV","ny-covers/i-met-you-when-i-was-18-the-playlist.webp"],["we can't be friends (wait for your love)","Ariana Grande","ny-covers/eternalsunshine.webp"],["Snooze","SZA","ny-covers/sos.webp"],["特别的人","方大同","ny-covers/weixianshijie.webp"]],
       tileBg: "linear-gradient(160deg,#a9d6f2,#5b93e6)", tileColor: "#123a6e",
       why: "心跳漏拍的瞬间要变多了。2027 年，那个特别的人和特别的事都在路上。" },
     brave: { keyword: "倔强", line: "跌倒了也要把歌唱完的人",
       desc: "你不轻易认输，越难越来劲。2027 年会有几场硬仗，但你会发现，自己比想象中更能扛。",
-      songs: [["Hammer","Lorde"],["You Need To Calm Down","Taylor Swift"],["Feather","Sabrina Carpenter"],["bye","Ariana Grande"],["bad guy","Billie Eilish"],["NDA","Billie Eilish"],["不将就","李荣浩"]],
+      songs: [["Hammer","Lorde","ny-covers/virgin.webp"],["You Need To Calm Down","Taylor Swift","ny-covers/lover.webp"],["Feather","Sabrina Carpenter","ny-covers/emails-i-can-t-send-fwd.webp"],["bye","Ariana Grande","ny-covers/eternalsunshine.webp"],["bad guy","Billie Eilish","ny-covers/wwafawdwg.webp"],["NDA","Billie Eilish","ny-covers/happierthanever.webp"],["不将就","李荣浩","ny-covers/youlixiang.webp"]],
       tileBg: "linear-gradient(160deg,#e85a3c,#a82a1a)", tileColor: "#fff1e8",
       why: "2027 年不凑合、不投降，终点会给你让路。" },
     star: { keyword: "追光", line: "在夜里也能找到方向的人",
       desc: "你心里有一颗星，迷茫的时候就抬头看看。2027 年，目标会越来越清楚，路也会越走越亮。",
-      songs: [["Beautiful Things","Benson Boone"],["Realiti","Grimes"],["Runaway","AURORA"],["Artemis","AURORA"],["Time","Pink Floyd"],["golden hour","JVKE"],["天外来物","薛之谦"]],
+      songs: [["Beautiful Things","Benson Boone","ny-covers/fireworks-rollerblades.webp"],["Realiti","Grimes","ny-covers/art-angels.webp"],["Runaway","AURORA","ny-covers/all-my-demons-greeting-me-as-a-friend.webp"],["Artemis","AURORA","ny-covers/the-gods-we-can-touch.webp"],["Time","Pink Floyd","ny-covers/dsotm.webp"],["golden hour","JVKE","ny-covers/jvke.webp"],["天外来物","薛之谦","ny-covers/tianwailaiwu.webp"]],
       tileBg: "linear-gradient(160deg,#16295c,#3a5a9e)", tileColor: "#eef4ff",
       why: "跟着那束光走，不会错。2027 年，路会越走越亮。" },
     road: { keyword: "远方", line: "总想去看看世界的人",
       desc: "你的心不在原地。2027 年适合出发：去一座没去过的城，见一个想见的人，风景会替你回答很多问题。",
-      songs: [["Not All Who Wander Are Lost","Lana Del Rey"],["Ride","Lana Del Rey"],["Chemtrails Over The Country Club","Lana Del Rey"],["Halley's Comet","Billie Eilish"],["Fourth of July","Sufjan Stevens"],["The Louvre","Lorde"],["南山南","马頔"]],
+      songs: [["Not All Who Wander Are Lost","Lana Del Rey","ny-covers/chemtrails.webp"],["Ride","Lana Del Rey","ny-covers/born-to-die-the-paradise-edition.webp"],["Chemtrails Over The Country Club","Lana Del Rey","ny-covers/chemtrails.webp"],["Halley's Comet","Billie Eilish","ny-covers/happierthanever.webp"],["Fourth of July","Sufjan Stevens","ny-covers/carrielowell.webp"],["The Louvre","Lorde","ny-covers/melodrama.webp"],["南山南","马頔","ny-covers/gudao.webp"]],
       tileBg: "linear-gradient(160deg,#7a9e7e,#3f6a4a)", tileColor: "#f0fff2",
       why: "2027 年的远方，从一张车票开始。" },
     youth: { keyword: "少年", line: "把日子过得热气腾腾的人",
       desc: "你身上有股不服老的劲，笑点低、朋友多、说走就走。2027 年保持这股热气，快乐会自己找上门。",
-      songs: [["1999","Charli xcx/Troye Sivan"],["Manchild","Sabrina Carpenter"],["HOT TO GO!","Chappell Roan"],["ME!","Taylor Swift/Brendon Urie"],["Cruel Summer","Taylor Swift"],["Welcome To New York (Taylor's Version)","Taylor Swift"],["七里香","周杰伦"]],
+      songs: [["1999","Charli xcx/Troye Sivan","ny-covers/charli.webp"],["Manchild","Sabrina Carpenter","ny-covers/man-s-best-friend.webp"],["HOT TO GO!","Chappell Roan","ny-covers/the-rise-and-fall-of-a-midwest-princess.webp"],["ME!","Taylor Swift/Brendon Urie","ny-covers/lover.webp"],["Cruel Summer","Taylor Swift","ny-covers/lover.webp"],["Welcome To New York (Taylor's Version)","Taylor Swift","ny-covers/1989tv.webp"],["七里香","周杰伦","ny-covers/qilixiang.webp"]],
       tileBg: "linear-gradient(160deg,#f2c94c,#e08a3e)", tileColor: "#5a3408",
       why: "保持这股热气，2027 年快乐会自己找上门。" },
     tender: { keyword: "温柔", line: "对世界轻轻说话的人",
       desc: "你待人柔软，也值得被柔软以待。2027 年，你的温柔会被看见，好运会绕个弯来找你。",
-      songs: [["Open Arms","SZA/Travis Scott"],["Stay","Galdive"],["Every Second","Mina Okabe"],["us.","Gracie Abrams/Taylor Swift"],["WILDFLOWER","Billie Eilish"],["Perfect Places","Lorde"],["为你写的歌","方大同"]],
+      songs: [["Open Arms","SZA/Travis Scott","ny-covers/sos.webp"],["Stay","Galdive","ny-covers/stay-single.webp"],["Every Second","Mina Okabe","ny-covers/better-days.webp"],["us.","Gracie Abrams/Taylor Swift","ny-covers/secretofus.webp"],["WILDFLOWER","Billie Eilish","ny-covers/hmhas.webp"],["Perfect Places","Lorde","ny-covers/melodrama.webp"],["为你写的歌","方大同","ny-covers/fangdatong-15.webp"]],
       tileBg: "linear-gradient(160deg,#f2b8c6,#c97a94)", tileColor: "#5c2438",
       why: "轻轻的，却很有力量。2027 年对世界温柔一点，它也会回你一点。" },
     wish: { keyword: "愿望", line: "相信许愿有用的人",
       desc: "你愿意对未来抱有期待，这本身就是好运的开始。2027 年，写下的愿望会一个个排队实现。",
-      songs: [["hope is a dangerous thing for a woman like me to have - but I have it","Lana Del Rey"],["Get Free","Lana Del Rey"],["New Romantics","Taylor Swift"],["Good Luck, Babe!","Chappell Roan"],["Another Day of Sun","La La Land Cast"],["Audition (The Fools Who Dream)","Emma Stone"],["烟花易冷","周杰伦"]],
+      songs: [["hope is a dangerous thing for a woman like me to have - but I have it","Lana Del Rey","ny-covers/nfr.webp"],["Get Free","Lana Del Rey","ny-covers/lustforlife.webp"],["New Romantics","Taylor Swift","ny-covers/1989-deluxe-edition.webp"],["Good Luck, Babe!","Chappell Roan","ny-covers/good-luck-babe-single.webp"],["Another Day of Sun","La La Land Cast","ny-covers/lalaland.webp"],["Audition (The Fools Who Dream)","Emma Stone","ny-covers/lalaland.webp"],["烟花易冷","周杰伦","ny-covers/kuashidai.webp"]],
       tileBg: "linear-gradient(160deg,#b8a9e8,#6a5a9e)", tileColor: "#f4f0ff",
       why: "跨年夜的烟花下，正好许愿。2027 年把愿望说出口，宇宙会听见的。" }
   };
@@ -2331,19 +2339,27 @@
     document.getElementById("resultVerse").innerHTML = s.verse.join("<br />");
     var pick = a.songs[Math.floor(Math.random() * a.songs.length)];
     var tile = document.getElementById("albumTile");
-    tile.textContent = pick[0];
-    /* 长英文歌名分档缩小字号并允许断行，歌名完整显示、不裁切不省略 */
-    var tlen = pick[0].length;
-    tile.style.fontSize = tlen > 55 ? "8px" : (tlen > 38 ? "9px" : (tlen > 24 ? "10px" : (tlen > 12 ? "11px" : "")));
-    tile.style.lineHeight = tlen > 38 ? "1.15" : "";
+    var coverImg = document.getElementById("albumCover");
+    /* 真实封面 1:1 平面铺满；加载失败才退回暖金渐变 + 歌名（仍是正方形） */
+    tile.classList.remove("no-cover");
+    tile.setAttribute("data-title", pick[0]);
     tile.style.background = a.tileBg;
     tile.style.color = a.tileColor;
+    coverImg.style.display = "";
+    coverImg.onerror = function () {
+      coverImg.style.display = "none";
+      tile.classList.add("no-cover");
+    };
+    coverImg.alt = "《" + pick[0] + "》专辑封面";
+    coverImg.src = pick[2];
+    var tlen = pick[0].length;
     var nameEl = document.getElementById("albumName");
     nameEl.textContent = "《" + pick[0] + "》";
     nameEl.style.fontSize = tlen > 55 ? "12.5px" : (tlen > 38 ? "13.5px" : (tlen > 26 ? "14.5px" : ""));
     nameEl.style.letterSpacing = tlen > 26 ? ".01em" : "";
     var artistEl = document.getElementById("albumArtist");
-    artistEl.textContent = pick[1];
+    /* 斜杠两侧加空格，长合作歌手名能在斜杠处自然断行、不挤 */
+    artistEl.textContent = pick[1].replace(/\//g, " / ");
     artistEl.style.fontSize = pick[1].length > 34 ? "11.5px" : "";
     document.getElementById("albumWhy").textContent = a.why;
     document.getElementById("resultSay").innerHTML = "<b>新年寄语 · </b>" + s.say;
