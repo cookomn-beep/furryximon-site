@@ -6521,7 +6521,8 @@
          内容全部不动。原则：滚动期只写 transform/opacity；常驻扫光
          关掉；地面双静态层只改上层 opacity。固定层毛玻璃已按站主
          要求恢复原参数（见下方第 1 条），其余修复保留。 */
-      .ground-base, .ground-deep-layer, .n-patch-deep { display: none; }
+      .ground-base, .ground-deep-layer, .n-patch-deep,
+      .n-rake-melt, .n-ground-melt { display: none; }
       @media (max-width: 899px) {
         /* 1 毛玻璃恢复（2026-12-21 站主要求）：底栏/音乐胶囊/
            迷你播放器回到回退前的 .glass-clear 原参数——
@@ -6540,8 +6541,16 @@
            background 过渡）。html/body 的离散色只剩过滚动区可见，
            不再做 360ms background-color 过渡。 */
         html, body { transition: none; }
+        /* 分界线修复（2026-12-30 录屏）：固定地面层按大视口
+           （100lvh）过扫描，不再 inset:0 贴小视口——Edge 工具栏
+           收起时视觉视口变高，inset:0 的固定层底边停在小视口
+           高度处，层下露出离散色的 html/body，横贯全宽一条硬线
+           （录屏里恒在同一屏幕高度、不随内容移动）。过扫描后底边
+           永远在视觉视口之外，任意停点无横线。 */
         .ground-base, .ground-deep-layer {
-          display: block; position: fixed; inset: 0; z-index: 0;
+          display: block; position: fixed; left: 0; right: 0;
+          top: -2px; height: calc(100vh + 4px);
+          height: calc(100lvh + 4px); z-index: 0;
           pointer-events: none;
         }
         .ground-base { background: var(--bg); }
@@ -6562,6 +6571,38 @@
           top: 0; bottom: -12cqw; background: #141d42; opacity: 0;
           pointer-events: none;
         }
+        /* 斜边熔接带（2026-12-30 录屏）：地面补丁与固定地面层
+           同帧同值本无接缝，硬线来自斜切面板本身——面板渐变底
+           恒为深海军蓝（#172257→#0d1330），地面却在淡化中途
+           （深色底近黑/浅色底灰蓝），慢滚停在中途斜边下就是
+           一条两色硬界。此带贴在斜边正下方（补丁 wrap 的 clip
+           只露斜边以下），等 alpha 线与斜边平行（174deg），
+           斜边处取面板底色、向下约 70px 羽化到透明，把硬界
+           摊成连续渐变。opacity 由 syncGroundLayer 同帧写：
+           静止（海报原样）与深蓝完成（本已同色）为 0，过渡
+           中途最强。舞台下方 .n-ground-melt 同值续接，防舞台
+           底边把熔接带横切出新线；档案卡抬到它上面。 */
+        .n-rake-melt {
+          display: block; position: absolute; left: -12cqw; right: -12cqw;
+          top: 0; bottom: -12cqw; opacity: 0; pointer-events: none;
+          background: linear-gradient(174deg,
+            rgba(15, 21, 54, 0.96) 0 31cqw,
+            rgba(15, 21, 54, 0.62) 40cqw,
+            rgba(15, 21, 54, 0.28) 49cqw,
+            rgba(15, 21, 54, 0) 60cqw);
+        }
+        .n-hero { position: relative; }
+        .n-ground-melt {
+          display: block; position: absolute; left: 0; right: 0;
+          top: calc(100% - 1px); height: 110px; z-index: 1;
+          opacity: 0; pointer-events: none;
+          background: linear-gradient(180deg,
+            rgba(15, 21, 54, 0.98), rgba(15, 21, 54, 0.55) 45%,
+            rgba(15, 21, 54, 0) 100%);
+          -webkit-mask-image: linear-gradient(90deg, #000, rgba(0,0,0,0.18));
+          mask-image: linear-gradient(90deg, #000, rgba(0,0,0,0.18));
+        }
+        .n-hero + .b-sec { position: relative; z-index: 2; }
         /* 断层修复（2026-12-21 录屏）：补丁底色手机端恒定为封面地面色，
            不再随 ground-deep 瞬时翻转——旧版底色在半透明深蓝补丁下
            白↔深蓝跳变，正是过渡中闪白/断层。深蓝只由 .n-patch-deep
@@ -6720,7 +6761,11 @@
              两层伪元素交叉淡化随地面深蓝状态切换；静态渐变不随滚动重绘，
              pointer-events none，不挡内容。深浅主题各一份线色。 --- */
       .pattern-layer {
-        position: fixed; inset: 0; z-index: 0; pointer-events: none;
+        /* 与地面层同理按大视口过扫描（2026-12-30）：工具栏收起
+           时图案/光晕底边不许停在视觉视口内露横线。 */
+        position: fixed; left: 0; right: 0; top: -2px;
+        height: calc(100vh + 4px); height: calc(100lvh + 4px);
+        z-index: 0; pointer-events: none;
         --pat-line: rgba(47, 102, 159, 0.06);
         --pat-glow: rgba(127, 190, 232, 0.20);
       }
@@ -6983,7 +7028,8 @@
         .pattern-layer, .pill-tabs { display: none !important; }
       }
       @media print {
-        .ground-base, .ground-deep-layer, .n-patch-deep { display: none !important; }
+        .ground-base, .ground-deep-layer, .n-patch-deep,
+        .n-rake-melt, .n-ground-melt { display: none !important; }
       }
     </style>
     <noscript>
@@ -7215,6 +7261,7 @@
           <div class="n-rake-wrap n-patch-wrap" aria-hidden="true">
             <div class="n-patch"></div>
             <div class="n-patch-deep" id="n-patch-deep"></div>
+            <div class="n-rake-melt" aria-hidden="true"></div>
           </div>
           <!-- 前景斜切面板：挡在角色前面（左下腿与尾根），斜线一气
                呵成穿过封面底边到尖点，再转成左低右高的黑色斜边
@@ -7234,6 +7281,7 @@
 
           <span class="n-vert n-vert-r" aria-hidden="true">Issue 01</span>
          </div>
+         <div class="n-ground-melt" aria-hidden="true"></div>
         </section>
 
         <!-- 个人档案入口：首屏之后的第一张卡，NFC 访客一屏内
@@ -8337,7 +8385,7 @@
         scrollLogical = sc0;
         lastStageSc = sc0;
         writeDiagonal(sc0, true);
-        setGroundDeep(id === "home" && coverH > 0 && restoreY > coverH * 0.55, true);
+        setGroundDeep(id === "home" && coverH > 0 && restoreY > coverH * (window.innerWidth < 900 ? 0.42 : 0.55), true);
         if (typeof syncGroundLayer === "function") syncGroundLayer(restoreY);
         notesOff = id === "home" && coverH > 0 && restoreY > coverH * 0.18;
         if (stageEl) stageEl.classList.toggle("notes-off", notesOff);
@@ -9535,33 +9583,47 @@
       var groundDeep = false, notesOff = false;
       /* 手机地面双层（CSS 见闪屏修复块）：深蓝层与斜切深蓝补丁
          只写 opacity，同一进度、同一帧、同一字符串，永不同步
-         断层。区间 2026-12-21 录屏后加宽：以 coverH*0.55 为中点、
-         约 0.46*coverH（260–420px）宽，smoothstep 羽化两端
-         （起止斜率为 0，没有旧版 100px 线性区间的硬边），
-         不再量化跳步——每帧连续写，变化 <0.0015 才跳过。
+         断层。区间 2026-12-30 录屏后再加宽并提前：以
+         coverH*0.42 为中点、约 0.66*coverH（340–540px）宽，
+         smoothstep 羽化两端（起止斜率为 0）；旧区间（中点
+         0.55、宽 0.46）起步太晚，慢滚前段地面仍是封面色、
+         斜切面板已是全海军蓝，斜边硬界暴露最久。墨色翻转
+         中点随之移到 0.42（updateScrollStates）。斜边熔接带
+         （.n-rake-melt/.n-ground-melt）同帧同写：强度取
+         sin(pi*op) 与「已离开静止」ramp*(1-op) 的较大者——
+         静止海报与深蓝完成时为 0 不改原样，过渡中途任意
+         停点把面板底色向下羽化进地面，无硬线。每帧连续写，
+         变化 <0.0015 才跳过（差值对上一已写值累计，不丢步）。
          coverH 暂读不到时保持上一帧，绝不归零闪白。
          桌面层 display:none 且这里直接归零，桌面原样。 */
       var groundDeepLayerEl = $("#ground-deep-layer");
       var patchDeepEl = $("#n-patch-deep");
-      var lastGroundOp = -1;
+      var rakeMeltEls = $$(".n-rake-melt, .n-ground-melt");
+      var lastGroundOp = -1, lastMeltOp = -1;
       function syncGroundLayer(y) {
-        var op;
+        var op, melt = 0;
         if (window.innerWidth >= 900 || currentPage !== "home") {
           op = 0;
         } else if (!coverH) {
           return; /* keep last frame; never flash white */
         } else {
-          var span = Math.max(260, Math.min(420, coverH * 0.46));
-          var p = clamp01((y - (coverH * 0.55 - span / 2)) / span);
+          var span = Math.max(340, Math.min(540, coverH * 0.66));
+          var p = clamp01((y - (coverH * 0.42 - span / 2)) / span);
           op = p * p * (3 - 2 * p); /* smoothstep */
+          var ramp = clamp01(y / (coverH * 0.32));
+          ramp = ramp * ramp * (3 - 2 * ramp);
+          melt = Math.max(Math.sin(Math.PI * op), ramp * (1 - op));
         }
-        if (op === lastGroundOp) return;
+        if (op === lastGroundOp && melt === lastMeltOp) return;
         if (op > 0 && op < 1 && lastGroundOp >= 0 &&
-            Math.abs(op - lastGroundOp) < 0.0015) return;
-        lastGroundOp = op;
+            Math.abs(op - lastGroundOp) < 0.0015 &&
+            Math.abs(melt - lastMeltOp) < 0.0015) return;
+        lastGroundOp = op; lastMeltOp = melt;
         var v = op.toFixed(4);
         if (groundDeepLayerEl) groundDeepLayerEl.style.opacity = v;
         if (patchDeepEl) patchDeepEl.style.opacity = v;
+        var mv = melt.toFixed(4);
+        rakeMeltEls.forEach(function (el) { el.style.opacity = mv; });
       }
       /* The one ground switch: html.ground-deep restyles ground
          + ink + patch in CSS (360ms transitions). Instant mode
@@ -9753,7 +9815,7 @@
              （旧 ±6px 在中点附近来回滑就黑白跳，录屏断层之一）；
              滚动停稳时按中点校正，静止态墨色永远与地面一致，
              不会停在迟滞带里黑字压深蓝。桌面保留原切换。 */
-          var mid = coverH * 0.55;
+          var mid = coverH * 0.42; /* 与地面淡化中点一致（2026-12-30） */
           if (settle) setGroundDeep(y > mid, false);
           else if (!groundDeep && y > mid + 30) setGroundDeep(true, false);
           else if (groundDeep && y < mid - 30) setGroundDeep(false, false);
