@@ -6655,6 +6655,161 @@
         .bgm-capsule, .theme-fab, .fx-fab,
         html:not(.home-top) .fx-fab { transition: none; }
       }
+
+      /* ================= 设计仓库试玩入选（2026-12-30，v184 落 5 项） =================
+         SmoothUI Pill 弹簧 Tabs + 复制反馈 / motion-skills 逐字+计数器 /
+         Morphicons 图标弹簧变形 / Pattern Craft 淡出网格+光晕。
+         第 3 项 scroll-craft 地色渐变幕已于同日撤除（站主决定，出现
+         新 bug），地面恢复 v182 原逻辑，其余 4 项保留。原生实现，
+         单 rAF 弹簧引擎（JS 见
+         __springDrive）；底栏、毛玻璃、XIMON 大字、目录四卡、音乐胶囊
+         定版形态全部不动。滚动期只写 opacity/transform。 */
+
+      /* --- 5 Pattern Craft：固定图案层，网格向边缘淡出 + 径向光晕，
+             两层伪元素交叉淡化随地面深蓝状态切换；静态渐变不随滚动重绘，
+             pointer-events none，不挡内容。深浅主题各一份线色。 --- */
+      .pattern-layer {
+        position: fixed; inset: 0; z-index: 0; pointer-events: none;
+        --pat-line: rgba(47, 102, 159, 0.06);
+        --pat-glow: rgba(127, 190, 232, 0.20);
+      }
+      @media (prefers-color-scheme: dark) {
+        .pattern-layer { --pat-line: rgba(159, 208, 245, 0.055);
+          --pat-glow: rgba(88, 143, 196, 0.22); }
+      }
+      :root[data-theme="light"] .pattern-layer {
+        --pat-line: rgba(47, 102, 159, 0.06); --pat-glow: rgba(127, 190, 232, 0.20);
+      }
+      :root[data-theme="dark"] .pattern-layer {
+        --pat-line: rgba(159, 208, 245, 0.055); --pat-glow: rgba(88, 143, 196, 0.22);
+      }
+      .pattern-layer::before, .pattern-layer::after {
+        content: ""; position: absolute; inset: 0;
+        transition: opacity 640ms ease;
+      }
+      /* 淡出网格：44px 网格，mask 让它向四边/底部淡出 */
+      .pattern-layer::before {
+        background-image:
+          linear-gradient(var(--pat-line) 1px, transparent 1px),
+          linear-gradient(90deg, var(--pat-line) 1px, transparent 1px);
+        background-size: 44px 44px;
+        -webkit-mask-image: radial-gradient(120% 90% at 50% 0%,
+          #000 30%, transparent 78%);
+        mask-image: radial-gradient(120% 90% at 50% 0%,
+          #000 30%, transparent 78%);
+        opacity: 0.85;
+      }
+      /* 光晕：两团大半径径向光，静止不动画 */
+      .pattern-layer::after {
+        background:
+          radial-gradient(560px 380px at 85% -6%, var(--pat-glow), transparent 70%),
+          radial-gradient(480px 340px at 8% 108%, var(--pat-glow), transparent 70%);
+        opacity: 0.55;
+      }
+      /* 图案切换：进深蓝地面网格退、光晕进；分支页光晕略强 */
+      html.ground-deep .pattern-layer::before { opacity: 0.28; }
+      html.ground-deep .pattern-layer::after { opacity: 1; }
+      html:not(.home-top) .pattern-layer::after { opacity: 0.8; }
+      html[data-fx="off"] .pattern-layer { display: none; }
+
+      /* --- 3 地色渐变幕已撤（2026-12-30）：不再有冰蓝中层与全宽
+             三层交叉淡化；地面恢复 v182 原逻辑——手机端双静态层
+             （底+深蓝）连续 smoothstep 淡化、桌面离散翻色，规则见
+             上方闪屏修复块，opacity 逻辑见 syncGroundLayer。 --- */
+
+      /* --- 1 SmoothUI Pill Tabs：收藏 图集/小说、文档 随笔/往期活动
+             跳转切换 + 专辑/文档筛选 chips 共用同一弹簧指示器。
+             指示器只动 transform（translate+scaleX），按钮热区 44px。 --- */
+      .pill-tabs {
+        position: relative; display: inline-flex; gap: 4px;
+        margin: 2px 0 22px; padding: 4px; border-radius: 999px;
+        background: var(--fill); box-shadow: inset 0 0 0 1px var(--hairline);
+        max-width: 100%;
+      }
+      .pill-ind, .filter-ind {
+        position: absolute; left: 0; top: 0; border-radius: 999px;
+        background: var(--accent); pointer-events: none;
+        transform-origin: 0 0; will-change: transform;
+        box-shadow: 0 6px 16px rgba(47, 102, 159, 0.22);
+      }
+      .pill-tab {
+        position: relative; z-index: 1; min-height: 44px;
+        padding: 8px 20px; border-radius: 999px;
+        color: var(--ink-2); font-size: var(--fs-m); font-weight: 600;
+        -webkit-tap-highlight-color: transparent;
+        transition: color 220ms ease, transform var(--dur-touch) var(--ease-standard);
+      }
+      .pill-tab:active { transform: scale(var(--press-s)); }
+      .pill-tab[aria-current="true"] { color: #fff; }
+      @media (prefers-color-scheme: dark) {
+        .pill-tab[aria-current="true"] { color: #0b1522; }
+      }
+      :root[data-theme="dark"] .pill-tab[aria-current="true"] { color: #0b1522; }
+      :root[data-theme="light"] .pill-tab[aria-current="true"] { color: #fff; }
+      .pill-tab:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent); }
+      #gallery-head, #novel-sec, #essays-head, #archive-sec {
+        scroll-margin-top: 78px;
+      }
+      @media (min-width: 900px) {
+        #gallery-head, #novel-sec, #essays-head, #archive-sec {
+          scroll-margin-top: 112px;
+        }
+      }
+      /* 筛选 chips：指示器接管选中底色，chip 本身透明 */
+      .filter-row { position: relative; }
+      .filter-row .fchip { position: relative; z-index: 1; }
+      .filter-row.has-ind .fchip[aria-pressed="true"] {
+        background: transparent; box-shadow: none;
+      }
+
+      /* --- 1b 复制反馈：QQ 号码文字本身也弹簧弹一下（只 transform，
+             不挤布局），图标对勾描画保留、弹跳改弹簧过冲曲线 --- */
+      .b-li .lnk.copied { animation: copy-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+      .b-li .icon-btn.copied { animation: copy-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+      /* --- 2 motion-skills 逐字浮现：分区头（图集/小说/随笔/往期活动）
+             与章节标题同节奏阶梯（stagger 50ms、位移递减感由同
+             duration+delay 实现）；.kin 由 JS 拆字并观察入场。
+             XIMON 逐字 scrub 不受影响。 --- */
+      .kin .tg-w { display: inline-block; }
+      html.js .kin:not(.kin-in) .tg-w {
+        opacity: 0; transform: translateY(9px) scale(0.96);
+      }
+      html.js .kin.kin-in .tg-w {
+        opacity: 1; transform: none;
+        transition: opacity 380ms var(--ease-enter) calc(var(--i, 0) * 50ms),
+          transform 380ms cubic-bezier(0.22, 1.28, 0.36, 1) calc(var(--i, 0) * 50ms);
+      }
+      /* 章节/页头逐字节奏收紧到同一阶梯（原 70ms） */
+      html.js .b-sec.rv.in .tg-w, html.js .page-head.rv.in .tg-w {
+        transition: opacity 400ms var(--ease-enter) calc(var(--d, 0ms) + var(--i, 0) * 50ms),
+          filter 400ms var(--ease-enter) calc(var(--d, 0ms) + var(--i, 0) * 50ms),
+          transform 400ms cubic-bezier(0.22, 1.28, 0.36, 1) calc(var(--d, 0ms) + var(--i, 0) * 50ms);
+      }
+      /* 计数器数字等宽，滚动时不抖宽 */
+      .b-stats-num { font-variant-numeric: tabular-nums; }
+
+      /* --- 4 Morphicons 图标弹簧变形：播放/暂停线条插值、列表键
+             三线变 X、爱心点赞弹簧缩放。JS 弹簧写 path d / transform，
+             原双图标交叉淡化在 morph 接管后隐藏。 --- */
+      .morph-svg { display: block; overflow: visible; }
+      .bgm-btn .morph-svg { width: 17px; height: 17px; }
+      .mp-play .morph-svg { width: 18px; height: 18px; }
+      .bgm-list-btn .morph-svg { width: 16px; height: 16px; }
+      .bgm-btn.morph-on .ic-play, .bgm-btn.morph-on .ic-pause,
+      .mp-play.morph-on .ic-play, .mp-play.morph-on .ic-pause { display: none !important; }
+      .msg-like-btn svg { transition: fill 200ms ease; transform-origin: 50% 58%; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .pattern-layer::before, .pattern-layer::after { transition: none; }
+        .pill-tab, .b-li .lnk.copied, .b-li .icon-btn.copied { transition: none; animation: none; }
+        html.js .kin:not(.kin-in) .tg-w { opacity: 1; transform: none; }
+        html.js .kin.kin-in .tg-w { transition: none; }
+        .pill-ind, .filter-ind { will-change: auto; }
+      }
+      @media print {
+        .pattern-layer, .pill-tabs { display: none !important; }
+      }
       @media print {
         .ground-base, .ground-deep-layer, .n-patch-deep { display: none !important; }
       }
@@ -6667,7 +6822,7 @@
            observer that will never come. */
         .page { display: block !important; opacity: 1 !important; pointer-events: auto !important; }
         .tabbar, .miniplayer, .theme-fab, .bgm-capsule, .bgm-playlist, .skip-link,
-        .sheet, .scrim, .lightbox, .admin-overlay, .toast, .doc-reader { display: none !important; }
+        .sheet, .scrim, .lightbox, .admin-overlay, .toast, .doc-reader, .pill-tabs, .pattern-layer { display: none !important; }
         .rv, .stg { opacity: 1 !important; transform: none !important; }
         #gallery-empty { display: block !important; }
         .gal-skel { display: none !important; }
@@ -6758,6 +6913,7 @@
     <!-- 手机地面双静态层（桌面 display:none）：深蓝层只改 opacity -->
     <div class="ground-base" aria-hidden="true"></div>
     <div class="ground-deep-layer" id="ground-deep-layer" aria-hidden="true"></div>
+    <div class="pattern-layer" aria-hidden="true"></div>
     <button class="skip-link" id="skip-link" type="button">跳到主要内容</button>
 
     <!-- The site's one music capsule, alone at the top-left
@@ -7124,7 +7280,12 @@
             <p class="gal-meta" id="gal-meta" hidden></p>
           </div>
 
-          <div class="coll-sec-head rv">
+          <nav class="pill-tabs" data-pill-tabs aria-label="收藏分区">
+            <button class="pill-tab" type="button" data-pill-target="#gallery-head" aria-current="true">图集</button>
+            <button class="pill-tab" type="button" data-pill-target="#novel-sec" aria-current="false">小说</button>
+          </nav>
+
+          <div class="coll-sec-head rv" id="gallery-head">
             <h3>图集</h3>
             <span aria-hidden="true">GALLERY</span>
           </div>
@@ -7146,7 +7307,7 @@
           <div class="ref-grid" id="ref-grid"></div>
           <div class="photo-grid" id="photo-grid"></div>
 
-          <section class="novel-sec" aria-labelledby="novel-head">
+          <section class="novel-sec" id="novel-sec" aria-labelledby="novel-head">
             <div class="coll-sec-head rv">
               <h3 id="novel-head">小说</h3>
               <span aria-hidden="true">NOVELS</span>
@@ -7174,7 +7335,12 @@
             <p class="lede">收随笔和文章的地方，还是手账的样子：日期、标题、正文慢慢攒。已经结束的活动也归档在这一页，往期活动只读回看，点开还能看当时写下的内容。</p>
           </div>
 
-          <div class="coll-sec-head rv">
+          <nav class="pill-tabs" data-pill-tabs aria-label="文档分区">
+            <button class="pill-tab" type="button" data-pill-target="#essays-head" aria-current="true">随笔</button>
+            <button class="pill-tab" type="button" data-pill-target="#archive-sec" aria-current="false">往期活动</button>
+          </nav>
+
+          <div class="coll-sec-head rv" id="essays-head">
             <h3>随笔</h3>
             <span aria-hidden="true">ESSAYS</span>
           </div>
@@ -7201,7 +7367,7 @@
             </div>
           </div>
 
-          <section class="archive-sec rv" aria-labelledby="archive-head">
+          <section class="archive-sec rv" id="archive-sec" aria-labelledby="archive-head">
             <div class="coll-sec-head">
               <h3 id="archive-head">往期活动</h3>
               <span aria-hidden="true">PAST EVENTS</span>
@@ -7560,6 +7726,72 @@
           }
         });
       }
+
+      /* ===== 单 rAF 弹簧引擎（v184 五项共用）=====
+         Pill 指示器、图标变形、计数器、爱心缩放全部挂这一条
+         rAF：任务集为空时循环停。中途改目标保留速度不跳变
+         （Morphicons/SmoothUI 的手感判据）。reduced motion
+         直接落位。stiffness 170 / damping 21（ζ≈0.8，轻微
+         过冲落位）；计数器用更柔的档。 */
+      var __springTasks = new Set(), __springRaf = 0, __springLast = 0;
+      function __springLoop(t) {
+        __springRaf = 0;
+        var dt = Math.min(0.032, Math.max(0.001, (t - __springLast) / 1000 || 0.016));
+        __springLast = t;
+        __springTasks.forEach(function (task) {
+          var settled = true;
+          for (var k in task.target) {
+            var x = task.state[k], v = task.vel[k] || 0, tg = task.target[k];
+            var a = -task.stiff * (x - tg) - task.damp * v;
+            v += a * dt; x += v * dt;
+            if (Math.abs(x - tg) < task.eps && Math.abs(v) < task.eps * 8) {
+              x = tg; v = 0;
+            } else settled = false;
+            task.state[k] = x; task.vel[k] = v;
+          }
+          task.apply(task.state);
+          if (settled) {
+            __springTasks.delete(task);
+            if (task.onDone) task.onDone();
+          }
+        });
+        if (__springTasks.size) __springRaf = requestAnimationFrame(__springLoop);
+      }
+      /* state: {channel: value}; drive to targets, apply(state) per frame. */
+      function __springDrive(state, targets, apply, opts) {
+        opts = opts || {};
+        if (reducedMotion) {
+          for (var k in targets) state[k] = targets[k];
+          apply(state);
+          if (opts.onDone) opts.onDone();
+          return null;
+        }
+        var task = state._springTask;
+        if (!task) {
+          task = state._springTask = { state: state, vel: {}, target: {},
+            apply: apply, stiff: opts.stiff || 170, damp: opts.damp || 21,
+            eps: opts.eps || 0.05, onDone: null };
+        }
+        task.apply = apply;
+        if (opts.stiff) task.stiff = opts.stiff;
+        if (opts.damp) task.damp = opts.damp;
+        if (opts.eps) task.eps = opts.eps;
+        task.onDone = opts.onDone || null;
+        for (var k2 in targets) task.target[k2] = targets[k2];
+        __springTasks.add(task);
+        if (!__springRaf) {
+          __springLast = performance.now();
+          __springRaf = requestAnimationFrame(__springLoop);
+        }
+        return task;
+      }
+      function __springSnap(state, values, apply) {
+        if (state._springTask) __springTasks.delete(state._springTask);
+        for (var k in values) { state[k] = values[k]; }
+        if (state._springTask) state._springTask.vel = {};
+        apply(state);
+      }
+
       /* The CSS motion tokens, mirrored for WAAPI: one spelling
          of each curve site-wide (see --ease-* in the stylesheet). */
       var EASE_ENTER = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -9801,7 +10033,7 @@
          Nothing is mapped yet; every album track still
          resolves to its preview. */
       var HOME_TRACKS = [
-        { src: "assets/bgm.m4a?v=20261225a", cover: "assets/bgm-cover.webp",
+        { src: "assets/bgm.m4a", cover: "assets/bgm-cover.webp",
           title: "主站音乐", sub: "主页 · 循环播放" }
       ];
       /* Activity songs the playlist can also reach. Picking
@@ -11615,7 +11847,25 @@
           function done(ok) {
             if (ok) {
               toast(t.ok);
-              if (t.swap === false) return; /* QQ number text: toast only */
+              if (t.swap === false) {
+                /* QQ 号码文字：只复制不跳转；文字弹簧弹一下，
+                   旁边的复制图标同步变对勾（v184 复制反馈）。 */
+                btn.classList.remove("copied");
+                void btn.offsetWidth;
+                btn.classList.add("copied");
+                var pair = $("#copy-qq");
+                if (pair && !pair.classList.contains("copied")) {
+                  var keep = pair.innerHTML;
+                  pair.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg>';
+                  pair.classList.add("copied");
+                  setTimeout(function () {
+                    pair.innerHTML = keep;
+                    pair.classList.remove("copied");
+                  }, 1200);
+                }
+                setTimeout(function () { btn.classList.remove("copied"); }, 560);
+                return;
+              }
               btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg>';
               btn.classList.remove("copied");
               void btn.offsetWidth; /* restart the pop on a rapid re-tap */
@@ -11696,6 +11946,24 @@
             el.textContent = String(to);
             return;
           }
+          /* 计数器（v184）：首次真实数字入场从 0 弹簧数到目标
+             （只数后端给的真值，无数据时整条仍隐藏不编数）；
+             之后的增量（踩一踩 +1）走下方里程表滚动。 */
+          if (!el._counted && from === 0 && to > 1) {
+            el._counted = true;
+            var cState = { n: 0 };
+            el.textContent = "0";
+            __springDrive(cState, { n: to }, function (st) {
+              if (el._value === to) {
+                el.textContent = String(Math.max(0, Math.round(st.n)));
+              }
+            }, { stiff: 42, damp: 13, eps: 0.4,
+                 onDone: function () {
+                   if (el._value === to) el.textContent = String(to);
+                 } });
+            return;
+          }
+          el._counted = true;
           var fromS = String(from), toS = String(to);
           var len = Math.max(fromS.length, toS.length);
           while (fromS.length < len) fromS = "0" + fromS;
@@ -21070,6 +21338,319 @@
         });
         var home = $("#lost-home");
         if (home) home.addEventListener("click", function () { navigate("home"); });
+      })();
+
+
+      /* ===== v184 五项落站（2026-12-30）=====
+         1 Pill 弹簧 Tabs（收藏/文档分区 + 筛选 chips）
+         2 分区头逐字浮现（计数器在 stats roll 里）
+         4 图标弹簧变形（播放/暂停、列表键变 X、爱心）
+         图案层在 CSS；地面为 v182 原逻辑（地色幕已撤）。全部共用
+         __springDrive 单 rAF；底栏拖动胶囊与音乐胶囊形态不动。 */
+      (function () {
+        /* ---- 弹簧指示器通用件：只写 transform ---- */
+        function makeIndicator(container, cls) {
+          var ind = document.createElement("span");
+          ind.className = cls;
+          ind.setAttribute("aria-hidden", "true");
+          ind.style.width = "100px";
+          ind.style.height = "44px";
+          ind.style.opacity = "0";
+          container.insertBefore(ind, container.firstChild);
+          var state = { x: 0, y: 0, w: 100, h: 44 };
+          var placed = false;
+          function apply(st) {
+            ind.style.transform = "translate(" + st.x.toFixed(2) + "px," +
+              st.y.toFixed(2) + "px) scale(" + (st.w / 100).toFixed(4) +
+              "," + (st.h / 44).toFixed(4) + ")";
+          }
+          function moveTo(btn, snap) {
+            if (!btn || !btn.offsetWidth) return false;
+            var target = { x: btn.offsetLeft, y: btn.offsetTop,
+              w: btn.offsetWidth, h: btn.offsetHeight };
+            ind.style.opacity = "1";
+            if (snap || !placed) {
+              placed = true;
+              __springSnap(state, target, apply);
+            } else {
+              __springDrive(state, target, apply,
+                { stiff: 210, damp: 23, eps: 0.08 });
+            }
+            return true;
+          }
+          return { moveTo: moveTo, el: ind,
+            get placed() { return placed; } };
+        }
+
+        /* ---- 1a 分区 Pill Tabs：点击弹簧滑过去并滚到分区，
+               滚动时 scroll-spy 同步指示器（不抢滚动） ---- */
+        $$("[data-pill-tabs]").forEach(function (nav) {
+          var tabs = $$(".pill-tab", nav);
+          if (!tabs.length) return;
+          var ind = makeIndicator(nav, "pill-ind");
+          var current = tabs[0];
+          var spyLockUntil = 0;
+          function setCurrent(tab, snap) {
+            current = tab;
+            tabs.forEach(function (t) {
+              t.setAttribute("aria-current", t === tab ? "true" : "false");
+            });
+            ind.moveTo(tab, snap);
+          }
+          function layout() { if (current) ind.moveTo(current, true); }
+          tabs.forEach(function (tab) {
+            tab.addEventListener("click", function () {
+              setCurrent(tab, false);
+              spyLockUntil = Date.now() + 900;
+              var target = $(tab.getAttribute("data-pill-target"));
+              if (target) {
+                target.scrollIntoView({
+                  behavior: reducedMotion ? "auto" : "smooth",
+                  block: "start"
+                });
+              }
+            });
+          });
+          /* 页面从隐藏变可见 / 尺寸变化时重新落位（隐藏时量不到） */
+          if ("IntersectionObserver" in window) {
+            new IntersectionObserver(function (entries) {
+              if (entries[0].isIntersecting) layout();
+            }).observe(nav);
+          }
+          if ("ResizeObserver" in window) {
+            new ResizeObserver(layout).observe(nav);
+          }
+          window.addEventListener("resize", layout);
+          /* scroll-spy：分区头进入视口上半区即同步 */
+          if ("IntersectionObserver" in window) {
+            var spy = new IntersectionObserver(function (entries) {
+              if (Date.now() < spyLockUntil) return;
+              entries.forEach(function (en) {
+                if (!en.isIntersecting) return;
+                var tab = tabs.filter(function (t) {
+                  return t.getAttribute("data-pill-target") === "#" + en.target.id;
+                })[0];
+                if (tab && tab !== current) setCurrent(tab, false);
+              });
+            }, { rootMargin: "-18% 0px -62% 0px" });
+            tabs.forEach(function (tab) {
+              var target = $(tab.getAttribute("data-pill-target"));
+              if (target) spy.observe(target);
+            });
+          }
+          layout();
+        });
+
+        /* ---- 1b 筛选 chips 弹簧指示器（专辑风格 / 文档分类） ---- */
+        ["#album-filters", "#doc-filter"].forEach(function (sel) {
+          var row = $(sel);
+          if (!row) return;
+          var ind = makeIndicator(row, "filter-ind");
+          function activeChip() {
+            return $('.fchip[aria-pressed="true"]', row) || $(".fchip", row);
+          }
+          function sync(snap) {
+            if (ind.moveTo(activeChip(), snap)) row.classList.add("has-ind");
+          }
+          row.addEventListener("click", function () {
+            /* 等既有筛选逻辑先翻 aria-pressed 再滑 */
+            requestAnimationFrame(function () { sync(false); });
+          });
+          if ("MutationObserver" in window) {
+            new MutationObserver(function () { sync(!ind.placed); })
+              .observe(row, { childList: true, attributes: true,
+                attributeFilter: ["aria-pressed", "hidden"] });
+          }
+          if ("IntersectionObserver" in window) {
+            new IntersectionObserver(function (entries) {
+              if (entries[0].isIntersecting) sync(!ind.placed);
+            }).observe(row);
+          }
+          if ("ResizeObserver" in window) {
+            new ResizeObserver(function () { sync(true); }).observe(row);
+          }
+          window.addEventListener("resize", function () { sync(true); });
+          sync(true);
+        });
+
+        /* ---- 2 分区头逐字浮现：图集/小说/随笔/往期活动 ---- */
+        if (!reducedMotion) {
+          var kinHeads = $$(".coll-sec-head h3");
+          kinHeads.forEach(function (h) {
+            if (h.children.length) return;
+            var text = h.textContent.trim();
+            if (!text || text.length > 12) return;
+            h.setAttribute("aria-label", text);
+            h.classList.add("kin");
+            h.textContent = "";
+            text.split("").forEach(function (ch, i) {
+              var sp = document.createElement("span");
+              sp.className = "tg-w";
+              sp.setAttribute("aria-hidden", "true");
+              sp.style.setProperty("--i", i);
+              sp.textContent = ch;
+              h.appendChild(sp);
+            });
+          });
+          if ("IntersectionObserver" in window) {
+            var kinIO = new IntersectionObserver(function (entries) {
+              entries.forEach(function (en) {
+                if (en.isIntersecting) {
+                  en.target.classList.add("kin-in");
+                  kinIO.unobserve(en.target);
+                }
+              });
+            }, { threshold: 0.55 });
+            kinHeads.forEach(function (h) {
+              if (h.classList.contains("kin")) kinIO.observe(h);
+            });
+            /* 兜底：观察丢帧也不能让标题一直藏着 */
+            setTimeout(function () {
+              kinHeads.forEach(function (h) {
+                var r = h.getBoundingClientRect();
+                if (r.height && r.bottom > 0 && r.top < window.innerHeight) {
+                  h.classList.add("kin-in");
+                }
+              });
+            }, 2600);
+          } else {
+            kinHeads.forEach(function (h) { h.classList.add("kin-in"); });
+          }
+        }
+
+        /* ---- 4a 播放/暂停线条变形：三角两边 ↔ 双竖线，
+               端点线性插值 + 弹簧进度，中途反向保留速度 ---- */
+        function morphPlayPause(btn, isPlaying) {
+          if (!btn) return;
+          var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("viewBox", "0 0 24 24");
+          svg.setAttribute("fill", "none");
+          svg.setAttribute("stroke", "currentColor");
+          svg.setAttribute("stroke-width", "2.5");
+          svg.setAttribute("stroke-linecap", "round");
+          svg.setAttribute("stroke-linejoin", "round");
+          svg.setAttribute("aria-hidden", "true");
+          svg.classList.add("morph-svg");
+          var pA = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          var pB = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          var pC = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          svg.appendChild(pA); svg.appendChild(pB); svg.appendChild(pC);
+          /* play: (9,6.8)->(17.4,12) / (9,17.2)->(17.4,12)
+             pause:(9.4,6.8)->(9.4,17.2) / (14.6,6.8)->(14.6,17.2) */
+          var A0 = [9, 6.8, 17.4, 12], A1 = [9.4, 6.8, 9.4, 17.2];
+          var B0 = [9, 17.2, 17.4, 12], B1 = [14.6, 6.8, 14.6, 17.2];
+          /* 第三线：三角左竖边，变形时滑成右竖线（与斜边重合） */
+          var C0 = [9, 6.8, 9, 17.2], C1 = [14.6, 6.8, 14.6, 17.2];
+          function lerp(a, b, t) { return a + (b - a) * t; }
+          function draw(st) {
+            var t = st.p;
+            pA.setAttribute("d", "M" + lerp(A0[0], A1[0], t).toFixed(2) + " " +
+              lerp(A0[1], A1[1], t).toFixed(2) + "L" +
+              lerp(A0[2], A1[2], t).toFixed(2) + " " +
+              lerp(A0[3], A1[3], t).toFixed(2));
+            pB.setAttribute("d", "M" + lerp(B0[0], B1[0], t).toFixed(2) + " " +
+              lerp(B0[1], B1[1], t).toFixed(2) + "L" +
+              lerp(B0[2], B1[2], t).toFixed(2) + " " +
+              lerp(B0[3], B1[3], t).toFixed(2));
+            pC.setAttribute("d", "M" + lerp(C0[0], C1[0], t).toFixed(2) + " " +
+              lerp(C0[1], C1[1], t).toFixed(2) + "L" +
+              lerp(C0[2], C1[2], t).toFixed(2) + " " +
+              lerp(C0[3], C1[3], t).toFixed(2));
+          }
+          var state = { p: isPlaying() ? 1 : 0 };
+          draw(state);
+          var glyphHost = $(".bgm-glyph", btn) || btn;
+          glyphHost.appendChild(svg);
+          btn.classList.add("morph-on");
+          return {
+            sync: function () {
+              __springDrive(state, { p: isPlaying() ? 1 : 0 }, draw,
+                { stiff: 260, damp: 24, eps: 0.002 });
+            }
+          };
+        }
+        var bgmBtn = $("#bgm-btn");
+        if (bgmBtn) {
+          var bgmMorph = morphPlayPause(bgmBtn, function () {
+            return bgmBtn.getAttribute("aria-pressed") === "true";
+          });
+          if ("MutationObserver" in window) {
+            new MutationObserver(function () { bgmMorph.sync(); })
+              .observe(bgmBtn, { attributes: true,
+                attributeFilter: ["aria-pressed"] });
+          }
+        }
+        var mpBtn = $("#mp-play"), mpRoot = $("#miniplayer");
+        if (mpBtn && mpRoot) {
+          var mpMorph = morphPlayPause(mpBtn, function () {
+            return mpRoot.classList.contains("playing");
+          });
+          if ("MutationObserver" in window) {
+            new MutationObserver(function () { mpMorph.sync(); })
+              .observe(mpRoot, { attributes: true,
+                attributeFilter: ["class"] });
+          }
+        }
+
+        /* ---- 4b 列表键三线 ↔ X（播放列表开合即菜单/关闭变形） ---- */
+        var listBtn = $("#bgm-list-btn"), capsule = $("#bgm-capsule");
+        if (listBtn && capsule) {
+          var lsvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          lsvg.setAttribute("viewBox", "0 0 24 24");
+          lsvg.setAttribute("fill", "none");
+          lsvg.setAttribute("stroke", "currentColor");
+          lsvg.setAttribute("stroke-width", "2.4");
+          lsvg.setAttribute("stroke-linecap", "round");
+          lsvg.setAttribute("aria-hidden", "true");
+          lsvg.classList.add("morph-svg");
+          var lines = [0, 1, 2].map(function () {
+            var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            lsvg.appendChild(path);
+            return path;
+          });
+          /* list: 三横线(带左点位收进线头) / X: 上下线转对角、中线缩没 */
+          var L0 = [[5, 6.5, 19, 6.5], [5, 12, 19, 12], [5, 17.5, 19, 17.5]];
+          var L1 = [[6.5, 6.5, 17.5, 17.5], [12, 12, 12, 12], [6.5, 17.5, 17.5, 6.5]];
+          function lerp2(a, b, t) { return a + (b - a) * t; }
+          function drawList(st) {
+            lines.forEach(function (path, i) {
+              var a = L0[i], b = L1[i], t = st.p;
+              path.setAttribute("d",
+                "M" + lerp2(a[0], b[0], t).toFixed(2) + " " +
+                lerp2(a[1], b[1], t).toFixed(2) + "L" +
+                lerp2(a[2], b[2], t).toFixed(2) + " " +
+                lerp2(a[3], b[3], t).toFixed(2));
+              path.style.opacity = i === 1 ? String(1 - t) : "1";
+            });
+          }
+          var listState = { p: capsule.classList.contains("list-open") ? 1 : 0 };
+          drawList(listState);
+          listBtn.innerHTML = "";
+          listBtn.appendChild(lsvg);
+          if ("MutationObserver" in window) {
+            new MutationObserver(function () {
+              __springDrive(listState,
+                { p: capsule.classList.contains("list-open") ? 1 : 0 },
+                drawList, { stiff: 260, damp: 24, eps: 0.002 });
+            }).observe(capsule, { attributes: true,
+              attributeFilter: ["class"] });
+          }
+        }
+
+        /* ---- 4c 爱心点赞弹簧缩放（委托，列表重渲染不丢） ---- */
+        document.addEventListener("click", function (e) {
+          var btn = e.target && e.target.closest
+            ? e.target.closest(".msg-like-btn") : null;
+          if (!btn || reducedMotion) return;
+          var svg = btn.querySelector("svg");
+          if (!svg) return;
+          var st = { s: 0.55 };
+          svg.style.transform = "scale(0.55)";
+          __springDrive(st, { s: 1 }, function (state) {
+            svg.style.transform = "scale(" + state.s.toFixed(3) + ")";
+          }, { stiff: 320, damp: 17, eps: 0.002,
+               onDone: function () { svg.style.transform = ""; } });
+        }, true);
       })();
 
       /* Continuous effects pause off-screen and in a hidden tab. */
