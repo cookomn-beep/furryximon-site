@@ -7024,6 +7024,248 @@
         html.js .kin.kin-in .tg-w { transition: none; }
         .pill-ind, .filter-ind { will-change: auto; }
       }
+      /* ===== 设计仓库试玩二 · 9 项落站（2026-12-31）=====
+         只抽参数原生复刻，不引库。已有同类实现（hero scrub、
+         分区头逐字、今日一曲流光、计数里程表、toast 堆叠、
+         coverflow/详情弹簧拖拽）保留原样，本层只补缺口：
+         Chroma 推导、目录预览 scrub 视差、留言预览弹簧横拖、
+         今日一曲歌名逐字、流光巡游目录卡/（流动渐变画布
+         已于 2026-12-31 按站主决定撤除，见下方第 4 项注）
+         活动入口、点赞数逐位滚动、往期活动/长文目录折叠、
+         toast 下滑关闭+按住暂停。定版颜色不改，推导色只供
+         本层新组件使用。 */
+
+      /* --- 1 Chroma 配色推导：一个基色推导整套色阶与语义色。
+             深浅主题共用同一套 color-mix 比例，light-dark()
+             随 color-scheme（含手动 data-theme）切换；无
+             color-mix/light-dark 的引擎吃前一行静态回退。 --- */
+      :root {
+        --seed: #2f669f;            /* 基色：定版 accent */
+        --seed-ice: #7fb2d9;        /* 冰蓝 */
+        --seed-gold: #d9a441;       /* 暖金 */
+        --seed-navy: #0d2138;       /* 深蓝 */
+        --ch-50: #eef4f9;  --ch-50: color-mix(in oklab, var(--seed) 6%, white);
+        --ch-100: #dce9f3; --ch-100: color-mix(in oklab, var(--seed) 13%, white);
+        --ch-200: #b9d2e7; --ch-200: color-mix(in oklab, var(--seed) 30%, white);
+        --ch-300: #8fb6d6; --ch-300: color-mix(in oklab, var(--seed) 52%, white);
+        --ch-400: #5d8fbc; --ch-400: color-mix(in oklab, var(--seed) 76%, white);
+        --ch-500: var(--seed);
+        --ch-600: #28567f; --ch-600: color-mix(in oklab, var(--seed) 84%, black);
+        --ch-700: #214663; --ch-700: color-mix(in oklab, var(--seed) 68%, black);
+        --ch-800: #1a364e; --ch-800: color-mix(in oklab, var(--seed) 52%, black);
+        --ch-900: #12273a; --ch-900: color-mix(in oklab, var(--seed) 36%, black);
+        --ch-950: #0b1a29; --ch-950: color-mix(in oklab, var(--seed) 24%, black);
+        /* 语义色：底 / 面 / 边 / 弱字 / 强调 / 暖金 */
+        --sem-bg: #f2f3f5;
+        --sem-bg: light-dark(var(--ch-50),
+          color-mix(in oklab, var(--seed-navy) 46%, black));
+        --sem-surface: #ffffff;
+        --sem-surface: light-dark(white,
+          color-mix(in oklab, var(--seed-navy) 62%, black));
+        --sem-border: rgba(38, 44, 54, 0.12);
+        --sem-border: light-dark(
+          color-mix(in oklab, var(--seed) 18%, transparent),
+          color-mix(in oklab, var(--seed-ice) 26%, transparent));
+        --sem-ink-weak: rgba(38, 44, 54, 0.72);
+        --sem-ink-weak: light-dark(var(--ch-700), var(--ch-200));
+        --sem-accent: #2f669f;
+        --sem-accent: light-dark(var(--seed), var(--seed-ice));
+        --sem-gold: #a97a24;
+        --sem-gold: light-dark(
+          color-mix(in oklab, var(--seed-gold) 78%, #6e4710),
+          var(--seed-gold));
+        --sem-gold-soft: rgba(217, 164, 65, 0.16);
+        --sem-gold-soft: color-mix(in oklab, var(--seed-gold) 18%, transparent);
+      }
+
+      /* --- 4 Paper 流动渐变已撤（2026-12-31 站主决定）：
+             目录区/往期活动区背后的渐变画布是目录章节顶部
+             横向硬线的根因（画布矩形上边 + 径向遮罩边缘残留
+             不透明度），且站主要求地面/章节过渡不用渐变、
+             不要过渡带。章节背景改与地面同一纯色衔接，
+             深蓝区到目录区无分界线。 --- */
+
+      /* --- 6 Magic 流光边框：JS 注入 .beam-ring，一次只亮一张，
+             在目录四卡与活动入口之间巡游，不常驻全站。 --- */
+      .beam-ring {
+        position: absolute; inset: 0; z-index: 3; border-radius: inherit;
+        padding: 1.5px; pointer-events: none; opacity: 0;
+        transition: opacity 480ms ease;
+        background: conic-gradient(from var(--beam-a),
+          transparent 0deg 248deg,
+          color-mix(in oklab, var(--seed-ice) 22%, transparent) 282deg,
+          var(--seed-ice) 318deg, var(--sem-gold) 338deg,
+          #ffffff 350deg, transparent 360deg);
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        mask-composite: exclude;
+      }
+      .beam-on > .beam-ring { opacity: 1; animation: beam-spin 5.5s linear infinite; }
+      .archive-card { position: relative; }
+
+      /* --- 8 Animate 折叠：往期活动 + 长文目录。高度由 JS 弹簧
+             驱动（只写 height/opacity），内容默认展开可达。 --- */
+      .fold-btn {
+        margin-left: auto; flex: none; display: inline-flex; align-items: center;
+        gap: 5px; min-height: 36px; padding: 6px 12px; border-radius: 999px;
+        font-size: var(--fs-s); font-weight: 600; color: var(--sem-ink-weak);
+        background: var(--sem-gold-soft);
+        box-shadow: inset 0 0 0 1px var(--sem-border);
+        -webkit-tap-highlight-color: transparent;
+      }
+      .fold-btn svg { width: 13px; height: 13px; transition: transform 320ms var(--ease-enter); }
+      .fold-btn[aria-expanded="false"] svg { transform: rotate(-90deg); }
+      .fold-body { overflow: hidden; }
+      .fold-body[hidden] { display: none; }
+      .reader-toc {
+        margin: 0 0 22px; padding: 12px 14px; border-radius: var(--r-m);
+        background: var(--sem-surface);
+        box-shadow: inset 0 0 0 1px var(--sem-border);
+      }
+      .reader-toc-head {
+        display: flex; align-items: center; gap: 8px; width: 100%;
+        font-size: var(--fs-s); font-weight: 700; letter-spacing: 0.08em;
+        color: var(--sem-ink-weak); text-align: left; min-height: 36px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .reader-toc-head svg { width: 13px; height: 13px; margin-left: auto;
+        transition: transform 320ms var(--ease-enter); }
+      .reader-toc-head[aria-expanded="false"] svg { transform: rotate(-90deg); }
+      .reader-toc-list { display: flex; flex-direction: column; }
+      .reader-toc-list button {
+        text-align: left; padding: 8px 4px; min-height: 40px;
+        font-size: var(--fs-l); color: var(--ink);
+        border-top: 1px solid var(--sem-border);
+        -webkit-tap-highlight-color: transparent;
+      }
+      .reader-toc-list button.lv3 { padding-left: 20px; color: var(--sem-ink-weak); }
+
+      /* --- 7 NumberFlow 点赞数：逐位里程表（计数已同款） --- */
+      .like-num { display: inline-flex; font-variant-numeric: tabular-nums; }
+      .like-num .odo-d {
+        display: inline-block; height: 1em; overflow: hidden; line-height: 1;
+      }
+      .like-num .odo-strip {
+        display: flex; flex-direction: column;
+        transition: transform 420ms var(--ease-enter);
+      }
+      .like-num .odo-strip i {
+        height: 1em; line-height: 1; font-style: normal; text-align: center;
+      }
+
+      /* --- 5 React Bits 逐字：今日一曲歌名换曲时逐字上浮去模糊
+             （章节/分区头已有同款 kin/tg-w，此处只补动态歌名）。
+             手机端 filter 由既有规则收敛，这里位移+透明为主。 --- */
+      .today-title .kin-ch {
+        display: inline-block; opacity: 0;
+        transform: translateY(8px);
+        animation: kin-rise 420ms var(--ease-enter) calc(var(--i, 0) * 26ms) forwards;
+      }
+      @keyframes kin-rise {
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      /* --- 3 Motion 弹簧拖拽：留言预览卡横拖换一对。
+             pan-y 保住纵向滚动，横向交给 JS 弹簧。 --- */
+      .gb-drag-card { touch-action: pan-y; }
+      #home-gb-prev { will-change: auto; }
+      .gb-drag-card.gb-dragging #home-gb-prev { will-change: transform, opacity; }
+
+      /* --- 9 Sonner 堆叠补强：下滑关闭、按住暂停计时 --- */
+      .toast-item { touch-action: pan-x; }
+
+      /* --- 迷你播放器定版（2026-12-31 站主选定）：A 紧凑胶囊
+             两行布局（主行封面/标题/控制 + 预留进度区）+
+             光点拖尾进度条。进度区高度固定、气泡活在预留区内，
+             拖动时本体 transform 锁定、尺寸不变、不遮内容，
+             松手 seek 后继续播放（JS 见 miniplayer-scrub）。
+             无布局/样式切换器，正式卡片只有这一种形态。 --- */
+      .miniplayer {
+        flex-wrap: wrap; border-radius: 26px;
+        padding: 10px 14px 4px; gap: 0 6px;
+      }
+      .miniplayer.mp-scrub-lock {
+        transform: none !important;
+        transition: opacity var(--dur-fade) ease !important;
+      }
+      /* 进度区从绝对定位底边条改回流内整行：高度恒定 42px，
+         轨道在下、气泡在上，拖动全程几何零变化。 */
+      .mp-prog {
+        position: relative; left: auto; right: auto; bottom: auto;
+        flex: 0 0 100%; height: 42px; margin-top: 2px;
+      }
+      .mp-prog::before, .mp-prog i { top: 29px; height: 3px; }
+      .mp-prog::before { background: rgba(127, 178, 217, 0.28); }
+      .mp-prog i {
+        background: linear-gradient(90deg,
+          rgba(127, 178, 217, 0.15), var(--seed-ice) 55%,
+          var(--seed-gold));
+      }
+      /* 拖动/悬停/聚焦不改轨道粗细与位置：几何恒定优先。 */
+      .mp-prog:hover::before, .mp-prog:hover i,
+      .mp-prog.scrubbing::before, .mp-prog.scrubbing i,
+      .mp-prog:focus-visible::before, .mp-prog:focus-visible i {
+        height: 3px; top: 29px;
+      }
+      /* 光点拖尾：96px 暖金模糊尾迹贴在光点左侧（试玩页参数）。 */
+      .mp-trail {
+        position: absolute; top: 30.5px; left: 0; z-index: 1;
+        width: 96px; height: 12px; border-radius: 999px;
+        transform: translate(-100%, -50%);
+        background: linear-gradient(90deg, transparent,
+          rgba(217, 164, 65, 0.55));
+        filter: blur(5px); pointer-events: none;
+      }
+      /* 光点头常亮（彗星头），不再只在拖动时出现。 */
+      .mp-thumb {
+        position: absolute; top: 30.5px; left: 0; z-index: 2;
+        width: 13px; height: 13px; border-radius: 50%;
+        background: #fff8e6; pointer-events: none; opacity: 1;
+        box-shadow: 0 0 12px 4px rgba(232, 192, 122, 0.9),
+          0 0 30px 8px rgba(232, 192, 122, 0.35);
+        transform: translate(-50%, -50%);
+      }
+      .mp-thumb.settle { animation: mp-settle 320ms ease-out; }
+      @keyframes mp-settle { 0% { scale: 1.45; } 100% { scale: 1; } }
+      /* 时间气泡：只在拖动/键盘调节时显形，位于预留区顶部，
+         不推挤布局、不遮页面内容。 */
+      .mp-bubble {
+        position: absolute; top: 0; bottom: auto; left: 50%; z-index: 3;
+        transform: translate(-50%, 2px); opacity: 0; pointer-events: none;
+        padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+        font-size: var(--fs-xs); font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #ffe9bb; background: rgba(4, 10, 26, 0.92);
+        box-shadow: inset 0 0 0 1px rgba(232, 192, 122, 0.6),
+          0 6px 18px rgba(13, 33, 56, 0.35);
+        transition: opacity 160ms ease, transform 200ms var(--ease-enter);
+      }
+      .mp-prog.scrubbing .mp-bubble { opacity: 1; transform: translate(-50%, 0); }
+      /* 胶囊增高约 36px：页脚留白与 toast 位置同步上移。 */
+      body.mini-on footer.site {
+        padding-bottom: calc(var(--tab-h, 104px) + 132px);
+      }
+      body.mini-on .toast, body.mini-on .toast-stack {
+        bottom: calc(max(10px, env(safe-area-inset-bottom, 0px),
+          var(--bottom-padding, 0px)) + 220px);
+      }
+      @media (min-width: 900px) {
+        body.mini-on footer.site { padding-bottom: 164px; }
+        body.mini-on .toast, body.mini-on .toast-stack { bottom: 154px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .beam-on > .beam-ring { animation: none; opacity: 0; }
+        .today-title .kin-ch { animation: none; opacity: 1; transform: none; }
+        .like-num .odo-strip { transition: none; }
+        .fold-btn svg, .reader-toc-head svg { transition: none; }
+        .mp-thumb, .mp-bubble { transition: none; }
+        .mp-thumb.settle { animation: none; }
+      }
+      @media print {
+        .beam-ring, .mp-bubble, .mp-thumb, .mp-trail, .fold-btn { display: none !important; }
+      }
       @media print {
         .pattern-layer, .pill-tabs { display: none !important; }
       }
@@ -15471,7 +15713,55 @@
         if (gbLikeBusy[msg.id]) btn.setAttribute("aria-disabled", "true");
         else btn.removeAttribute("aria-disabled");
         var label = btn.querySelector("span");
-        if (label) label.textContent = "点赞" + (msg.likes ? " " + msg.likes : "");
+        if (label) {
+          /* NumberFlow: the count rolls digit by digit only when
+             the real value changes (optimistic paint, server
+             confirm, rollback); first paint and reduced motion
+             land as plain text. Settles back to plain text. */
+          var prevN = typeof btn._likeN === "number" ? btn._likeN : null;
+          btn._likeN = msg.likes;
+          var plain = "点赞" + (msg.likes ? " " + msg.likes : "");
+          if (prevN === null || prevN === msg.likes || reducedMotion) {
+            label.textContent = plain;
+          } else {
+            var fromS = String(prevN), toS = String(msg.likes);
+            var len = Math.max(fromS.length, toS.length);
+            while (fromS.length < len) fromS = "0" + fromS;
+            while (toS.length < len) toS = "0" + toS;
+            var up = msg.likes > prevN, cols = "";
+            for (var di = 0; di < len; di++) {
+              var a = Number(fromS[di]), b = Number(toS[di]);
+              if (a === b) {
+                cols += '<span class="odo-d" aria-hidden="true">' +
+                  '<span class="odo-strip"><i>' + b + "</i></span></span>";
+              } else if (up) {
+                cols += '<span class="odo-d" aria-hidden="true">' +
+                  '<span class="odo-strip" data-roll="-1em" style="transition-delay:' +
+                  ((len - 1 - di) * 40) + 'ms"><i>' + a + "</i><i>" + b +
+                  "</i></span></span>";
+              } else {
+                cols += '<span class="odo-d" aria-hidden="true">' +
+                  '<span class="odo-strip" data-roll="0" style="transform:translateY(-1em);transition-delay:' +
+                  ((len - 1 - di) * 40) + 'ms"><i>' + b + "</i><i>" + a +
+                  "</i></span></span>";
+              }
+            }
+            label.innerHTML = '点赞 <span class="like-num">' + cols + "</span>";
+            requestAnimationFrame(function () {
+              requestAnimationFrame(function () {
+                $$(".odo-strip[data-roll]", label).forEach(function (s) {
+                  s.style.transform = "translateY(" + s.getAttribute("data-roll") + ")";
+                });
+              });
+            });
+            clearTimeout(btn._likeTimer);
+            btn._likeTimer = setTimeout(function () {
+              if (btn._likeN === msg.likes && label.isConnected) {
+                label.textContent = plain;
+              }
+            }, 420 + len * 40 + 90);
+          }
+        }
       }
       function gbRollbackLike(btn, msg, id, target, prevLikes) {
         if (target) delete gbLiked[id]; else gbLiked[id] = true;
@@ -22014,6 +22304,509 @@
           fxIO.observe(el);
         });
       }
+
+      /* ===== 设计仓库试玩二 · 9 项落站 JS（2026-12-31）=====
+         每节独立 try/catch：一节出问题不拖垮主站。全部复用
+         既有 __springDrive 单 rAF 与 toast/留言预览全局件，
+         不新增常驻动画：滚动时流动画布与流光巡游暂停。 */
+      (function () {
+        function safe(name, fn) {
+          try { fn(); } catch (err) {
+            if (window.console) console.warn("v202 " + name, err);
+          }
+        }
+        var scrollingNow = false, scrollEndTimer = null;
+        window.addEventListener("scroll", function () {
+          scrollingNow = true;
+          clearTimeout(scrollEndTimer);
+          scrollEndTimer = setTimeout(function () { scrollingNow = false; }, 200);
+        }, { passive: true });
+
+        /* --- 2 GSAP scrub 升级：目录预览图 + 页头幽灵数字随
+               滚动进度视差。单 rAF、只写 transform、位置推导
+               （快滑直接落位，无队列追赶）；hero scrub 不动。 --- */
+        safe("scrub", function () {
+          if (reducedMotion) return;
+          var targets = [];
+          $$(".b-row .b-prev img").forEach(function (img, i) {
+            targets.push({ el: img, amp: 4 + (i % 4) * 1.4, y: null, on: false });
+          });
+          $$(".ghost-no").forEach(function (g) {
+            targets.push({ el: g, amp: -11, y: null, on: false });
+          });
+          if (!targets.length) return;
+          var raf = 0;
+          function frame() {
+            raf = 0;
+            var vh = window.innerHeight || 1;
+            targets.forEach(function (t) {
+              if (!t.on) return;
+              var r = t.el.getBoundingClientRect();
+              if (!r.height) return;
+              var p = (r.top + r.height / 2 - vh / 2) / (vh / 2);
+              p = Math.max(-1, Math.min(1, p));
+              var y = Math.round(-p * t.amp * 4) / 4;
+              if (y !== t.y) {
+                t.y = y;
+                t.el.style.transform = "translate3d(0," + y + "px,0)";
+              }
+            });
+          }
+          function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+          if ("IntersectionObserver" in window) {
+            var io = new IntersectionObserver(function (entries) {
+              entries.forEach(function (en) {
+                targets.forEach(function (t) {
+                  if (t.el === en.target) t.on = en.isIntersecting;
+                });
+              });
+              kick();
+            }, { rootMargin: "18% 0px" });
+            targets.forEach(function (t) { io.observe(t.el); });
+          } else {
+            targets.forEach(function (t) { t.on = true; });
+          }
+          window.addEventListener("scroll", kick, { passive: true });
+          window.addEventListener("resize", kick, { passive: true });
+          kick();
+        });
+
+        /* --- 4 Paper 流动渐变已撤（2026-12-31）：不再注入
+               章节背景画布，目录/往期活动区与地面同为纯色，
+               无渐变带、无硬边。 --- */
+
+        /* --- 6 Magic 流光巡游：目录四卡 + 活动入口，一次只亮
+               一张，每 6s 轮到下一张可见的；滚动/切后台暂停。 --- */
+        safe("beam", function () {
+          if (reducedMotion) return;
+          var cards = $$(".b-row, .archive-card");
+          if (!cards.length) return;
+          cards.forEach(function (card) {
+            var ring = document.createElement("i");
+            ring.className = "beam-ring";
+            ring.setAttribute("aria-hidden", "true");
+            card.appendChild(ring);
+            card._beamVisible = false;
+          });
+          if ("IntersectionObserver" in window) {
+            var io = new IntersectionObserver(function (entries) {
+              entries.forEach(function (en) {
+                en.target._beamVisible = en.isIntersecting;
+                if (!en.isIntersecting) en.target.classList.remove("beam-on");
+              });
+            }, { threshold: 0.35 });
+            cards.forEach(function (c) { io.observe(c); });
+          } else {
+            cards.forEach(function (c) { c._beamVisible = true; });
+          }
+          var idx = -1;
+          function rotate() {
+            if (document.hidden || scrollingNow) return;
+            var vis = cards.filter(function (c) {
+              return c._beamVisible && !c.hidden;
+            });
+            if (!vis.length) return;
+            idx = (idx + 1) % vis.length;
+            cards.forEach(function (c) { c.classList.remove("beam-on"); });
+            vis[idx].classList.add("beam-on");
+          }
+          setTimeout(rotate, 900);
+          setInterval(rotate, 6000);
+        });
+
+        /* --- 8 Animate 折叠：弹簧高度 + 内容淡入。 --- */
+        function makeFold(btn, body, labelOpen, labelClosed) {
+          var open = true, state = { h: 0, o: 1 };
+          function paintLabel() {
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+            var t = btn.querySelector("[data-fold-label]");
+            if (t) t.textContent = open ? labelOpen : labelClosed;
+          }
+          btn.addEventListener("click", function () {
+            open = !open;
+            paintLabel();
+            if (reducedMotion) {
+              body.hidden = !open;
+              body.style.height = ""; body.style.opacity = "";
+              return;
+            }
+            if (open) {
+              body.hidden = false;
+              var target = body.scrollHeight;
+              state.h = 0; state.o = 0;
+              body.style.height = "0px"; body.style.opacity = "0";
+              __springDrive(state, { h: target, o: 1 }, function (st) {
+                body.style.height = Math.max(0, st.h) + "px";
+                body.style.opacity = String(Math.max(0, Math.min(1, st.o)));
+              }, { stiff: 170, damp: 24, eps: 0.4, onDone: function () {
+                if (open) { body.style.height = ""; body.style.opacity = ""; }
+              } });
+            } else {
+              state.h = body.scrollHeight; state.o = 1;
+              body.style.height = state.h + "px";
+              __springDrive(state, { h: 0, o: 0 }, function (st) {
+                body.style.height = Math.max(0, st.h) + "px";
+                body.style.opacity = String(Math.max(0, Math.min(1, st.o)));
+              }, { stiff: 190, damp: 26, eps: 0.4, onDone: function () {
+                if (!open) {
+                  body.hidden = true;
+                  body.style.height = ""; body.style.opacity = "";
+                }
+              } });
+            }
+          });
+          paintLabel();
+        }
+        safe("fold-archive", function () {
+          var sec = $("#archive-sec");
+          if (!sec) return;
+          var head = $(".coll-sec-head", sec);
+          var cards = $$(".archive-card", sec);
+          if (!head || !cards.length) return;
+          var body = document.createElement("div");
+          body.className = "fold-body";
+          body.id = "archive-fold-body";
+          body.setAttribute("role", "region");
+          body.setAttribute("aria-label", "往期活动列表");
+          sec.insertBefore(body, cards[0]);
+          cards.forEach(function (c) { body.appendChild(c); });
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "fold-btn pressable";
+          btn.setAttribute("aria-controls", "archive-fold-body");
+          btn.innerHTML = '<span data-fold-label>收起</span>' +
+            '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+            '<path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" ' +
+            'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          head.appendChild(btn);
+          makeFold(btn, body, "收起", "展开");
+        });
+        safe("fold-reader-toc", function () {
+          var bodyEl = $("#doc-reader-body");
+          if (!bodyEl || !("MutationObserver" in window)) return;
+          var toc = null;
+          function build() {
+            if (toc && toc.parentNode) toc.parentNode.removeChild(toc);
+            toc = null;
+            var heads = $$("h2, h3", bodyEl).filter(function (h) {
+              return h.textContent.trim();
+            });
+            if (heads.length < 3) return;
+            toc = document.createElement("nav");
+            toc.className = "reader-toc";
+            toc.setAttribute("aria-label", "本篇目录");
+            var headBtn = document.createElement("button");
+            headBtn.type = "button";
+            headBtn.className = "reader-toc-head";
+            headBtn.innerHTML = "<span data-fold-label>目录 · 收起</span>" +
+              '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+              '<path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.2" ' +
+              'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            var list = document.createElement("div");
+            list.className = "fold-body reader-toc-list";
+            list.id = "reader-toc-list";
+            headBtn.setAttribute("aria-controls", "reader-toc-list");
+            heads.forEach(function (h, i) {
+              if (!h.id) h.id = "reader-h-" + i;
+              h.style.scrollMarginTop = "18px";
+              var b = document.createElement("button");
+              b.type = "button";
+              if (h.tagName === "H3") b.className = "lv3";
+              b.textContent = h.textContent.trim();
+              b.addEventListener("click", function () {
+                h.scrollIntoView({
+                  behavior: reducedMotion ? "auto" : "smooth",
+                  block: "start"
+                });
+              });
+              list.appendChild(b);
+            });
+            toc.appendChild(headBtn);
+            toc.appendChild(list);
+            bodyEl.parentNode.insertBefore(toc, bodyEl);
+            makeFold(headBtn, list, "目录 · 收起", "目录 · 展开");
+          }
+          new MutationObserver(build).observe(bodyEl, { childList: true });
+          build();
+        });
+
+        /* --- 5 React Bits 逐字：今日一曲歌名换曲逐字浮现。
+               长歌名不拆（保住省略号），拆完溢出即还原纯文本。 --- */
+        safe("kin-today", function () {
+          var titleEl = $("#today-title");
+          if (!titleEl || reducedMotion || !("MutationObserver" in window)) return;
+          var splitting = false, lastText = "";
+          function split() {
+            if (splitting) return;
+            var text = titleEl.textContent.trim();
+            if (!text || text === lastText || text.length > 30) return;
+            if (titleEl.querySelector(".kin-ch")) return;
+            lastText = text;
+            splitting = true;
+            titleEl.setAttribute("aria-label", text);
+            titleEl.textContent = "";
+            text.split("").forEach(function (ch, i) {
+              var sp = document.createElement("span");
+              sp.className = "kin-ch";
+              sp.setAttribute("aria-hidden", "true");
+              sp.style.setProperty("--i", i);
+              sp.textContent = ch === " " ? "\u00A0" : ch;
+              titleEl.appendChild(sp);
+            });
+            if (titleEl.scrollWidth > titleEl.clientWidth + 2) {
+              titleEl.textContent = text;
+              titleEl.removeAttribute("aria-label");
+            }
+            splitting = false;
+          }
+          new MutationObserver(split).observe(titleEl,
+            { childList: true, characterData: true, subtree: true });
+          split();
+        });
+
+        /* --- 3 Motion 弹簧拖拽：留言预览卡横拖换一对留言。
+               跟手橡皮筋、松手按甩出速度决定换/回，弹簧刚度
+               210 / 阻尼 24；纵向滚动与点开留言板不受影响。 --- */
+        safe("gb-drag", function () {
+          var prev = $("#home-gb-prev");
+          var card = prev && prev.closest ? prev.closest("a") : null;
+          if (!prev || !card || reducedMotion) return;
+          card.classList.add("gb-drag-card");
+          var state = { x: 0, o: 1 };
+          function apply(st) {
+            prev.style.transform = st.x ? "translate3d(" + st.x.toFixed(1) + "px,0,0)" : "";
+            prev.style.opacity = st.o < 1 ? String(Math.max(0, st.o)) : "";
+          }
+          function springTo(x, o, velX, onDone) {
+            var task = __springDrive(state, { x: x, o: o }, apply,
+              { stiff: 210, damp: 24, eps: 0.3, onDone: onDone || null });
+            if (task && velX) task.vel.x = velX;
+          }
+          var drag = null, suppressClick = false;
+          card.addEventListener("pointerdown", function (e) {
+            drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY,
+              locked: false, lastX: e.clientX, lastT: performance.now(), vx: 0 };
+          }, { passive: true });
+          card.addEventListener("pointermove", function (e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+            if (!drag.locked) {
+              if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.3) {
+                drag = null; return;
+              }
+              if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy)) return;
+              drag.locked = true;
+              card.classList.add("gb-dragging");
+              try { card.setPointerCapture(e.pointerId); } catch (err) {}
+            }
+            var now = performance.now();
+            if (now > drag.lastT) {
+              drag.vx = 0.7 * drag.vx + 0.3 *
+                ((e.clientX - drag.lastX) / Math.max(now - drag.lastT, 4));
+              drag.lastX = e.clientX; drag.lastT = now;
+            }
+            state.x = dx * 0.45;
+            state.o = 1 - Math.min(0.45, Math.abs(dx) / 320);
+            apply(state);
+          }, { passive: true });
+          function endDrag(e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            var wasLocked = drag.locked, vx = drag.vx, dx = state.x / 0.45;
+            drag = null;
+            card.classList.remove("gb-dragging");
+            if (!wasLocked) return;
+            suppressClick = true;
+            setTimeout(function () { suppressClick = false; }, 350);
+            var canSwap = typeof gbPrevPool !== "undefined" &&
+              gbPrevPool.length > 2 && typeof gbPrevDraw === "function";
+            if (canSwap && (Math.abs(dx) > 54 || Math.abs(vx) > 0.45)) {
+              var sign = (Math.abs(vx) > 0.45 ? vx : dx) < 0 ? -1 : 1;
+              springTo(sign * 130, 0, vx * 450, function () {
+                var pair = gbPrevDraw();
+                gbPrevShown = [pair[0].id, pair[1].id];
+                gbPrevSetHTML(pair.map(gbPrevLineHTML).join(""));
+                state.x = -sign * 64; state.o = 0;
+                apply(state);
+                springTo(0, 1, sign * 260, function () { apply(state); });
+              });
+            } else {
+              springTo(0, 1, vx * 450, function () { apply(state); });
+            }
+          }
+          card.addEventListener("pointerup", endDrag, { passive: true });
+          card.addEventListener("pointercancel", endDrag, { passive: true });
+          card.addEventListener("click", function (e) {
+            if (suppressClick) {
+              e.preventDefault(); e.stopPropagation(); suppressClick = false;
+            }
+          }, true);
+        });
+
+        /* --- 9 Sonner 补强：下滑关闭、按住暂停自动消失。
+               堆叠/点开展开/自动消失沿用既有 toast 系统。 --- */
+        safe("toast-swipe", function () {
+          var stack = $("#toast");
+          if (!stack || typeof toastItems === "undefined") return;
+          var drag = null, suppressClick = false;
+          stack.addEventListener("pointerdown", function (e) {
+            var el = e.target && e.target.closest
+              ? e.target.closest(".toast-item") : null;
+            if (!el) return;
+            var it = null;
+            toastItems.forEach(function (x) { if (x.el === el) it = x; });
+            if (!it) return;
+            clearTimeout(it.timer);
+            drag = { id: e.pointerId, y0: e.clientY, dy: 0, it: it,
+              lastY: e.clientY, lastT: performance.now(), vy: 0, moved: false };
+          }, { passive: true });
+          stack.addEventListener("pointermove", function (e) {
+            if (!drag || e.pointerId !== drag.id || toastExpanded) return;
+            drag.dy = e.clientY - drag.y0;
+            var now = performance.now();
+            if (now > drag.lastT) {
+              drag.vy = 0.7 * drag.vy + 0.3 *
+                ((e.clientY - drag.lastY) / Math.max(now - drag.lastT, 4));
+              drag.lastY = e.clientY; drag.lastT = now;
+            }
+            if (Math.abs(drag.dy) < 6) return;
+            drag.moved = true;
+            var idx = toastItems.indexOf(drag.it);
+            var depth = toastItems.length - 1 - idx;
+            var baseY = -depth * 10, scale = 1 - depth * 0.045;
+            var y = baseY + (drag.dy > 0 ? drag.dy : drag.dy * 0.25);
+            drag.it.el.style.transition = "none";
+            drag.it.el.style.transform =
+              "translate(-50%, " + y + "px) scale(" + scale + ")";
+            drag.it.el.style.opacity =
+              String(Math.max(0.25, 1 - Math.max(0, drag.dy) / 130));
+          }, { passive: true });
+          function endToastDrag(e) {
+            if (!drag || e.pointerId !== drag.id) return;
+            var d = drag; drag = null;
+            d.it.el.style.transition = "";
+            if (d.moved) {
+              suppressClick = true;
+              setTimeout(function () { suppressClick = false; }, 350);
+            }
+            if (!toastExpanded && (d.dy > 42 || d.vy > 0.55)) {
+              toastDismiss(d.it);
+              return;
+            }
+            toastLayout();
+            if (!toastExpanded) toastArm(d.it, d.it.err ? 3200 : 2000);
+          }
+          stack.addEventListener("pointerup", endToastDrag, { passive: true });
+          stack.addEventListener("pointercancel", endToastDrag, { passive: true });
+          stack.addEventListener("click", function (e) {
+            if (suppressClick) {
+              e.preventDefault(); e.stopPropagation(); suppressClick = false;
+            }
+          }, true);
+        });
+
+        /* --- 迷你播放器定版 A 紧凑胶囊 + 光点拖尾：拖动锁定
+               本体不位移不放大，气泡在预留区内，松手 seek 后
+               继续播放。提交 seek 沿用既有 endMpScrub（本层
+               监听在其后注册，松手时 seek 已提交）。 --- */
+        safe("miniplayer-scrub", function () {
+          var mini = $("#miniplayer"), prog = $("#mp-prog");
+          var fill = $("#mp-prog-fill");
+          if (!mini || !prog || !fill) return;
+          var trail = document.createElement("span");
+          trail.className = "mp-trail";
+          trail.setAttribute("aria-hidden", "true");
+          var thumb = document.createElement("span");
+          thumb.className = "mp-thumb";
+          thumb.setAttribute("aria-hidden", "true");
+          var bubble = document.createElement("span");
+          bubble.className = "mp-bubble";
+          bubble.setAttribute("aria-hidden", "true");
+          prog.appendChild(trail);
+          prog.appendChild(thumb);
+          prog.appendChild(bubble);
+          function fmt(sec) {
+            sec = Math.max(0, Math.round(sec));
+            return Math.floor(sec / 60) + ":" +
+              ("0" + (sec % 60)).slice(-2);
+          }
+          function paint(frac) {
+            frac = Math.max(0, Math.min(1, frac));
+            trail.style.left = (frac * 100) + "%";
+            thumb.style.left = (frac * 100) + "%";
+            bubble.style.left = (Math.max(0.1, Math.min(0.9, frac)) * 100) + "%";
+            var dur = (typeof audio !== "undefined" && audio.duration > 0)
+              ? audio.duration : 0;
+            bubble.textContent = dur
+              ? fmt(frac * dur) + " / " + fmt(dur)
+              : Math.round(frac * 100) + "%";
+          }
+          /* 拇指跟随既有 fill 写入（播放进度/拖动/键盘同一源） */
+          if ("MutationObserver" in window) {
+            new MutationObserver(function () {
+              var m = /scaleX\(([\d.]+)\)/.exec(fill.style.transform || "");
+              if (m) paint(parseFloat(m[1]));
+            }).observe(fill, { attributes: true, attributeFilter: ["style"] });
+          }
+          var rect = null, wasPlaying = false;
+          function fracOf(e) {
+            var r = rect || prog.getBoundingClientRect();
+            return r.width > 0 ? (e.clientX - r.left) / r.width : 0;
+          }
+          prog.addEventListener("pointerdown", function (e) {
+            rect = prog.getBoundingClientRect();
+            wasPlaying = typeof audio !== "undefined" &&
+              !audio.paused && !audio.ended;
+            mini.classList.add("mp-scrub-lock");
+            paint(fracOf(e));
+          }, { passive: true });
+          prog.addEventListener("pointermove", function (e) {
+            if (rect) paint(fracOf(e));
+          }, { passive: true });
+          function unlock(resume) {
+            rect = null;
+            setTimeout(function () {
+              mini.classList.remove("mp-scrub-lock");
+            }, 60);
+            if (!resume) { wasPlaying = false; return; }
+            /* 松手落位：光点轻弹一下；拖前在播就继续播
+               （拖到结尾除外，交给 ended 的自动下一首）。 */
+            thumb.classList.remove("settle");
+            void thumb.offsetWidth;
+            thumb.classList.add("settle");
+            setTimeout(function () {
+              thumb.classList.remove("settle");
+            }, 340);
+            if (wasPlaying && typeof audio !== "undefined" &&
+                audio.paused && !audio.ended &&
+                !(audio.duration > 0 &&
+                  audio.currentTime >= audio.duration - 0.25)) {
+              var p = audio.play();
+              if (p && p.catch) p.catch(function () {});
+            }
+            wasPlaying = false;
+          }
+          prog.addEventListener("pointerup", function () {
+            unlock(true);
+          }, { passive: true });
+          prog.addEventListener("pointercancel", function () {
+            unlock(false);
+          }, { passive: true });
+          var keyTimer = null;
+          prog.addEventListener("keydown", function () {
+            mini.classList.add("mp-scrub-lock");
+            prog.classList.add("scrubbing");
+            setTimeout(function () {
+              paint((Number(prog.getAttribute("aria-valuenow")) || 0) / 100);
+            }, 0);
+            clearTimeout(keyTimer);
+            keyTimer = setTimeout(function () {
+              prog.classList.remove("scrubbing");
+              mini.classList.remove("mp-scrub-lock");
+            }, 900);
+          });
+          paint(0);
+        });
+      })();
 
     </script>
   
