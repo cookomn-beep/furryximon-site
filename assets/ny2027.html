@@ -1261,6 +1261,7 @@
   .fw-item.mine{border-color:rgba(243,212,146,.9);background:rgba(243,201,107,.14)}
   .fw-item .mine-badge{position:absolute;top:5px;right:5px;padding:2px 6px;border-radius:999px;font-size:9.5px;
     font-weight:700;color:#4a2a08;background:linear-gradient(180deg,#ffe3ae,#f2b95e)}
+  .fw-retry{margin-top:14px;min-height:44px;padding:0 22px;border-radius:999px;border:1px solid rgba(246,196,83,.55);background:rgba(246,196,83,.14);color:#ffe9b8;font-weight:700}
   .fw-empty{grid-column:1/-1;padding:22px 10px;font-size:13.5px;color:rgba(255,240,214,.8)}
   /* 播放层：主体画布在活动页之上、签卡之下；播放时签卡暂隐，只留跳过键（单×） */
   #fwBg,#fwSky{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:0;transition:opacity .4s ease}
@@ -1514,7 +1515,7 @@
       <div class="fw-row">
         <div class="fw-field">
           <label class="fw-lab" for="fwName">名字</label>
-          <input class="fw-input" type="text" id="fwName" maxlength="12" placeholder="你的名字，如小明" autocomplete="off" />
+          <input class="fw-input" type="text" id="fwName" maxlength="12" placeholder="你的名字" autocomplete="off" />
         </div>
         <div class="fw-field">
           <span class="fw-lab" id="fwTypeLab">人格代号 · 测试锁定</span>
@@ -1550,7 +1551,7 @@
         <button type="button" id="wallMakeBtn">做一枚我的烟花</button>
         <button type="button" id="fwWallBackBtn">回到活动页</button>
       </div>
-      <p class="sign-foot">点一枚，先看它升空 · 零点全部连放，可跳过</p>
+      <p class="sign-foot" id="fwWallFoot">点一枚，先看它升空 · 零点全部连放，可跳过</p>
     </div>
   </div>
 </div>
@@ -1984,7 +1985,7 @@
   }
   function stopShow() {
     showUntil = 0;
-    els.showBtn.textContent = "预览零点秀";
+    els.showBtn.textContent = celebrated ? "重温零点秀" : "预览零点秀";
     els.showBtn.setAttribute("aria-pressed", "false");
     els.badge.classList.remove("show");
     if (showIsPreview && !celebrated) setGreeting(false);
@@ -2029,7 +2030,15 @@
     els.subtitle.classList.add("swap");
     setTimeout(function () {
       els.title.textContent = on ? "新年快乐" : "一起跨年";
-      els.subtitle.textContent = on ? "2027 · 愿新年胜旧年" : "距离新年零点 · 北京时间";
+      els.subtitle.textContent = on ? "2027 已开启 · 距零点已过（正计时）" : "距离新年零点 · 北京时间";
+      var kicker = document.querySelector(".hero-kicker");
+      if (kicker) kicker.textContent = on ? "新年已至" : "新年将至";
+      if (els.showBtn && on) els.showBtn.textContent = "重温零点秀";
+      if (els.badge) els.badge.textContent = on ? "零点烟花秀 · 重温中" : "零点烟花秀 · 预览中";
+      var makeBtn = document.getElementById("makeFwBtn");
+      if (makeBtn && on) makeBtn.textContent = "看大家的烟花";
+      var panel = document.querySelector(".panel");
+      if (panel) panel.setAttribute("aria-label", on ? "距新年零点已过时间" : "跨年倒计时");
       els.title.classList.remove("swap");
       els.subtitle.classList.remove("swap");
     }, reduced ? 0 : 450);
@@ -2721,7 +2730,7 @@ var QUESTIONS = [
        {ok, fireworks:[{id,name,type,color,shape,effect,message,ts}]}
        POST /api/ny/fireworks {token,name,type,color,shape,effect,message}
        按浏览器令牌创建或更新本人一枚 -> {ok,id,updated}。
-     同域相对路径；卡片无后端时 fetch 失败走演示数据并标注。 */
+     同域相对路径；只显示真后端数据，失败明说并可重试，绝不放假数据。 */
   var FW_COLORS = [
     {id:"gold",name:"暖金",hex:"#f6c453"},{id:"pink",name:"樱粉",hex:"#ff8fab"},
     {id:"sky",name:"天青",hex:"#6ecbff"},{id:"violet",name:"紫罗兰",hex:"#b79cff"},
@@ -2738,22 +2747,6 @@ var QUESTIONS = [
   ];
   var FW_PAIR = {gold:"#ff8fab",pink:"#ffd98a",sky:"#b79cff",violet:"#6ecbff",
                  mint:"#ffd98a",coral:"#b79cff",snow:"#f6c453"};
-  var FW_DEMO = [
-    ["小明","INFJ","gold","chrys","full","2027，慢一点也没关系"],
-    ["阿澈","ENFP","coral","star","full","今年要去看一次海"],
-    ["林晚","INFP","violet","heart","chryswillow","愿心事都有回音"],
-    ["子航","ENTJ","sky","rings","crosscrackle","目标清单，逐个划掉"],
-    ["桃桃","ESFP","pink","chrys","patterncolor","快乐要大声一点"],
-    ["顾北","INTJ","snow","willow","full","少说，多做成"],
-    ["小满","ISFJ","gold","heart","chryswillow","家人平安，就是圆满"],
-    ["沈舟","ISTP","mint","palm","full","把手艺练到极致"],
-    ["念念","ENFJ","pink","rings","crosscrackle","愿我们都被温柔以待"],
-    ["阿梨","ISFP","mint","willow","patterncolor","在晚风里慢慢长大"],
-    ["程野","ESTP","coral","palm","full","浪再大，也要冲"],
-    ["苏苏","ESFJ","gold","chrys","chryswillow","团圆饭，一年不少"]
-  ].map(function (r, i) {
-    return {id:"demo" + i, name:r[0], type:r[1], color:r[2], shape:r[3], effect:r[4], message:r[5], demo:true};
-  });
 
   function fwColor(id){ for (var i=0;i<FW_COLORS.length;i++) if (FW_COLORS[i].id===id) return FW_COLORS[i]; return FW_COLORS[0]; }
   function fwShape(id){ for (var i=0;i<FW_SHAPES.length;i++) if (FW_SHAPES[i].id===id) return FW_SHAPES[i]; return FW_SHAPES[0]; }
@@ -2805,16 +2798,17 @@ var QUESTIONS = [
     try { if (fwMine) localStorage.setItem(FW_NAME_KEY, fwMine.name); } catch (e) {}
   }
 
-  var fwList = [], fwDemoMode = false, fwLoaded = false, fwLoading = null, fwSynced = false;
+  var fwList = [], fwLoadError = false, fwLoaded = false, fwLoading = null, fwSynced = false;
   function fwMerge(list){
-    var out = list.slice(), found = false;
-    out.forEach(function (f) { if (fwMine && f.id && f.id === fwMine.id) { f.mine = true; found = true; } });
-    if (fwMine && !found) out.push(fwMine);
+    /* 只认后端返回的真烟花；本机记录仅用来标「我的」，
+       后端没有（未存入/已被管理端删除）就不上墙。 */
+    var out = list.slice();
+    out.forEach(function (f) { if (fwMine && f.id && f.id === fwMine.id) f.mine = true; });
     return out;
   }
   function fwFetch(path, opts){
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 5000) : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
     var o = opts || {};
     if (ctrl) o.signal = ctrl.signal;
     return fetch(path, o).then(function (r) {
@@ -2828,14 +2822,14 @@ var QUESTIONS = [
     if (fwLoaded && !force) return Promise.resolve(fwList);
     fwLoading = fwFetch("/api/ny/fireworks").then(function (data) {
       if (!data || data.ok !== true || !Array.isArray(data.fireworks)) throw new Error("bad shape");
-      fwDemoMode = false;
+      fwLoadError = false;
       fwList = fwMerge(data.fireworks.map(function (f) { return fwNormalize(f, false); }).filter(Boolean));
       fwLoaded = true; fwLoading = null;
       return fwList;
     }).catch(function () {
-      fwDemoMode = true;
-      fwList = fwMerge(FW_DEMO.slice());
-      fwLoaded = true; fwLoading = null;
+      fwLoadError = true;
+      fwList = [];
+      fwLoaded = false; fwLoading = null;
       return fwList;
     });
     return fwLoading;
@@ -2972,16 +2966,26 @@ var QUESTIONS = [
     var closed = fwClosed();
     fw$("fwPlayAllBtn").textContent = closed ? "重温零点连放" : "零点连放预览";
     fw$("wallMakeBtn").textContent = fwLockedType() ? "做一枚我的烟花" : "先测人格，再做烟花";
+    fw$("wallMakeBtn").style.display = closed ? "none" : "";
+    var foot = fw$("fwWallFoot");
+    if (foot) foot.textContent = closed
+      ? "点一枚，看它升空 · 重温零点连放，可跳过"
+      : "点一枚，先看它升空 · 零点全部连放，可跳过";
     if (!fwLoaded) {
       note.textContent = "正在看看大家存了多少枚…";
-    } else if (fwDemoMode) {
-      note.textContent = "演示数据，上线后显示大家的真烟花 · 共 " + fwList.length + " 枚，点一枚先看它升空";
+    } else if (fwLoadError) {
+      note.textContent = "烟花没加载出来，检查网络后重试";
+    } else if (closed) {
+      note.textContent = "共 " + fwList.length + " 枚 · 点一枚看它升空，或重温零点连放 · 已结束，只读，不能再新增";
     } else {
       note.textContent = "已存 " + fwList.length + " 枚 · 点一枚先看它升空，零点全部连放";
     }
-    if (closed) note.textContent += " · 已结束，只读重温，不能再新增";
     if (!fwList.length) {
-      wall.innerHTML = '<div class="fw-empty">还没有烟花存进来，做第一枚吧</div>';
+      wall.innerHTML = fwLoadError
+        ? '<div class="fw-empty">没读到大家的烟花<br><button type="button" id="fwRetryBtn" class="fw-retry">重新加载</button></div>'
+        : '<div class="fw-empty">' + (closed ? "零点前没有烟花存进来" : "还没有烟花存进来，做第一枚吧") + '</div>';
+      var rb = fw$("fwRetryBtn");
+      if (rb) rb.addEventListener("click", function () { fwRenderWall(); fwLoad(true).then(fwRenderWall); });
       return;
     }
     wall.innerHTML = fwList.map(function (f) {
@@ -3001,7 +3005,7 @@ var QUESTIONS = [
   function fwOpenWall(){
     showSection("fwwall");
     fwRenderWall();
-    fwLoad(false).then(fwRenderWall);
+    fwLoad(true).then(fwRenderWall);
   }
   fw$("fwSaveBtn").addEventListener("click", function () {
     if (fwClosed()) { fwMsg("零点已过，不能再新增啦，烟花墙可以重温连放。", "err"); return; }
@@ -3032,7 +3036,7 @@ var QUESTIONS = [
       if (!data || data.ok !== true) throw new Error("save rejected");
       if (data.id != null) fwMine.id = String(data.id);
       fwPersistMine();
-      fwSynced = true; fwDemoMode = false;
+      fwSynced = true; fwLoadError = false;
       btn.disabled = false;
       return fwLoad(true).then(function () {
         fwOpenWall();
@@ -3043,14 +3047,7 @@ var QUESTIONS = [
       btn.disabled = false;
       btn.textContent = "更新我的烟花";
       fwSynced = false;
-      if (fwDemoMode || !fwLoaded) {
-        /* 卡片/无后端：演示模式，本人一枚存本机并入墙，明说不冒充已上线 */
-        fwDemoMode = true;
-        fwList = fwMerge(FW_DEMO.slice());
-        fwLoaded = true;
-        fwOpenWall();
-        fwToast("演示模式：已存本机并入墙，上线后显示大家的真烟花");
-      } else {
+      {
         /* 真后端保存失败：可见提示，不静默、不冒充已入队；本机暂存并入墙标未同步 */
         fwList = fwMerge(fwList.filter(function (f) { return !f.mine; }));
         fwMsg("保存失败：没存进零点队列，已暂存在本机。检查网络后，再点一次保存。", "err");
