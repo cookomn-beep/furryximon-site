@@ -7835,16 +7835,16 @@
               <span aria-hidden="true">PAST EVENTS</span>
             </div>
             <button class="archive-card" id="archive-ny-open" type="button" hidden
-                    aria-label="打开 2027 元旦活动归档，重温倒计时、烟花、新年签和 MBTI 16 人格测试">
+                    aria-label="打开 2027 新年活动归档，重温倒计时、烟花、新年签和 MBTI 16 人格测试">
               <span class="archive-art" aria-hidden="true">
                 <img src="assets/ny2027-cover.webp" alt="" width="72" height="72" loading="lazy" decoding="async" />
               </span>
               <span class="archive-main">
                 <span class="archive-top">
                   <span class="archive-tag">已结束 · 只读归档</span>
-                  <span class="archive-date">2027 年元旦</span>
+                  <span class="archive-date">2027 年新年</span>
                 </span>
-                <span class="archive-title">一起跨年 · 元旦活动</span>
+                <span class="archive-title">一起跨年 · 新年活动</span>
                 <span class="archive-desc">倒计时、烟花、新年签和 20 题 MBTI 16 人格测试都留在这里，点开重温；活动已结束，不能再参加。</span>
               </span>
               <span class="archive-arr" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4.5 12h13.5M12.75 5.25 19.5 12l-6.75 6.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -10565,8 +10565,8 @@
         { key: "ny2027", src: "assets/ny-music.m4a",
           cover: "assets/ny2027-cover.webp",
           title: "New Years Eve (12:00 a.m.)",
-          label: "元旦音乐",
-          sub: "元旦活动 · 循环播放" },
+          label: "新年音乐",
+          sub: "新年活动 · 循环播放" },
         { key: "xmas", src: "assets/xmas-music.mp3",
           cover: "assets/bgm-cover.webp",
           title: "All I Want for Christmas Is You",
@@ -24883,7 +24883,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
 }catch(e){if(window.console)console.warn("xm-xmas",e);}})();</script>
 <!-- xm-xmas:end -->
 
-<!-- ny2027:start 元旦活动（2026-12-30 站主批准）：主页暖金灯笼悬浮
+<!-- ny2027:start 新年活动（2026-12-30 站主批准）：主页暖金灯笼悬浮
      入口，点开全屏活动层（assets/ny2027.html 懒加载，活动代码不
      进 index）；2027-01-01 24:00 北京时间后入口下架，文档往期
      活动出现只读归档卡。活动音乐 New Years Eve (12:00 a.m.) 单独进入播放、退出切回主页歌，
@@ -24964,7 +24964,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     color: #fff3d6;
   }
 </style>
-<button id="ny-entry" type="button" aria-label="打开元旦跨年活动：倒计时、烟花、抽新年签和 MBTI 16 人格测试">
+<button id="ny-entry" type="button" aria-label="打开新年活动：倒计时、烟花、抽新年签和 MBTI 16 人格测试">
   <svg viewBox="0 0 60 68" fill="none" aria-hidden="true">
     <path d="M30 2v7" stroke="#c98a2e" stroke-width="2.4" stroke-linecap="round"/>
     <rect x="21" y="9" width="18" height="6" rx="2" fill="#c98a2e"/>
@@ -24985,11 +24985,11 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
       </radialGradient>
     </defs>
   </svg>
-  <span class="ny-entry-lab">元旦</span>
+  <span class="ny-entry-lab">新年</span>
 </button>
-<div id="ny-overlay" role="dialog" aria-modal="true" aria-label="2027 元旦跨年活动" hidden>
-  <div id="ny-loading" aria-hidden="true">正在打开元旦活动…</div>
-  <button id="ny-close" type="button" aria-label="关闭元旦活动，回到主页">
+<div id="ny-overlay" role="dialog" aria-modal="true" aria-label="2027 新年活动" hidden>
+  <div id="ny-loading" aria-hidden="true">正在打开新年活动…</div>
+  <button id="ny-close" type="button" aria-label="关闭新年活动，回到主页">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
   </button>
 </div>
@@ -25020,9 +25020,9 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
   function open(mode, opener) {
     if (frame) return;
     lastOpener = opener || null;
-    var src = "assets/ny2027.html?v=20261230i&mode=" + mode;
+    var src = "assets/ny2027.html?v=20261231a&mode=" + mode;
     frame = document.createElement("iframe");
-    frame.title = mode === "archive" ? "2027 元旦活动归档" : "2027 元旦跨年活动";
+    frame.title = mode === "archive" ? "2027 新年活动归档" : "2027 新年活动";
     frame.setAttribute("allow", "autoplay");
     frame.addEventListener("load", function () { loading.style.display = "none"; });
     frame.src = src;
@@ -25034,7 +25034,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
     document.body.style.overflow = "hidden";
     if (window.__siteMusic) window.__siteMusic.enterActivity("ny2027", {
       src: "assets/ny-music.m4a", cover: "assets/ny2027-cover.webp",
-      title: "New Years Eve (12:00 a.m.)", label: "元旦音乐"
+      title: "New Years Eve (12:00 a.m.)", label: "新年音乐"
     });
     sync();
     closeBtn.focus({ preventScroll: true });
