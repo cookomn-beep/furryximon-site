@@ -8155,6 +8155,13 @@
               <button class="btn ghost pressable admin-add" id="admin-xm-refresh" type="button">刷新挂饰列表</button>
               <p class="admin-status" id="admin-xm-status" aria-live="polite"></p>
             </section>
+            <section class="admin-sec" aria-label="新年烟花管理">
+              <h3>新年烟花</h3>
+              <p class="admin-note" style="margin-bottom:14px">新年活动烟花墙上的真烟花都在这里。删除后立即生效，访客刷新烟花墙就看不到了；删掉自己的那枚，本机也不会再把它拼回墙上。</p>
+              <div id="admin-fw-rows"></div>
+              <button class="btn ghost pressable admin-add" id="admin-fw-refresh" type="button">刷新烟花列表</button>
+              <p class="admin-status" id="admin-fw-status" aria-live="polite"></p>
+            </section>
             <p class="admin-note">图片可以直接从手机相册上传（会自动压缩），也可以填图片链接（https 开头）。上传成功只是把图片存进站里，还要点「保存图库」访客才看得到；保存失败时编辑会留在本机草稿里，不会丢。</p>
           </div>
         </div>
@@ -19322,6 +19329,7 @@
           refreshAdminCopy();
           if (typeof loadAdminStats === "function") loadAdminStats();
             if (typeof loadAdminXmas === "function") loadAdminXmas();
+            if (typeof loadAdminFireworks === "function") loadAdminFireworks();
             if (typeof loadAdminBlocked === "function") loadAdminBlocked();
             if (typeof loadAdminGuestbook === "function") loadAdminGuestbook();
         }
@@ -19402,6 +19410,7 @@
             refreshAdminCopy();
             if (typeof loadAdminStats === "function") loadAdminStats();
             if (typeof loadAdminXmas === "function") loadAdminXmas();
+            if (typeof loadAdminFireworks === "function") loadAdminFireworks();
             if (typeof loadAdminBlocked === "function") loadAdminBlocked();
             if (typeof loadAdminGuestbook === "function") loadAdminGuestbook();
             /* Focus lands in the editor instead of dropping to
@@ -20679,6 +20688,87 @@
       if (adminXmRefresh) {
         adminXmRefresh.addEventListener("click", loadAdminXmas);
       }
+
+      /* ---- Admin New Year fireworks ----
+         GET /api/ny/fireworks (public truth), delete via
+         POST /api/ny/fireworks/delete {password, id}.
+         Two-step confirm; only {ok:true} removes the row. */
+      var adminFwLoading = false;
+      function adminFwEmpty(text) {
+        var box = $("#admin-fw-rows"); if (!box) return;
+        box.textContent = "";
+        var p = document.createElement("p");
+        p.className = "admin-empty"; p.textContent = text;
+        box.appendChild(p);
+      }
+      function loadAdminFireworks() {
+        if (adminFwLoading) return;
+        if (!GB_ON_DOMAIN) { adminFwEmpty("新年烟花管理要在 furryximon.cv 上使用。"); return; }
+        if (adminPw == null) { adminFwEmpty("进入管理后，这里会列出烟花墙上所有烟花。"); return; }
+        adminFwLoading = true;
+        adminStatus("#admin-fw-status", "正在读取烟花…");
+        gbFetch("/api/ny/fireworks", {}, 15000).then(function (out) {
+          adminFwLoading = false;
+          var list = out.data && out.data.fireworks;
+          if (!out.data || out.data.ok !== true || !Array.isArray(list)) {
+            adminFwEmpty("烟花没加载出来，点下面「刷新烟花列表」再试。");
+            adminStatus("#admin-fw-status", "", "err"); return;
+          }
+          var box = $("#admin-fw-rows"); box.textContent = "";
+          if (!list.length) adminFwEmpty("烟花墙上还没有烟花。");
+          list.forEach(function (f) {
+            f = f || {};
+            var row = document.createElement("div"); row.className = "admin-gb-row";
+            var meta = document.createElement("div"); meta.className = "admin-gb-meta";
+            var who = document.createElement("span"); who.className = "who";
+            who.textContent = String(f.name || "无名") + " · " + String(f.type || "");
+            var when = document.createElement("span"); when.className = "when";
+            when.textContent = f.ts ? new Date(Number(f.ts)).toLocaleString("zh-CN", { hour12: false }) : "";
+            var del = document.createElement("button");
+            del.type = "button"; del.className = "admin-del pressable";
+            del.textContent = "删除"; del.style.marginLeft = "auto";
+            var armed = null, deleting = false;
+            del.addEventListener("click", function () {
+              if (deleting) return;
+              if (!del.classList.contains("confirm")) {
+                del.classList.add("confirm"); del.textContent = "再点一次确认删除";
+                armed = setTimeout(function () { del.classList.remove("confirm"); del.textContent = "删除"; }, 3000);
+                return;
+              }
+              clearTimeout(armed); deleting = true; setBusy(del, true);
+              gbFetch("/api/ny/fireworks/delete", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password: adminPw, id: f.id })
+              }, 15000).then(function (o2) {
+                if (o2.data && o2.data.ok === true) {
+                  adminStatus("#admin-fw-status", "已删除这枚烟花。", "ok");
+                  toast("烟花已删除"); loadAdminFireworks(); return;
+                }
+                deleting = false; setBusy(del, false);
+                del.classList.remove("confirm"); del.textContent = "删除";
+                var e2 = o2.data && (o2.data.error || o2.data.message);
+                adminStatus("#admin-fw-status", e2 ? "删除失败：" + String(e2) : "删除失败，稍后再试。", "err");
+              }).catch(function () {
+                deleting = false; setBusy(del, false);
+                del.classList.remove("confirm"); del.textContent = "删除";
+                adminStatus("#admin-fw-status", "网络不通，烟花还没删掉。", "err");
+              });
+            });
+            meta.appendChild(who); meta.appendChild(when); meta.appendChild(del);
+            row.appendChild(meta);
+            var msg = document.createElement("p");
+            msg.textContent = String(f.message || "");
+            row.appendChild(msg); box.appendChild(row);
+          });
+          adminStatus("#admin-fw-status", list.length ? "共有 " + list.length + " 枚烟花。" : "", "ok");
+        }).catch(function () {
+          adminFwLoading = false;
+          adminFwEmpty("网络不通，烟花没加载出来，点下面「刷新烟花列表」再试。");
+          adminStatus("#admin-fw-status", "", "err");
+        });
+      }
+      var adminFwRefresh = $("#admin-fw-refresh");
+      if (adminFwRefresh) adminFwRefresh.addEventListener("click", loadAdminFireworks);
 
       /* ---- Admin visit stats ----
          GET /api/stats/history -> {ok:true, stompsTotal,
@@ -25020,7 +25110,7 @@ html.overlay-open #xm-xmas .mini-tree-btn *{animation-play-state:paused!importan
   function open(mode, opener) {
     if (frame) return;
     lastOpener = opener || null;
-    var src = "assets/ny2027.html?v=20261231a&mode=" + mode;
+    var src = "assets/ny2027.html?v=20270101b&mode=" + mode;
     frame = document.createElement("iframe");
     frame.title = mode === "archive" ? "2027 新年活动归档" : "2027 新年活动";
     frame.setAttribute("allow", "autoplay");
